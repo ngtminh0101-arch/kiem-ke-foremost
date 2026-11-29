@@ -661,7 +661,7 @@ window.__ap=function(k){got[k]=1;};window.__apDone=function(){done=true;};})();
     S.catalog = null; S.catA = []; S.catN = []; S.revA = 0; S.revN = 0; S.loaded = { a: false, n: false };
     S.bookA = null; S.bookN = null; S.existsA = false; S.existsN = false; S.book = null; S.catView = 'ts'; S.sessions = null; S.approvals = {};
     S.tab = 'count'; S.viewSid = null; S.watching = null; S.counts = {}; S.countsReady = false; S.dirty = {}; S.snap = null; S.snapState = 'none';
-    S.f = { q: '', show: 'all', loai: 'ts' }; S.items = []; S.byId = {};
+    S.f = { q: '', show: 'all', loai: 'ts' }; S.catQ = ''; S.items = []; S.byId = {};
     setTabSel('count');
   }
   function openStore(id) {
@@ -864,7 +864,7 @@ window.__ap=function(k){got[k]=1;};window.__apDone=function(){done=true;};})();
       (st === 'cancelled' ? '<p class="muted small" style="margin:10px 0 0">Đợt này đã bị hủy, số sổ sách không thay đổi.</p>' : '') +
       (st === 'approved' && S.OWNER && S.snapState === 'missing' ? '<p class="muted small" style="margin:10px 0 0">Đợt này được duyệt trước khi app lưu số sổ lúc duyệt, nên không hiện được chênh lệch từng mục. Tổng chênh lệch lúc duyệt: ' + esc(S.approvals[s.id].chenhLech) + ' mục.</p>' : '') +
       '<div class="stats" id="stats"></div><div id="approveBox"></div><div class="row" style="margin-top:12px">' + btns + '</div></div>' +
-      '<div class="seg" id="loaiSw"></div><div class="toolbar"><input class="q" type="search" id="fq" placeholder="Tìm tên…" value="' + esc(S.f.q) + '">' +
+      '<div class="seg" id="loaiSw"></div><div class="toolbar"><input class="q" type="search" id="fq" placeholder="Tìm mã hoặc tên…" value="' + esc(S.f.q) + '">' +
       '<select id="fshow">' + [['all', 'Tất cả'], ['todo', 'Chưa đếm'], ['done', 'Đã đếm']].concat(S.OWNER ? [['diff', 'Có chênh lệch']] : []).map(function (o) { return '<option value="' + o[0] + '"' + (S.f.show === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div><div id="list"></div>';
     var el;
     if ((el = $('btnBack'))) el.onclick = function () { S.viewSid = null; syncWatch(); relist(); render(); };
@@ -904,8 +904,8 @@ window.__ap=function(k){got[k]=1;};window.__apDone=function(){done=true;};})();
       '<div class="stat"><span class="small muted">Phát sinh mới</span><b>' + t.nw + '</b></div>';
   }
   function visible(it) {
-    var q = S.f.q.trim().toLowerCase(), c = S.counts[it.id];
-    if (q && (it.ten + ' ' + (it.kr || '')).toLowerCase().indexOf(q) < 0) return false;
+    var q = fold(S.f.q).trim(), c = S.counts[it.id];
+    if (q && !hit(it, q)) return false;
     if (S.f.loai && it.loai !== S.f.loai) return false;
     if (S.f.show === 'todo' && counted(c)) return false;
     if (S.f.show === 'done' && !counted(c)) return false;
@@ -1283,20 +1283,38 @@ window.__ap=function(k){got[k]=1;};window.__apDone=function(){done=true;};})();
         .catch(function (e) { b.disabled = false; b.textContent = 'Cập nhật'; toast(e && e.message ? e.message : 'Không lưu được', 5000); });
     };
   }
+  // Bỏ dấu + chữ thường để tìm kiếm không phân biệt hoa thường/dấu
+  function fold(s) { return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase(); }
+  function hit(it, q) { if (!q) return true; var h = fold([it.kr, it.id, it.ten, it.nhom, it.kv].join(' ')); return q.split(/\s+/).every(function (w) { return h.indexOf(w) >= 0; }); }
   function renderCatalog(v) {
-    var view = S.catView, isN = view !== 'ts', cat = (S.catalog || []).filter(function (x) { return x.loai === view; }), last = null, cols = S.OWNER ? (isN ? 4 : 3) : 2, canEdit = isN && S.OWNER && !S.RO;
-    var rows = cat.map(function (it) {
-      var h = it.kv !== last ? '<tr><td colspan="' + cols + '" class="grp">' + esc(it.kv || 'Khác') + '</td></tr>' : ''; last = it.kv;
-      var bq = bookQty(it.id);
-      return h + '<tr><td><div class="name">' + esc(it.ten) + '</div>' + (it.kr ? '<div class="kr">' + esc(it.kr) + '</div>' : '') + '<div class="small muted">' + esc(it.nhom) + '</div></td><td class="small">' + esc(it.dv || '') + '</td>' + (S.OWNER ? '<td class="num">' + (bq == null ? '—' : bq) + '</td>' + (isN ? '<td><button class="btn" data-edit="' + esc(it.id) + '">Sửa</button></td>' : '') : '') + '</tr>';
-    }).join('');
+    var view = S.catView, isN = view !== 'ts', all = (S.catalog || []).filter(function (x) { return x.loai === view; }), cols = S.OWNER ? (isN ? 4 : 3) : 2, canEdit = isN && S.OWNER && !S.RO;
+    if (S.catQ == null) S.catQ = '';
+    var ae = document.activeElement, keepF = ae && ae.id === 'catQ', caret = keepF ? ae.selectionStart : 0; // dữ liệu đổi khi đang gõ: giữ con trỏ
+    function rowsHtml(cat, q) {
+      var last = null;
+      return cat.map(function (it) {
+        var h = it.kv !== last ? '<tr><td colspan="' + cols + '" class="grp">' + esc(it.kv || 'Khác') + '</td></tr>' : ''; last = it.kv;
+        var bq = bookQty(it.id);
+        return h + '<tr><td><div class="name">' + esc(it.ten) + '</div>' + (it.kr ? '<div class="kr">' + esc(it.kr) + '</div>' : '') + '<div class="small muted">' + (view === 'ts' ? esc(it.id) + (it.nhom ? ' · ' : '') : '') + esc(it.nhom) + '</div></td><td class="small">' + esc(it.dv || '') + '</td>' + (S.OWNER ? '<td class="num">' + (bq == null ? '—' : bq) + '</td>' + (isN ? '<td><button class="btn" data-edit="' + esc(it.id) + '">Sửa</button></td>' : '') : '') + '</tr>';
+      }).join('') || '<tr><td colspan="' + cols + '" class="muted">' + (q ? 'Không có mục nào khớp “' + esc(S.catQ.trim()) + '”. Thử gõ ít chữ hơn hoặc xóa ô tìm.' : 'Chưa có danh mục.') + '</td></tr>';
+    }
+    function paint() {
+      var q = fold(S.catQ).trim(), cat = all.filter(function (it) { return hit(it, q); });
+      $('catBody').innerHTML = rowsHtml(cat, q);
+      $('catCount').textContent = q ? cat.length + ' / ' + all.length + ' mục' : all.length + ' mục';
+      Array.prototype.forEach.call(v.querySelectorAll('[data-edit]'), function (b) { b.onclick = function () { if (!S.RO) openItemEdit(b.getAttribute('data-edit')); }; });
+    }
     v.innerHTML = '<div class="seg" id="catSw">' + [['ts', 'Tài sản'], ['nl', 'Nguyên liệu'], ['vt', 'Bao bì - vật tư'], ['tp', 'Thành phẩm']].map(function (o) { return '<button data-cv="' + o[0] + '" aria-selected="' + (view === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' +
-      '<div class="card"><b>' + cat.length + ' mục</b><div class="small muted">' + (S.OWNER ? 'Số sổ chỉ quản trị thấy. Sau mỗi đợt, bấm Duyệt để cập nhật theo số đếm thực tế.' : 'Danh sách cần kiểm kê của cửa hàng này.') + '</div>' +
+      '<div class="card"><b id="catCount"></b><div class="small muted">' + (S.OWNER ? 'Số sổ chỉ quản trị thấy. Sau mỗi đợt, bấm Duyệt để cập nhật theo số đếm thực tế.' : 'Danh sách cần kiểm kê của cửa hàng này.') + '</div>' +
       (canEdit ? '<div class="row" style="margin-top:12px"><button class="btn pri" id="cAdd">+ Thêm ' + catName() + '</button><button class="btn" id="cBulk">Nhập nhanh từ Excel</button>' + (view === 'tp' ? '<button class="btn" id="cTpSync">Cập nhật từ app Foremost</button>' : '') + '</div>' : '') + '</div>' +
-      '<div class="card tablewrap"><table><thead><tr><th>Tên</th><th>Đơn vị</th>' + (S.OWNER ? '<th class="num">Số sổ</th>' + (isN ? '<th></th>' : '') : '') + '</tr></thead><tbody>' + (rows || '<tr><td colspan="' + cols + '" class="muted">Chưa có danh mục.</td></tr>') + '</tbody></table></div>';
+      '<div class="toolbar" style="grid-template-columns:1fr"><input class="q" type="search" id="catQ" placeholder="Tìm mã hoặc tên…" aria-label="Tìm trong danh mục theo mã hoặc tên" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="' + esc(S.catQ) + '"></div>' +
+      '<div class="card tablewrap"><table><thead><tr><th>Tên</th><th>Đơn vị</th>' + (S.OWNER ? '<th class="num">Số sổ</th>' + (isN ? '<th></th>' : '') : '') + '</tr></thead><tbody id="catBody"></tbody></table></div>';
     $('catSw').onclick = function (e) { var b = e.target.closest('button[data-cv]'); if (b) { S.catView = b.getAttribute('data-cv'); renderCatalog(v); } };
     var el; if ((el = $('cAdd'))) el.onclick = function () { openItemEdit(null); }; if ((el = $('cBulk'))) el.onclick = openBulk; if ((el = $('cTpSync'))) el.onclick = openTpSync;
-    Array.prototype.forEach.call(v.querySelectorAll('[data-edit]'), function (b) { b.onclick = function () { if (!S.RO) openItemEdit(b.getAttribute('data-edit')); }; });
+    $('catQ').oninput = function () { S.catQ = this.value; paint(); };
+    $('catQ').onkeydown = function (e) { if (e.key === 'Escape' && this.value) { e.preventDefault(); this.value = ''; S.catQ = ''; paint(); } else if (e.key === 'Enter') this.blur(); };
+    paint();
+    if (keepF) { var qi = $('catQ'); qi.focus(); try { qi.setSelectionRange(caret, caret); } catch (e) {} }
   }
   var LIBS = { xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', pdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js' };
   var libP = {};
