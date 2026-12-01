@@ -1365,8 +1365,7 @@ window.__ap=function(k){got[k]=1;};window.__apDone=function(){done=true;};})();
     });
   }
   function reportInfo(R) {
-    var sm = R.sm, res = 'Đã đếm ' + sm.da + '/' + sm.tong + ' mục' + (sm.chua ? ', chưa đếm ' + sm.chua : '') + (sm.nw ? ', phát sinh mới ' + sm.nw : '');
-    var out = [['Cửa hàng', R.store], ['Đợt kiểm kê', R.s.ten || ''], ['Loại kiểm kê', R.loai], ['Bắt đầu', fmtFull(R.s.createdAt)], ['Nộp kết quả', fmtFull(R.s.submittedAt) + (R.submitter ? ' (' + R.submitter + ')' : '')], ['Người kiểm kê', R.counters.join(', ') || '—'], ['Trạng thái', R.statusText], ['Kết quả', res]];
+    var out = [['Cửa hàng', R.store], ['Đợt kiểm kê', R.s.ten || ''], ['Loại kiểm kê', R.loai], ['Nộp kết quả', fmtFull(R.s.submittedAt) + (R.submitter ? ' (' + R.submitter + ')' : '')], ['Người kiểm kê', R.counters.join(', ') || '—']];
     return out;
   }
   function signDateText(d) { return CITY + ', ngày ' + pad2(d.getDate()) + ' tháng ' + pad2(d.getMonth() + 1) + ' năm ' + d.getFullYear(); }
@@ -1378,11 +1377,11 @@ window.__ap=function(k){got[k]=1;};window.__apDone=function(){done=true;};})();
     toast('Đang tạo file Excel…');
     Promise.all([loadLib('xlsxs'), reportData(s)]).then(function (r) {
       var X = window.XLSXS || window.XLSX, R = r[1], own = R.own, isN = R.isN;
-      var cols = [['STT', 6, 'stt'], [isN ? 'Vị trí' : 'Khu vực', 18, 'kv']]
-        .concat(isN ? [['Mã hàng', 12, 'ma'], ['Tên hàng', 36, 'ten']] : [['Tên tài sản', 34, 'ten'], ['Tên tiếng Hàn', 20, 'kr']])
-        .concat([['ĐVT', 8, 'dv'], ['Nhóm', 16, 'nhom']])
+      var cols = [['STT', 6, 'stt'], [isN ? 'Vị trí' : 'Khu vực', 20, 'kv']]
+        .concat(isN ? [['Mã hàng', 12, 'ma'], ['Tên hàng', 40, 'ten']] : [['Tên tài sản', 34, 'ten'], ['Tên tiếng Hàn', 20, 'kr']])
+        .concat([['ĐVT', 8, 'dv'], ['Nhóm', 14, 'nhom']])
         .concat([['Thực tế', 11, 'tt']])
-        .concat([['Tình trạng', 16, 'st'], ['Ghi chú', 30, 'note'], ['Phát sinh mới', 9, 'nw'], ['Người đếm', 18, 'by'], ['Cập nhật lúc', 16, 'at']]);
+        .concat([['Tình trạng', 16, 'st'], ['Ghi chú', 32, 'note'], ['Phát sinh mới', 10, 'nw'], ['Người đếm', 18, 'by'], ['Cập nhật lúc', 16, 'at']]);
       var n = cols.length, last = n - 1, aoa = [], merges = [], sty = {}, hts = {};
       var F = 'Arial', thin = { style: 'thin', color: { rgb: '9AA4AF' } }, box = { top: thin, bottom: thin, left: thin, right: thin };
       function put(row, c, v, st) { while (aoa.length <= row) aoa.push([]); aoa[row][c] = v; if (st) sty[row + ',' + c] = st; }
@@ -1403,7 +1402,7 @@ window.__ap=function(k){got[k]=1;};window.__apDone=function(){done=true;};})();
       cols.forEach(function (c, i) { put(y, i, c[0], head); }); hts[y] = 30; y++;
       R.rows.forEach(function (rw) {
         cols.forEach(function (c, i) {
-          var k = c[2], v = rw[k], numc = k === 'stt' || k === 'so' || k === 'tt' || k === 'cl', st = { font: { name: F, sz: 10 }, border: box, alignment: { vertical: 'top', wrapText: !numc, horizontal: numc ? 'right' : k === 'dv' || k === 'nw' ? 'center' : 'left' } };
+          var k = c[2], v = rw[k], numc = k === 'stt' || k === 'so' || k === 'tt' || k === 'cl', st = { font: { name: F, sz: 10 }, border: box, alignment: { vertical: 'center', wrapText: !numc, horizontal: k === 'stt' || k === 'dv' || k === 'nw' || k === 'st' || k === 'ma' ? 'center' : numc ? 'right' : 'left' } };
           if (k === 'nw') v = rw.nw ? 'Có' : '';
           else if (k === 'by') v = rw.by ? (S.names[rw.by] || '') : '';
           else if (k === 'at') v = fmtFull(rw.at);
@@ -1502,14 +1501,14 @@ window.__ap=function(k){got[k]=1;};window.__apDone=function(){done=true;};})();
 
     /* --- đầu trang 1 --- */
     newPage();
-    var lx = ML; if (logo) { ctx.drawImage(logo, ML, y - 2, 30, 30); lx = ML + 38; }
+    var lx = ML;
     font(10, 'bold'); text(COMPANY, lx, y + 9);
     font(8.5); text(R.store, lx, y + 22, 'left', SUB);
     font(8.5, 'bold'); text('Số: ' + R.no, PW - MR, y + 9, 'right');
     font(8); text('Mẫu: Biên bản kiểm kê ' + R.loai.toLowerCase(), PW - MR, y + 22, 'right', MUTE);
     y += 34; hline(ML, PW - MR, y, INK, 0.8); hline(ML, PW - MR, y + 2.2, INK, 0.3);
     y += 30; font(17, 'bold'); text(R.title, PW / 2, y, 'center');
-    y += 16; font(9, '', true); text('Đợt: ' + (R.s.ten || '') + ' · Ngày kiểm: ' + fmtFull(R.s.createdAt).slice(6), PW / 2, y, 'center', SUB);
+    y += 16; font(9, '', true); text('Đợt: ' + (R.s.ten || ''), PW / 2, y, 'center', SUB);
     y += 20;
 
     /* --- thông tin chung (2 cột) --- */
@@ -1522,19 +1521,8 @@ window.__ap=function(k){got[k]=1;};window.__apDone=function(){done=true;};})();
       });
       y += hh + 4;
     }
-    y += 6;
+    y += 14;
 
-    /* --- ô tổng hợp --- */
-    var sm = R.sm, tiles = [['Tổng số mục', sm.tong, ''], ['Đã đếm', sm.da, sm.tong ? Math.round(sm.da * 100 / sm.tong) + '%' : ''], ['Chưa đếm', sm.chua, ''], ['Phát sinh mới', sm.nw, '']]
-      .concat([['Cần xử lý', sm.xl, 'Tình trạng khác Tốt']]);
-    var gap = 6, tw = (IW - gap * (tiles.length - 1)) / tiles.length, th = 50;
-    tiles.forEach(function (t, k) {
-      var x = ML + k * (tw + gap); ctx.fillStyle = '#F8FAFB'; ctx.fillRect(x, y, tw, th); ctx.strokeStyle = '#CBD2D9'; ctx.lineWidth = 0.6; ctx.strokeRect(x, y, tw, th);
-      font(7.5); text(t[0].toUpperCase(), x + 7, y + 12, 'left', MUTE);
-      font(15, 'bold'); text(String(t[1]), x + 7, y + 30, 'left', (t[0] === 'Chênh lệch' || t[0] === 'Cần xử lý') && t[1] ? RED : INK);
-      if (t[2]) { font(7); text(wrap(t[2], tw - 12, 1)[0], x + 7, y + 42, 'left', MUTE); }
-    });
-    y += th + 18;
 
     /* --- bảng --- */
     var sec = 0, ROMAN = ['I', 'II', 'III', 'IV', 'V'];
@@ -1543,7 +1531,7 @@ window.__ap=function(k){got[k]=1;};window.__apDone=function(){done=true;};})();
       opt = opt || {};
       var fixed = 0, flex = 0; cols.forEach(function (c) { if (c.w) fixed += c.w; else flex += c.f || 1; });
       var xs = [ML]; cols.forEach(function (c) { xs.push(xs[xs.length - 1] + (c.w || (IW - fixed) * (c.f || 1) / flex)); });
-      var FS = 8, LH = 10, PAD = 4;
+      var FS = 8, LH = 9.5, PAD = 4;
       function header() {
         font(7.5, 'bold'); var lines = cols.map(function (c, i) { return wrap(c.h, xs[i + 1] - xs[i] - 2 * PAD, 2); }), h = 8 + 9 * Math.max.apply(null, lines.map(function (l) { return l.length; }));
         ctx.fillStyle = HEAD; ctx.fillRect(ML, y, IW, h);
@@ -1558,18 +1546,18 @@ window.__ap=function(k){got[k]=1;};window.__apDone=function(){done=true;};})();
       rows.forEach(function (rw) {
         if (rw.group) {
           if (!room(18 + 20)) header();
-          ctx.fillStyle = BAND; ctx.fillRect(ML, y, IW, 16); ctx.strokeStyle = LINE; ctx.lineWidth = 0.5; ctx.strokeRect(ML, y, IW, 16);
-          font(8, 'bold'); text(rw.group, ML + PAD, y + 11); y += 16; return;
+          ctx.fillStyle = BAND; ctx.fillRect(ML, y, IW, 18); ctx.strokeStyle = LINE; ctx.lineWidth = 0.5; ctx.strokeRect(ML, y, IW, 18);
+          font(8, 'bold'); text(rw.group, ML + PAD, y + 12); y += 18; return;
         }
         font(FS); var cells = cols.map(function (c, i) {
           var v = c.v(rw), w = xs[i + 1] - xs[i] - 2 * PAD;
-          if (c.sub) { var a = wrap(v, w, 2), sv = c.sub(rw), sl = null; if (sv) { font(7); sl = wrap(sv, w, 1); font(FS); } return { ls: a, sub: sl }; }
+          if (c.sub) { var sv = c.sub(rw), sl = null, a = wrap(v, w, sv ? 1 : 2); if (sv) { font(7); sl = wrap(sv, w, 1); font(FS); } return { ls: a, sub: sl }; }
           return { ls: c.num ? [String(v)] : wrap(v, w, c.max || 3) };
         });
-        var nl = Math.max.apply(null, cells.map(function (c) { return c.ls.length + (c.sub ? c.sub.length * 0.9 : 0); })), h = Math.max(17, 7 + nl * LH);
+        var nl = Math.max.apply(null, cells.map(function (c) { return c.ls.length + (c.sub ? c.sub.length * 0.9 : 0); })), h = Math.max(24, 5 + nl * LH);
         if (!room(h)) header();
         cells.forEach(function (c, i) {
-          var col = cols[i], x0 = xs[i] + PAD, x1 = xs[i + 1] - PAD, ty = y + 11.5, cl = col.color ? col.color(rw) : INK;
+          var col = cols[i], x0 = xs[i] + PAD, x1 = xs[i + 1] - PAD, nL = c.ls.length + (c.sub ? c.sub.length * 0.9 : 0), ty = y + (h - nL * LH) / 2 + 7.3, cl = col.color ? col.color(rw) : INK;
           font(FS, col.bold && col.bold(rw) ? 'bold' : '');
           c.ls.forEach(function (l, k) { text(l, col.num ? x1 : col.center ? (x0 + x1) / 2 : x0, ty + k * LH, col.num ? 'right' : col.center ? 'center' : 'left', cl); });
           if (c.sub) { font(7); c.sub.forEach(function (l, k) { text(l, x0, ty + (c.ls.length + k) * LH - 1, 'left', MUTE); }); }
@@ -1581,12 +1569,12 @@ window.__ap=function(k){got[k]=1;};window.__apDone=function(){done=true;};})();
       y += 12;
     }
     var q = function (k) { return function (rw) { return rw[k] == null ? '' : rw[k]; }; };
-    var nameCol = R.isN ? { h: 'Tên hàng', f: 1, v: q('ten'), tag: function (rw) { return rw.nw ? 'MỚI' : ''; }, max: 3 } : { h: 'Tên tài sản', f: 1, v: q('ten'), sub: function (rw) { return [rw.kr, rw.nhom].filter(Boolean).join(' · '); }, tag: function (rw) { return rw.nw ? 'MỚI' : ''; } };
-    var cols = [{ h: 'STT', w: 24, num: true, v: q('stt') }]
-      .concat(R.isN ? [{ h: 'Mã hàng', w: 54, v: q('ma'), max: 2 }] : [])
-      .concat([nameCol, { h: 'ĐVT', w: 34, center: true, v: q('dv'), max: 2 }])
-      .concat([{ h: 'Thực tế', w: 46, num: true, v: function (rw) { return rw.tt == null ? '—' : fmtQty(rw.tt); }, bold: function () { return true; } }])
-      .concat([{ h: 'Tình trạng', w: 58, v: q('st'), color: function (rw) { return rw.bad ? RED : INK; }, max: 2 }, { h: 'Ghi chú', w: 120, v: q('note') }]);
+    var nameCol = R.isN ? { h: 'Tên hàng', f: 1, v: q('ten'), tag: function (rw) { return rw.nw ? 'MỚI' : ''; }, max: 2 } : { h: 'Tên tài sản', f: 1, v: q('ten'), sub: function (rw) { return [rw.kr, rw.nhom].filter(Boolean).join(' · '); }, tag: function (rw) { return rw.nw ? 'MỚI' : ''; } };
+    var cols = [{ h: 'STT', w: 26, center: true, v: q('stt') }]
+      .concat(R.isN ? [{ h: 'Mã hàng', w: 58, center: true, v: q('ma'), max: 2 }] : [])
+      .concat([nameCol, { h: 'ĐVT', w: 40, center: true, v: q('dv'), max: 2 }])
+      .concat([{ h: 'Thực tế', w: 52, num: true, v: function (rw) { return rw.tt == null ? '—' : fmtQty(rw.tt); }, bold: function () { return true; } }])
+      .concat([{ h: 'Tình trạng', w: 66, center: true, v: q('st'), color: function (rw) { return rw.bad ? RED : INK; }, max: 2 }, { h: 'Ghi chú', w: 104, v: q('note'), max: 2 }]);
     var body = [], lastKv = null, cnt = {};
     R.rows.forEach(function (rw) { cnt[rw.kv] = (cnt[rw.kv] || 0) + 1; });
     R.rows.forEach(function (rw) { if (rw.kv !== lastKv) { body.push({ group: (R.isN ? 'Vị trí: ' : 'Khu vực: ') + rw.kv + ' (' + cnt[rw.kv] + ' mục)' }); lastKv = rw.kv; } body.push(rw); });
