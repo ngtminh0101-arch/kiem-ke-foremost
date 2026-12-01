@@ -1367,11 +1367,10 @@ window.__ap=function(k){got[k]=1;};window.__apDone=function(){done=true;};})();
   function reportInfo(R) {
     var sm = R.sm, res = 'Đã đếm ' + sm.da + '/' + sm.tong + ' mục' + (sm.chua ? ', chưa đếm ' + sm.chua : '') + (sm.nw ? ', phát sinh mới ' + sm.nw : '');
     var out = [['Cửa hàng', R.store], ['Đợt kiểm kê', R.s.ten || ''], ['Loại kiểm kê', R.loai], ['Bắt đầu', fmtFull(R.s.createdAt)], ['Nộp kết quả', fmtFull(R.s.submittedAt) + (R.submitter ? ' (' + R.submitter + ')' : '')], ['Người kiểm kê', R.counters.join(', ') || '—'], ['Trạng thái', R.statusText], ['Kết quả', res]];
-    if (R.own) out.push(['Chênh lệch sổ', sm.cl ? sm.cl + ' mục (thừa ' + sm.thua + ', thiếu ' + sm.thieu + ')' : 'Không có'] );
     return out;
   }
   function signDateText(d) { return CITY + ', ngày ' + pad2(d.getDate()) + ' tháng ' + pad2(d.getMonth() + 1) + ' năm ' + d.getFullYear(); }
-  var SIGNERS = [['NGƯỜI KIỂM KÊ', 'submitter'], ['CỬA HÀNG TRƯỞNG', ''], ['NGƯỜI DUYỆT', 'approver']];
+  var SIGNERS = [['NGƯỜI KIỂM KÊ', 'submitter'], ['CỬA HÀNG TRƯỞNG', ''], ['KẾ TOÁN', '']];
 
   /* ---------- Excel: biên bản có tiêu đề, thông tin, bảng kẻ khung, phần ký ---------- */
   function exportXlsx(s) {
@@ -1382,7 +1381,7 @@ window.__ap=function(k){got[k]=1;};window.__apDone=function(){done=true;};})();
       var cols = [['STT', 6, 'stt'], [isN ? 'Vị trí' : 'Khu vực', 18, 'kv']]
         .concat(isN ? [['Mã hàng', 12, 'ma'], ['Tên hàng', 36, 'ten']] : [['Tên tài sản', 34, 'ten'], ['Tên tiếng Hàn', 20, 'kr']])
         .concat([['ĐVT', 8, 'dv'], ['Nhóm', 16, 'nhom']])
-        .concat(own ? [['Sổ sách', 11, 'so'], ['Thực tế', 11, 'tt'], ['Chênh lệch', 11, 'cl']] : [['Thực tế', 11, 'tt']])
+        .concat([['Thực tế', 11, 'tt']])
         .concat([['Tình trạng', 16, 'st'], ['Ghi chú', 30, 'note'], ['Phát sinh mới', 9, 'nw'], ['Người đếm', 18, 'by'], ['Cập nhật lúc', 16, 'at']]);
       var n = cols.length, last = n - 1, aoa = [], merges = [], sty = {}, hts = {};
       var F = 'Arial', thin = { style: 'thin', color: { rgb: '9AA4AF' } }, box = { top: thin, bottom: thin, left: thin, right: thin };
@@ -1527,7 +1526,6 @@ window.__ap=function(k){got[k]=1;};window.__apDone=function(){done=true;};})();
 
     /* --- ô tổng hợp --- */
     var sm = R.sm, tiles = [['Tổng số mục', sm.tong, ''], ['Đã đếm', sm.da, sm.tong ? Math.round(sm.da * 100 / sm.tong) + '%' : ''], ['Chưa đếm', sm.chua, ''], ['Phát sinh mới', sm.nw, '']]
-      .concat(R.own ? [['Chênh lệch', sm.cl, sm.cl ? 'Thừa ' + sm.thua + ' · Thiếu ' + sm.thieu : '']] : [])
       .concat([['Cần xử lý', sm.xl, 'Tình trạng khác Tốt']]);
     var gap = 6, tw = (IW - gap * (tiles.length - 1)) / tiles.length, th = 50;
     tiles.forEach(function (t, k) {
@@ -1584,32 +1582,16 @@ window.__ap=function(k){got[k]=1;};window.__apDone=function(){done=true;};})();
     }
     var q = function (k) { return function (rw) { return rw[k] == null ? '' : rw[k]; }; };
     var nameCol = R.isN ? { h: 'Tên hàng', f: 1, v: q('ten'), tag: function (rw) { return rw.nw ? 'MỚI' : ''; }, max: 3 } : { h: 'Tên tài sản', f: 1, v: q('ten'), sub: function (rw) { return [rw.kr, rw.nhom].filter(Boolean).join(' · '); }, tag: function (rw) { return rw.nw ? 'MỚI' : ''; } };
-    var clCol = { h: 'Chênh lệch', w: 50, num: true, v: function (rw) { return fmtDiff(rw.cl); }, color: function (rw) { return rw.cl ? (rw.cl < 0 ? RED : GREEN) : INK; }, bold: function (rw) { return !!rw.cl; } };
     var cols = [{ h: 'STT', w: 24, num: true, v: q('stt') }]
       .concat(R.isN ? [{ h: 'Mã hàng', w: 54, v: q('ma'), max: 2 }] : [])
       .concat([nameCol, { h: 'ĐVT', w: 34, center: true, v: q('dv'), max: 2 }])
-      .concat(R.own ? [{ h: 'Sổ sách', w: 46, num: true, v: function (rw) { return rw.so == null ? '—' : fmtQty(rw.so); } }] : [])
       .concat([{ h: 'Thực tế', w: 46, num: true, v: function (rw) { return rw.tt == null ? '—' : fmtQty(rw.tt); }, bold: function () { return true; } }])
-      .concat(R.own ? [clCol] : [])
-      .concat([{ h: 'Tình trạng', w: 58, v: q('st'), color: function (rw) { return rw.bad ? RED : INK; }, max: 2 }, { h: 'Ghi chú', w: R.own ? 84 : 120, v: q('note') }]);
+      .concat([{ h: 'Tình trạng', w: 58, v: q('st'), color: function (rw) { return rw.bad ? RED : INK; }, max: 2 }, { h: 'Ghi chú', w: 120, v: q('note') }]);
     var body = [], lastKv = null, cnt = {};
     R.rows.forEach(function (rw) { cnt[rw.kv] = (cnt[rw.kv] || 0) + 1; });
     R.rows.forEach(function (rw) { if (rw.kv !== lastKv) { body.push({ group: (R.isN ? 'Vị trí: ' : 'Khu vực: ') + rw.kv + ' (' + cnt[rw.kv] + ' mục)' }); lastKv = rw.kv; } body.push(rw); });
     section('CHI TIẾT KIỂM KÊ');
     table(cols, body, { empty: 'Chưa có mục nào được đếm.' });
-
-    if (R.own) {
-      section('TỔNG HỢP CHÊNH LỆCH SO VỚI SỔ SÁCH');
-      var dr = R.rows.filter(function (rw) { return rw.cl && !rw.nw; });
-      var dcols = [{ h: 'STT', w: 24, num: true, v: function (rw) { return dr.indexOf(rw) + 1; } }]
-        .concat(R.isN ? [{ h: 'Mã hàng', w: 54, v: q('ma'), max: 2 }] : [])
-        .concat([{ h: R.isN ? 'Tên hàng' : 'Tên tài sản', f: 1, v: q('ten') }, { h: 'ĐVT', w: 34, center: true, v: q('dv') }, { h: 'Sổ sách', w: 46, num: true, v: function (rw) { return fmtQty(rw.so); } }, { h: 'Thực tế', w: 46, num: true, v: function (rw) { return fmtQty(rw.tt); } }, clCol, { h: 'Ghi chú / nguyên nhân', w: 120, v: q('note') }]);
-      table(dcols, dr, { empty: 'Không có chênh lệch giữa số thực tế và sổ sách.' });
-      if (sm.noBook) { font(8, '', true); room(14); text('Ghi chú: ' + sm.noBook + ' mục chưa có số sổ nên chưa tính chênh lệch.', ML, y - 4, 'left', MUTE); y += 8; }
-    }
-    var xr = R.rows.filter(function (rw) { return rw.bad; });
-    section('HÀNG CẦN XỬ LÝ (TÌNH TRẠNG KHÁC “TỐT”)');
-    table([{ h: 'STT', w: 24, num: true, v: function (rw) { return xr.indexOf(rw) + 1; } }].concat(R.isN ? [{ h: 'Mã hàng', w: 54, v: q('ma') }] : []).concat([{ h: R.isN ? 'Tên hàng' : 'Tên tài sản', f: 1, v: q('ten') }, { h: 'Thực tế', w: 46, num: true, v: function (rw) { return fmtQty(rw.tt) + (rw.dv ? ' ' + rw.dv : ''); } }, { h: 'Tình trạng', w: 80, v: q('st'), color: function () { return RED; } }, { h: 'Ghi chú', w: 140, v: q('note') }]), xr, { empty: 'Tất cả hàng đã đếm đều ở tình trạng tốt.' });
 
     section('Ý KIẾN, KẾT LUẬN CỦA HỘI ĐỒNG KIỂM KÊ');
     room(54); ctx.setLineDash([1, 2.2]); for (var d = 0; d < 3; d++) { hline(ML, PW - MR, y + 14 + d * 17, '#9CA3AF', 0.6); } ctx.setLineDash([]); y += 14 + 3 * 17;
