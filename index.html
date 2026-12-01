@@ -155,7 +155,7 @@
   .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--sunk); color: var(--mute); white-space: nowrap; border: 1px solid var(--line); }
   .badge.open, .badge.plus { background: var(--out-bg); color: var(--out-ink); border-color: var(--out-line); }
   .badge.sub { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-soft-line); }
-  .badge.app, .badge.good { background: var(--in-bg); color: var(--in-ink); border-color: var(--in-line); }
+  .badge.apv, .badge.good { background: var(--in-bg); color: var(--in-ink); border-color: var(--in-line); }
   .badge.bad { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
   :root[data-theme="dark"] .badge.sub { color: #ffd889; }
   .stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
@@ -821,7 +821,7 @@ window.__ap=function(k){got[k]=1;};window.__apDone=function(){done=true;};})();
   function badge(s) {
     var st = sessionStatus(s);
     if (st === 'cancelled') return '<span class="badge">Đã hủy</span>';
-    return st === 'approved' ? '<span class="badge app">Đã duyệt</span>' : st === 'submitted' ? '<span class="badge sub">Đã nộp, chờ duyệt</span>' : '<span class="badge open">Đang kiểm</span>';
+    return st === 'approved' ? '<span class="badge apv">Đã duyệt</span>' : st === 'submitted' ? '<span class="badge sub">Đã nộp, chờ duyệt</span>' : '<span class="badge open">Đang kiểm</span>';
   }
   function renderCount(v) {
     var o = openSession();
