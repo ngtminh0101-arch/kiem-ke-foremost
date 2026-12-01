@@ -1316,76 +1316,322 @@ window.__ap=function(k){got[k]=1;};window.__apDone=function(){done=true;};})();
     paint();
     if (keepF) { var qi = $('catQ'); qi.focus(); try { qi.setSelectionRange(caret, caret); } catch (e) {} }
   }
-  var LIBS = { xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', pdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js' };
+  var LIBS = { xlsx: 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', xlsxs: 'https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.min.js', pdf: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js' };
   var libP = {};
   function loadLib(k) {
     if (libP[k]) return libP[k];
-    libP[k] = new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = LIBS[k]; sc.onload = res; sc.onerror = function () { delete libP[k]; rej(new Error('lib')); }; document.head.appendChild(sc); });
+    libP[k] = new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = LIBS[k]; sc.onload = function () { if (k === 'xlsxs') window.XLSXS = window.XLSX; res(); }; sc.onerror = function () { delete libP[k]; rej(new Error('lib')); }; document.head.appendChild(sc); });
     return libP[k];
-  }
-  function tableOf() {
-    var head = (S.f.loai !== 'ts' ? ['Vị trí', 'Mã', 'Tên', 'Đơn vị', 'Nhóm'] : ['Khu vực', 'Tên', 'Tên tiếng Hàn', 'Nhóm']).concat(S.OWNER ? ['Số sổ'] : []).concat(['Số thực tế']).concat(S.OWNER ? ['Chênh lệch'] : []).concat(['Tình trạng', 'Ghi chú', 'Phát sinh mới', 'Cập nhật lúc']);
-    var rows = S.items.filter(function (it) { return it.loai === S.f.loai; }).map(function (it) {
-      var c = S.counts[it.id] || {}, d = diffOf(it);
-      return (S.f.loai !== 'ts' ? [it.kv || '', it.kr || '', it.ten, it.dv || '', it.nhom || ''] : [it.kv, it.ten, it.kr || '', it.nhom || '']).concat(S.OWNER ? [it.nw ? 0 : (bookQty(it.id) === null ? '' : bookQty(it.id))] : []).concat([counted(c) ? Number(c.q) : '']).concat(S.OWNER ? [d === null ? '' : d] : []).concat([c.st || '', c.note || '', it.nw ? 'Có' : '', fmtTime(c.at)]);
-    });
-    return { head: head, rows: rows };
   }
   function saveFile(name, data, label) {
     return S.downloads.save({ filename: name, data: data }).then(function () { toast('Đã lưu file ' + label); }).catch(function (e) { if (!e || e.code !== 'declined') toast('Không tải được file ' + label); });
   }
-  function fileBase(s) { return 'KiemKe_' + (LO[S.f.loai] ? LO[S.f.loai][4] : 'TaiSan_') + CFG.id + '_' + s.id.slice(1, 9); }
+  function fileBase(s) { return 'BienBan_KiemKe_' + (LO[S.f.loai] ? LO[S.f.loai][4] : 'TaiSan_') + CFG.id + '_' + s.id.slice(1, 9); }
+
+  /* ---------- Biên bản kiểm kê: dữ liệu chung cho Excel và PDF ---------- */
+  var COMPANY = 'CÔNG TY TNHH FOREMOST VN', CITY = 'Hà Nội';
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function fmtFull(s) { if (!s) return ''; var d = new Date(s); if (isNaN(d)) return ''; return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ' ' + pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + '/' + d.getFullYear(); }
+  function fmtQty(v) { return v == null || v === '' ? '' : Number(v).toLocaleString('vi-VN', { maximumFractionDigits: 3 }); }
+  function fmtDiff(v) { return v == null ? '' : v === 0 ? '0' : (v > 0 ? '+' : '−') + fmtQty(Math.abs(v)); }
+  function reportNo(s) { var m = /^s(\d{8})n(\d+)/.exec(s.id || ''); return 'KK-' + (LO[S.f.loai] ? LO[S.f.loai][3] : 'TS') + '-' + CFG.id + '-' + (m ? m[1] + '-' + pad2(+m[2]) : s.id); }
+  function reportData(s) {
+    var isN = S.f.loai !== 'ts', own = !!S.OWNER, st = sessionStatus(s), ap = S.approvals[s.id] || null;
+    var list = S.items.filter(function (it) { return it.loai === S.f.loai; });
+    var who = {}, rows = [], sm = { tong: list.length, da: 0, chua: 0, nw: 0, cl: 0, thua: 0, thieu: 0, noBook: 0, xl: 0 };
+    list.forEach(function (it, i) {
+      var c = S.counts[it.id] || {}, ok = counted(c), b = own ? (it.nw ? 0 : bookQty(it.id)) : null, d = diffOf(it), bad = !!(ok && c.st && c.st !== 'Tốt');
+      if (ok && c.by) who[c.by] = 1;
+      if (ok) sm.da++; else sm.chua++;
+      if (it.nw) sm.nw++;
+      if (own && ok && !it.nw && b === null) sm.noBook++;
+      if (d !== null && d !== 0 && !it.nw) { sm.cl++; if (d > 0) sm.thua++; else sm.thieu++; }
+      if (bad) sm.xl++;
+      rows.push({ stt: i + 1, kv: it.kv || 'Khác', ma: isN ? (it.kr || '') : '', ten: it.ten || '', kr: isN ? '' : (it.kr || ''), dv: it.dv || '', nhom: it.nhom || '', so: b, tt: ok ? num(Number(c.q)) : null, cl: d, st: ok ? (c.st || '') : '', note: c.note || '', nw: !!it.nw, bad: bad, by: c.by || '', at: c.at || '' });
+    });
+    var ids = Object.keys(who).concat([s.submittedBy, s.createdBy, ap && ap.by]).filter(function (x, i, a) { return x && a.indexOf(x) === i && !S.names[x]; });
+    var named = ids.length && S.user ? S.user.profiles(ids).then(function (ps) { ids.forEach(function (id) { S.names[id] = (ps[id] && ps[id].name) || 'Nhân viên'; }); }, function () {}) : Promise.resolve();
+    return named.then(function () {
+      var nm = function (id) { return id ? (S.names[id] || '') : ''; };
+      return {
+        s: s, isN: isN, own: own, st: st, ap: ap, rows: rows, sm: sm, no: reportNo(s),
+        store: CFG.name || '', loai: LO[S.f.loai] ? LO[S.f.loai][0] : 'Tài sản',
+        title: 'BIÊN BẢN KIỂM KÊ ' + (LO[S.f.loai] ? LO[S.f.loai][0] : 'Tài sản').toUpperCase(),
+        counters: Object.keys(who).map(nm).filter(function (x, i, a) { return x && a.indexOf(x) === i; }),
+        submitter: nm(s.submittedBy), approver: ap && !ap.cancelled ? nm(ap.by) : '',
+        statusText: st === 'approved' ? 'Đã duyệt' + (ap.at ? ' lúc ' + fmtFull(ap.at) : '') + (nm(ap.by) ? ' (' + nm(ap.by) + ')' : '') : st === 'submitted' ? 'Đã nộp, chờ quản trị duyệt' : st === 'cancelled' ? 'Đã hủy' : 'Đang kiểm',
+        signDate: new Date(s.submittedAt || iso()), exported: fmtFull(iso())
+      };
+    });
+  }
+  function reportInfo(R) {
+    var sm = R.sm, res = 'Đã đếm ' + sm.da + '/' + sm.tong + ' mục' + (sm.chua ? ', chưa đếm ' + sm.chua : '') + (sm.nw ? ', phát sinh mới ' + sm.nw : '');
+    var out = [['Cửa hàng', R.store], ['Đợt kiểm kê', R.s.ten || ''], ['Loại kiểm kê', R.loai], ['Bắt đầu', fmtFull(R.s.createdAt)], ['Nộp kết quả', fmtFull(R.s.submittedAt) + (R.submitter ? ' (' + R.submitter + ')' : '')], ['Người kiểm kê', R.counters.join(', ') || '—'], ['Trạng thái', R.statusText], ['Kết quả', res]];
+    if (R.own) out.push(['Chênh lệch sổ', sm.cl ? sm.cl + ' mục (thừa ' + sm.thua + ', thiếu ' + sm.thieu + ')' : 'Không có'] );
+    return out;
+  }
+  function signDateText(d) { return CITY + ', ngày ' + pad2(d.getDate()) + ' tháng ' + pad2(d.getMonth() + 1) + ' năm ' + d.getFullYear(); }
+  var SIGNERS = [['NGƯỜI KIỂM KÊ', 'submitter'], ['CỬA HÀNG TRƯỞNG', ''], ['NGƯỜI DUYỆT', 'approver']];
+
+  /* ---------- Excel: biên bản có tiêu đề, thông tin, bảng kẻ khung, phần ký ---------- */
   function exportXlsx(s) {
     if (!S.downloads) { toast('Trình duyệt này chưa hỗ trợ tải file.'); return; }
     toast('Đang tạo file Excel…');
-    loadLib('xlsx').then(function () {
-      var t = tableOf(), ws = XLSX.utils.aoa_to_sheet([t.head].concat(t.rows));
-      ws['!cols'] = t.head.map(function (h, i) { return { wch: h === 'Tên' ? 36 : h === 'Ghi chú' ? 30 : h === 'Tên tiếng Hàn' ? 24 : h === 'Nhóm' || h === 'Vị trí' ? 20 : 12 }; });
-      ws['!freeze'] = { xSplit: 0, ySplit: 1 };
-      var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, LO[S.f.loai] ? LO[S.f.loai][0] : 'Tài sản');
-      var buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+    Promise.all([loadLib('xlsxs'), reportData(s)]).then(function (r) {
+      var X = window.XLSXS || window.XLSX, R = r[1], own = R.own, isN = R.isN;
+      var cols = [['STT', 6, 'stt'], [isN ? 'Vị trí' : 'Khu vực', 18, 'kv']]
+        .concat(isN ? [['Mã hàng', 12, 'ma'], ['Tên hàng', 36, 'ten']] : [['Tên tài sản', 34, 'ten'], ['Tên tiếng Hàn', 20, 'kr']])
+        .concat([['ĐVT', 8, 'dv'], ['Nhóm', 16, 'nhom']])
+        .concat(own ? [['Sổ sách', 11, 'so'], ['Thực tế', 11, 'tt'], ['Chênh lệch', 11, 'cl']] : [['Thực tế', 11, 'tt']])
+        .concat([['Tình trạng', 16, 'st'], ['Ghi chú', 30, 'note'], ['Phát sinh mới', 9, 'nw'], ['Người đếm', 18, 'by'], ['Cập nhật lúc', 16, 'at']]);
+      var n = cols.length, last = n - 1, aoa = [], merges = [], sty = {}, hts = {};
+      var F = 'Arial', thin = { style: 'thin', color: { rgb: '9AA4AF' } }, box = { top: thin, bottom: thin, left: thin, right: thin };
+      function put(row, c, v, st) { while (aoa.length <= row) aoa.push([]); aoa[row][c] = v; if (st) sty[row + ',' + c] = st; }
+      function span(row, c1, c2) { if (c2 > c1) merges.push({ s: { r: row, c: c1 }, e: { r: row, c: c2 } }); }
+      var y = 0;
+      put(y, 0, COMPANY, { font: { name: F, bold: true, sz: 11 } }); span(y, 0, 4);
+      put(y, last - 3, 'Số: ' + R.no, { font: { name: F, sz: 10 }, alignment: { horizontal: 'right' } }); span(y, last - 3, last); y++;
+      put(y, 0, R.store, { font: { name: F, sz: 10, color: { rgb: '4B5563' } } }); span(y, 0, 4); y += 2;
+      put(y, 0, R.title, { font: { name: F, bold: true, sz: 16 }, alignment: { horizontal: 'center', vertical: 'center' } }); span(y, 0, last); hts[y] = 28; y++;
+      put(y, 0, 'Đợt: ' + (s.ten || '') + ' · Xuất lúc ' + R.exported, { font: { name: F, italic: true, sz: 10, color: { rgb: '4B5563' } }, alignment: { horizontal: 'center' } }); span(y, 0, last); y += 2;
+      reportInfo(R).forEach(function (p) {
+        put(y, 0, p[0], { font: { name: F, bold: true, sz: 10 } }); span(y, 0, 2);
+        put(y, 3, p[1], { font: { name: F, sz: 10 }, alignment: { wrapText: true, vertical: 'top' } }); span(y, 3, last); y++;
+      });
+      y++;
+      put(y, 0, 'CHI TIẾT KIỂM KÊ', { font: { name: F, bold: true, sz: 11 } }); span(y, 0, last); y++;
+      var hy = y, head = { font: { name: F, bold: true, sz: 10 }, fill: { patternType: 'solid', fgColor: { rgb: 'E5E9EE' } }, border: box, alignment: { horizontal: 'center', vertical: 'center', wrapText: true } };
+      cols.forEach(function (c, i) { put(y, i, c[0], head); }); hts[y] = 30; y++;
+      R.rows.forEach(function (rw) {
+        cols.forEach(function (c, i) {
+          var k = c[2], v = rw[k], numc = k === 'stt' || k === 'so' || k === 'tt' || k === 'cl', st = { font: { name: F, sz: 10 }, border: box, alignment: { vertical: 'top', wrapText: !numc, horizontal: numc ? 'right' : k === 'dv' || k === 'nw' ? 'center' : 'left' } };
+          if (k === 'nw') v = rw.nw ? 'Có' : '';
+          else if (k === 'by') v = rw.by ? (S.names[rw.by] || '') : '';
+          else if (k === 'at') v = fmtFull(rw.at);
+          else if (v == null) v = '';
+          if (k === 'cl' && typeof v === 'number' && v !== 0) { st.font.color = { rgb: v < 0 ? 'B42318' : '067647' }; st.font.bold = true; }
+          if (k === 'st' && rw.bad) st.font.color = { rgb: 'B42318' };
+          put(y, i, v, st);
+        });
+        y++;
+      });
+      var ly = y - 1; y += 2;
+      var a = Math.floor(n / 3), b = Math.floor(2 * n / 3);
+      put(y, b, signDateText(R.signDate), { font: { name: F, italic: true, sz: 10 }, alignment: { horizontal: 'center' } }); span(y, b, last); y++;
+      [[0, a - 1], [a, b - 1], [b, last]].forEach(function (g, i) {
+        put(y, g[0], SIGNERS[i][0], { font: { name: F, bold: true, sz: 10 }, alignment: { horizontal: 'center' } }); span(y, g[0], g[1]);
+        put(y + 1, g[0], '(Ký, ghi rõ họ tên)', { font: { name: F, italic: true, sz: 9, color: { rgb: '6B7280' } }, alignment: { horizontal: 'center' } }); span(y + 1, g[0], g[1]);
+        var who = SIGNERS[i][1] ? R[SIGNERS[i][1]] : '';
+        if (who) { put(y + 6, g[0], who, { font: { name: F, bold: true, sz: 10 }, alignment: { horizontal: 'center' } }); span(y + 6, g[0], g[1]); }
+      });
+      var ws = X.utils.aoa_to_sheet(aoa);
+      Object.keys(sty).forEach(function (k) { var p = k.split(','), ref = X.utils.encode_cell({ r: +p[0], c: +p[1] }); if (ws[ref]) ws[ref].s = sty[k]; });
+      ws['!merges'] = merges;
+      ws['!cols'] = cols.map(function (c) { return { wch: c[1] }; });
+      ws['!rows'] = []; Object.keys(hts).forEach(function (k) { ws['!rows'][+k] = { hpt: hts[k] }; });
+      ws['!autofilter'] = { ref: X.utils.encode_range({ s: { r: hy, c: 0 }, e: { r: ly, c: last } }) };
+      ws['!margins'] = { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 };
+      var wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Biên bản ' + (LO[S.f.loai] ? LO[S.f.loai][3] : 'TS'));
+      wb.Props = { Title: R.title + ' - ' + R.store, Company: COMPANY };
+      var buf = xlsxPrint(X, X.write(wb, { bookType: 'xlsx', type: 'array' }), hy);
       return saveFile(fileBase(s) + '.xlsx', new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Excel');
     }).catch(function () { toast('Không tạo được file Excel. Kiểm tra mạng rồi thử lại.'); });
   }
-  // PDF: vẽ bảng bằng canvas (chữ tiếng Việt hiển thị đúng với phông hệ thống) rồi ghép các trang ảnh vào PDF A4 ngang
+
+  // Thêm thiết lập in vào file Excel: A4 ngang, vừa 1 trang bề ngang, lặp dòng tiêu đề bảng ở mỗi trang. Lỗi thì giữ nguyên file.
+  function xlsxPrint(X, buf, headRow) {
+    try {
+      var C = X.CFB, z = C.read(new Uint8Array(buf), { type: 'array' });
+      var get = function (n) { var f = C.find(z, n); return f ? { f: f, t: new TextDecoder().decode(f.content) } : null; };
+      var put = function (o, t) { o.f.content = new TextEncoder().encode(t); o.f.size = o.f.content.length; };
+      var sh = get('/xl/worksheets/sheet1.xml'), wbx = get('/xl/workbook.xml'); if (!sh || !wbx) return buf;
+      var t = sh.t;
+      if (/<sheetPr\/>/.test(t)) t = t.replace('<sheetPr/>', '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>');
+      else if (/<\/sheetPr>/.test(t)) t = t.replace('</sheetPr>', '<pageSetUpPr fitToPage="1"/></sheetPr>');
+      else t = t.replace(/(<worksheet[^>]*>)/, '$1<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>');
+      t = t.replace(/(<pageMargins[^>]*\/>)/, '$1<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>');
+      put(sh, t);
+      var nm = (wbx.t.match(/<sheet [^>]*name="([^"]+)"/) || [])[1];
+      var dn = '<definedName name="_xlnm.Print_Titles" localSheetId="0">\'' + nm + '\'!$' + (headRow + 1) + ':$' + (headRow + 1) + '</definedName>';
+      if (nm) put(wbx, /<\/definedNames>/.test(wbx.t) ? wbx.t.replace('</definedNames>', dn + '</definedNames>') : wbx.t.replace('</sheets>', '</sheets><definedNames>' + dn + '</definedNames>'));
+      return C.write(z, { fileType: 'zip', type: 'array' });
+    } catch (e) { return buf; }
+  }
+
+  /* ---------- PDF: biên bản A4 dọc. Vẽ bằng canvas (chữ tiếng Việt hiển thị đúng với phông hệ thống) rồi ghép các trang ảnh vào PDF ---------- */
+  function loadImg(src) { return new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; }); }
   function exportPdf(s) {
     if (!S.downloads) { toast('Trình duyệt này chưa hỗ trợ tải file.'); return; }
     toast('Đang tạo file PDF…');
-    loadLib('pdf').then(function () {
-      var t = tableOf(), K = 2, W = 1123 * K / 1, H = 794 * K, M = 36 * K, FONT = 'system-ui, "Segoe UI", Roboto, Arial, sans-serif';
-      var fs = 11 * K, rowH = 22 * K, headH = 26 * K;
-      var wIdx = {}; t.head.forEach(function (h, i) { wIdx[h] = i; });
-      var wt = t.head.map(function (h) { return h === 'Tên' ? 5 : h === 'Tên tiếng Hàn' ? 3 : h === 'Ghi chú' ? 3.5 : h === 'Vị trí' || h === 'Nhóm' ? 2.2 : h === 'Cập nhật lúc' ? 2.4 : 2.1; });
-      var sum = wt.reduce(function (a, b) { return a + b; }, 0), inner = W - 2 * M;
-      var xs = [], x = M; wt.forEach(function (w) { xs.push(x); x += inner * w / sum; }); xs.push(W - M);
-      var perPage = Math.floor((H - 2 * M - 70 * K - headH) / rowH);
-      var pages = Math.max(1, Math.ceil(t.rows.length / perPage)), imgs = [];
-      var stt = stats();
-      function fit(ctx, txt, maxW) { txt = String(txt == null ? '' : txt); if (ctx.measureText(txt).width <= maxW) return txt; while (txt.length > 1 && ctx.measureText(txt + '…').width > maxW) txt = txt.slice(0, -1); return txt + '…'; }
-      for (var p = 0; p < pages; p++) {
-        var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var ctx = cv.getContext('2d');
-        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#111'; ctx.font = 'bold ' + (16 * K) + 'px ' + FONT; ctx.fillText('Kiểm kê ' + loaiName() + ' - ' + (CFG.name || $('storeName').textContent), M, M);
-        ctx.font = (10 * K) + 'px ' + FONT; ctx.fillStyle = '#444';
-        ctx.fillText(s.ten + ' · Đã đếm ' + stt.da + '/' + stt.tong + (S.OWNER ? ' · Chênh lệch ' + stt.diff : '') + ' · Xuất ' + fmtTime(iso()) + ' · Trang ' + (p + 1) + '/' + pages, M, M + 22 * K);
-        var y = M + 50 * K;
-        ctx.fillStyle = '#e8edf2'; ctx.fillRect(M, y, W - 2 * M, headH); ctx.fillStyle = '#111'; ctx.font = 'bold ' + fs + 'px ' + FONT;
-        t.head.forEach(function (h, i) { ctx.fillText(fit(ctx, h, xs[i + 1] - xs[i] - 8 * K), xs[i] + 4 * K, y + headH / 2); });
-        y += headH; ctx.font = fs + 'px ' + FONT;
-        t.rows.slice(p * perPage, (p + 1) * perPage).forEach(function (r, ri) {
-          if (ri % 2) { ctx.fillStyle = '#f6f8fa'; ctx.fillRect(M, y, W - 2 * M, rowH); }
-          ctx.fillStyle = '#111';
-          r.forEach(function (v, i) { var num = typeof v === 'number'; var w = xs[i + 1] - xs[i] - 8 * K, tx = fit(ctx, v, w); if (num) { ctx.textAlign = 'right'; ctx.fillText(tx, xs[i + 1] - 4 * K, y + rowH / 2); ctx.textAlign = 'left'; } else ctx.fillText(tx, xs[i] + 4 * K, y + rowH / 2); });
-          y += rowH;
-        });
-        ctx.strokeStyle = '#c9d1d9'; ctx.lineWidth = K; ctx.strokeRect(M, M + 50 * K, W - 2 * M, y - (M + 50 * K));
-        imgs.push(cv.toDataURL('image/jpeg', 0.85));
-      }
-      var doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
-      var pw = doc.internal.pageSize.getWidth(), ph = doc.internal.pageSize.getHeight();
-      imgs.forEach(function (im, i) { if (i) doc.addPage(); doc.addImage(im, 'JPEG', 0, 0, pw, ph); });
+    Promise.all([loadLib('pdf'), reportData(s), loadImg('logo-tm.png')]).then(function (r) {
+      var doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+      pdfPages(r[1], r[2]).forEach(function (im, i) { if (i) doc.addPage(); doc.addImage(im, 'JPEG', 0, 0, 595.28, 841.89, undefined, 'FAST'); });
+      doc.setProperties({ title: r[1].title + ' - ' + r[1].store, subject: r[1].no, creator: 'Kiểm kê Foremost' });
       return saveFile(fileBase(s) + '.pdf', new Blob([doc.output('arraybuffer')], { type: 'application/pdf' }), 'PDF');
     }).catch(function () { toast('Không tạo được file PDF. Kiểm tra mạng rồi thử lại.'); });
+  }
+  // Vẽ biên bản thành các trang canvas (đơn vị pt, A4 dọc 595 × 842). Trả về mảng ảnh JPEG.
+  function pdfPages(R, logo) {
+    var K = 2.5, PW = 595.28, PH = 841.89, ML = 36, MR = 36, MT = 34, BOT = PH - 46, IW = PW - ML - MR;
+    var FONT = 'Arial, "Helvetica Neue", "Segoe UI", Roboto, "Noto Sans", sans-serif';
+    var INK = '#111827', SUB = '#4B5563', MUTE = '#6B7280', LINE = '#9AA4AF', HEAD = '#E5E9EE', BAND = '#F3F5F7', RED = '#B42318', GREEN = '#067647';
+    var pages = [], ctx = null, y = 0;
+    function font(sz, w, it) { ctx.font = (it ? 'italic ' : '') + (w || '') + ' ' + sz + 'px ' + FONT; }
+    function text(t, x, yy, al, col) { ctx.fillStyle = col || INK; ctx.textAlign = al || 'left'; ctx.fillText(t, x, yy); ctx.textAlign = 'left'; }
+    function wrap(t, w, max) {
+      t = String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); if (!t) return [''];
+      var words = t.split(' '), out = [], cur = '';
+      words.forEach(function (wd) {
+        var tryS = cur ? cur + ' ' + wd : wd;
+        if (ctx.measureText(tryS).width <= w) { cur = tryS; return; }
+        if (cur) out.push(cur);
+        while (ctx.measureText(wd).width > w && wd.length > 1) { var k = wd.length; while (k > 1 && ctx.measureText(wd.slice(0, k)).width > w) k--; out.push(wd.slice(0, k)); wd = wd.slice(k); }
+        cur = wd;
+      });
+      if (cur) out.push(cur);
+      if (max && out.length > max) { out = out.slice(0, max); var l = out[max - 1]; while (l.length > 1 && ctx.measureText(l + '…').width > w) l = l.slice(0, -1); out[max - 1] = l + '…'; }
+      return out;
+    }
+    function hline(x1, x2, yy, col, lw) { ctx.strokeStyle = col || LINE; ctx.lineWidth = lw || 0.6; ctx.beginPath(); ctx.moveTo(x1, yy); ctx.lineTo(x2, yy); ctx.stroke(); }
+    function newPage() {
+      var cv = document.createElement('canvas'); cv.width = Math.round(PW * K); cv.height = Math.round(PH * K);
+      ctx = cv.getContext('2d'); ctx.setTransform(K, 0, 0, K, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, PW, PH); ctx.textBaseline = 'alphabetic';
+      pages.push({ cv: cv, ctx: ctx }); y = MT;
+      if (pages.length > 1) { font(7.5, '', false); text(COMPANY + ' · ' + R.store, ML, y + 6, 'left', MUTE); text(R.title + ' · Số ' + R.no, PW - MR, y + 6, 'right', MUTE); hline(ML, PW - MR, y + 11, '#D1D5DB', 0.5); y += 22; }
+    }
+    function room(h) { if (y + h > BOT) { newPage(); return false; } return true; }
+
+    /* --- đầu trang 1 --- */
+    newPage();
+    var lx = ML; if (logo) { ctx.drawImage(logo, ML, y - 2, 30, 30); lx = ML + 38; }
+    font(10, 'bold'); text(COMPANY, lx, y + 9);
+    font(8.5); text(R.store, lx, y + 22, 'left', SUB);
+    font(8.5, 'bold'); text('Số: ' + R.no, PW - MR, y + 9, 'right');
+    font(8); text('Mẫu: Biên bản kiểm kê ' + R.loai.toLowerCase(), PW - MR, y + 22, 'right', MUTE);
+    y += 34; hline(ML, PW - MR, y, INK, 0.8); hline(ML, PW - MR, y + 2.2, INK, 0.3);
+    y += 30; font(17, 'bold'); text(R.title, PW / 2, y, 'center');
+    y += 16; font(9, '', true); text('Đợt: ' + (R.s.ten || '') + ' · Ngày kiểm: ' + fmtFull(R.s.createdAt).slice(6), PW / 2, y, 'center', SUB);
+    y += 20;
+
+    /* --- thông tin chung (2 cột) --- */
+    var info = reportInfo(R), cw = IW / 2, lw = 78;
+    for (var i = 0; i < info.length; i += 2) {
+      var hh = 0;
+      [info[i], info[i + 1]].forEach(function (p, j) {
+        if (!p) return; var x = ML + j * cw; font(8, 'bold'); text(p[0], x, y + 9, 'left', SUB);
+        font(8.5); var ls = wrap(p[1], cw - lw - 10, 3); ls.forEach(function (l, k) { text(l, x + lw, y + 9 + k * 11.5); }); hh = Math.max(hh, ls.length * 11.5);
+      });
+      y += hh + 4;
+    }
+    y += 6;
+
+    /* --- ô tổng hợp --- */
+    var sm = R.sm, tiles = [['Tổng số mục', sm.tong, ''], ['Đã đếm', sm.da, sm.tong ? Math.round(sm.da * 100 / sm.tong) + '%' : ''], ['Chưa đếm', sm.chua, ''], ['Phát sinh mới', sm.nw, '']]
+      .concat(R.own ? [['Chênh lệch', sm.cl, sm.cl ? 'Thừa ' + sm.thua + ' · Thiếu ' + sm.thieu : '']] : [])
+      .concat([['Cần xử lý', sm.xl, 'Tình trạng khác Tốt']]);
+    var gap = 6, tw = (IW - gap * (tiles.length - 1)) / tiles.length, th = 50;
+    tiles.forEach(function (t, k) {
+      var x = ML + k * (tw + gap); ctx.fillStyle = '#F8FAFB'; ctx.fillRect(x, y, tw, th); ctx.strokeStyle = '#CBD2D9'; ctx.lineWidth = 0.6; ctx.strokeRect(x, y, tw, th);
+      font(7.5); text(t[0].toUpperCase(), x + 7, y + 12, 'left', MUTE);
+      font(15, 'bold'); text(String(t[1]), x + 7, y + 30, 'left', (t[0] === 'Chênh lệch' || t[0] === 'Cần xử lý') && t[1] ? RED : INK);
+      if (t[2]) { font(7); text(wrap(t[2], tw - 12, 1)[0], x + 7, y + 42, 'left', MUTE); }
+    });
+    y += th + 18;
+
+    /* --- bảng --- */
+    var sec = 0, ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+    function section(t) { room(78); font(10, 'bold'); text(ROMAN[sec++] + '. ' + t, ML, y + 4); y += 12; }
+    function table(cols, rows, opt) {
+      opt = opt || {};
+      var fixed = 0, flex = 0; cols.forEach(function (c) { if (c.w) fixed += c.w; else flex += c.f || 1; });
+      var xs = [ML]; cols.forEach(function (c) { xs.push(xs[xs.length - 1] + (c.w || (IW - fixed) * (c.f || 1) / flex)); });
+      var FS = 8, LH = 10, PAD = 4;
+      function header() {
+        font(7.5, 'bold'); var lines = cols.map(function (c, i) { return wrap(c.h, xs[i + 1] - xs[i] - 2 * PAD, 2); }), h = 8 + 9 * Math.max.apply(null, lines.map(function (l) { return l.length; }));
+        ctx.fillStyle = HEAD; ctx.fillRect(ML, y, IW, h);
+        lines.forEach(function (ls, i) { var cx = (xs[i] + xs[i + 1]) / 2, ty = y + h / 2 - (ls.length - 1) * 4.5 + 3; ls.forEach(function (l, k) { text(l, cx, ty + k * 9, 'center'); }); });
+        grid(y, h, true); y += h;
+      }
+      function grid(top, h, hd) {
+        ctx.strokeStyle = LINE; ctx.lineWidth = hd ? 0.7 : 0.5; ctx.strokeRect(ML, top, IW, h);
+        ctx.beginPath(); xs.slice(1, -1).forEach(function (x) { ctx.moveTo(x, top); ctx.lineTo(x, top + h); }); ctx.stroke();
+      }
+      room(60); header();
+      rows.forEach(function (rw) {
+        if (rw.group) {
+          if (!room(18 + 20)) header();
+          ctx.fillStyle = BAND; ctx.fillRect(ML, y, IW, 16); ctx.strokeStyle = LINE; ctx.lineWidth = 0.5; ctx.strokeRect(ML, y, IW, 16);
+          font(8, 'bold'); text(rw.group, ML + PAD, y + 11); y += 16; return;
+        }
+        font(FS); var cells = cols.map(function (c, i) {
+          var v = c.v(rw), w = xs[i + 1] - xs[i] - 2 * PAD;
+          if (c.sub) { var a = wrap(v, w, 2), sv = c.sub(rw), sl = null; if (sv) { font(7); sl = wrap(sv, w, 1); font(FS); } return { ls: a, sub: sl }; }
+          return { ls: c.num ? [String(v)] : wrap(v, w, c.max || 3) };
+        });
+        var nl = Math.max.apply(null, cells.map(function (c) { return c.ls.length + (c.sub ? c.sub.length * 0.9 : 0); })), h = Math.max(17, 7 + nl * LH);
+        if (!room(h)) header();
+        cells.forEach(function (c, i) {
+          var col = cols[i], x0 = xs[i] + PAD, x1 = xs[i + 1] - PAD, ty = y + 11.5, cl = col.color ? col.color(rw) : INK;
+          font(FS, col.bold && col.bold(rw) ? 'bold' : '');
+          c.ls.forEach(function (l, k) { text(l, col.num ? x1 : col.center ? (x0 + x1) / 2 : x0, ty + k * LH, col.num ? 'right' : col.center ? 'center' : 'left', cl); });
+          if (c.sub) { font(7); c.sub.forEach(function (l, k) { text(l, x0, ty + (c.ls.length + k) * LH - 1, 'left', MUTE); }); }
+          if (col.tag && col.tag(rw)) { font(6.5, 'bold'); var tg = col.tag(rw), tw2 = ctx.measureText(tg).width + 6, lastW = (font(FS), ctx.measureText(c.ls[c.ls.length - 1]).width), tx = Math.min(x0 + lastW + 4, x1 - tw2), tyy = ty + (c.ls.length - 1) * LH; ctx.strokeStyle = '#8A6D1E'; ctx.lineWidth = 0.5; ctx.strokeRect(tx, tyy - 7, tw2, 9); font(6.5, 'bold'); text(tg, tx + 3, tyy, 'left', '#8A6D1E'); }
+        });
+        grid(y, h); y += h;
+      });
+      if (!rows.length) { room(20); font(8.5, '', true); ctx.strokeStyle = LINE; ctx.lineWidth = 0.5; ctx.strokeRect(ML, y, IW, 18); text(opt.empty || 'Không có dữ liệu.', ML + PAD, y + 12, 'left', MUTE); y += 18; }
+      y += 12;
+    }
+    var q = function (k) { return function (rw) { return rw[k] == null ? '' : rw[k]; }; };
+    var nameCol = R.isN ? { h: 'Tên hàng', f: 1, v: q('ten'), tag: function (rw) { return rw.nw ? 'MỚI' : ''; }, max: 3 } : { h: 'Tên tài sản', f: 1, v: q('ten'), sub: function (rw) { return [rw.kr, rw.nhom].filter(Boolean).join(' · '); }, tag: function (rw) { return rw.nw ? 'MỚI' : ''; } };
+    var clCol = { h: 'Chênh lệch', w: 50, num: true, v: function (rw) { return fmtDiff(rw.cl); }, color: function (rw) { return rw.cl ? (rw.cl < 0 ? RED : GREEN) : INK; }, bold: function (rw) { return !!rw.cl; } };
+    var cols = [{ h: 'STT', w: 24, num: true, v: q('stt') }]
+      .concat(R.isN ? [{ h: 'Mã hàng', w: 54, v: q('ma'), max: 2 }] : [])
+      .concat([nameCol, { h: 'ĐVT', w: 34, center: true, v: q('dv'), max: 2 }])
+      .concat(R.own ? [{ h: 'Sổ sách', w: 46, num: true, v: function (rw) { return rw.so == null ? '—' : fmtQty(rw.so); } }] : [])
+      .concat([{ h: 'Thực tế', w: 46, num: true, v: function (rw) { return rw.tt == null ? '—' : fmtQty(rw.tt); }, bold: function () { return true; } }])
+      .concat(R.own ? [clCol] : [])
+      .concat([{ h: 'Tình trạng', w: 58, v: q('st'), color: function (rw) { return rw.bad ? RED : INK; }, max: 2 }, { h: 'Ghi chú', w: R.own ? 84 : 120, v: q('note') }]);
+    var body = [], lastKv = null, cnt = {};
+    R.rows.forEach(function (rw) { cnt[rw.kv] = (cnt[rw.kv] || 0) + 1; });
+    R.rows.forEach(function (rw) { if (rw.kv !== lastKv) { body.push({ group: (R.isN ? 'Vị trí: ' : 'Khu vực: ') + rw.kv + ' (' + cnt[rw.kv] + ' mục)' }); lastKv = rw.kv; } body.push(rw); });
+    section('CHI TIẾT KIỂM KÊ');
+    table(cols, body, { empty: 'Chưa có mục nào được đếm.' });
+
+    if (R.own) {
+      section('TỔNG HỢP CHÊNH LỆCH SO VỚI SỔ SÁCH');
+      var dr = R.rows.filter(function (rw) { return rw.cl && !rw.nw; });
+      var dcols = [{ h: 'STT', w: 24, num: true, v: function (rw) { return dr.indexOf(rw) + 1; } }]
+        .concat(R.isN ? [{ h: 'Mã hàng', w: 54, v: q('ma'), max: 2 }] : [])
+        .concat([{ h: R.isN ? 'Tên hàng' : 'Tên tài sản', f: 1, v: q('ten') }, { h: 'ĐVT', w: 34, center: true, v: q('dv') }, { h: 'Sổ sách', w: 46, num: true, v: function (rw) { return fmtQty(rw.so); } }, { h: 'Thực tế', w: 46, num: true, v: function (rw) { return fmtQty(rw.tt); } }, clCol, { h: 'Ghi chú / nguyên nhân', w: 120, v: q('note') }]);
+      table(dcols, dr, { empty: 'Không có chênh lệch giữa số thực tế và sổ sách.' });
+      if (sm.noBook) { font(8, '', true); room(14); text('Ghi chú: ' + sm.noBook + ' mục chưa có số sổ nên chưa tính chênh lệch.', ML, y - 4, 'left', MUTE); y += 8; }
+    }
+    var xr = R.rows.filter(function (rw) { return rw.bad; });
+    section('HÀNG CẦN XỬ LÝ (TÌNH TRẠNG KHÁC “TỐT”)');
+    table([{ h: 'STT', w: 24, num: true, v: function (rw) { return xr.indexOf(rw) + 1; } }].concat(R.isN ? [{ h: 'Mã hàng', w: 54, v: q('ma') }] : []).concat([{ h: R.isN ? 'Tên hàng' : 'Tên tài sản', f: 1, v: q('ten') }, { h: 'Thực tế', w: 46, num: true, v: function (rw) { return fmtQty(rw.tt) + (rw.dv ? ' ' + rw.dv : ''); } }, { h: 'Tình trạng', w: 80, v: q('st'), color: function () { return RED; } }, { h: 'Ghi chú', w: 140, v: q('note') }]), xr, { empty: 'Tất cả hàng đã đếm đều ở tình trạng tốt.' });
+
+    section('Ý KIẾN, KẾT LUẬN CỦA HỘI ĐỒNG KIỂM KÊ');
+    room(54); ctx.setLineDash([1, 2.2]); for (var d = 0; d < 3; d++) { hline(ML, PW - MR, y + 14 + d * 17, '#9CA3AF', 0.6); } ctx.setLineDash([]); y += 14 + 3 * 17;
+
+    /* --- ký xác nhận (giữ trọn trên một trang) --- */
+    room(118);
+    var sw = IW / 3;
+    font(9, '', true); text(signDateText(R.signDate), ML + sw * 2.5, y + 6, 'center', SUB); y += 22;
+    SIGNERS.forEach(function (sg, k) {
+      var cx = ML + sw * (k + 0.5); font(9, 'bold'); text(sg[0], cx, y, 'center');
+      font(7.5, '', true); text('(Ký, ghi rõ họ tên)', cx, y + 11, 'center', MUTE);
+      var who = sg[1] ? R[sg[1]] : ''; if (who) { font(9, 'bold'); text(who, cx, y + 76, 'center'); }
+    });
+    y += 90;
+
+    /* --- chân trang: số trang --- */
+    return pages.map(function (p, k) {
+      ctx = p.ctx; hline(ML, PW - MR, PH - 30, '#D1D5DB', 0.5);
+      font(7.5); text('Biên bản số ' + R.no + ' · Xuất từ Kiểm kê Foremost lúc ' + R.exported, ML, PH - 19, 'left', MUTE);
+      text('Trang ' + (k + 1) + '/' + pages.length, PW - MR, PH - 19, 'right', MUTE);
+      return p.cv.toDataURL('image/jpeg', 0.92);
+    });
   }
 
   /* ---------- tài khoản được phép (Firebase) ---------- */
