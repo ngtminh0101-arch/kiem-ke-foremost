@@ -1,23 +1,12 @@
-// Dán thêm vào Firebase Console → Firestore → Rules, BÊN TRONG khối "match /databases/{database}/documents { ... }"
-// (giữ nguyên các quy tắc đang có của app kiểm kê; hàm ownerEmail() đã có sẵn trong quy tắc hiện tại).
+// Dán vào Firebase Console → Firestore → Rules, BÊN TRONG khối "match /databases/{database}/documents { ... }",
+// ngay sau phần "HẾT PHẦN KIỂM KÊ BAKERY". Dùng lại các hàm signedIn(), myEmail(), ownerEmail() đã có sẵn.
 
-function gvEmail() { return request.auth.token.email.lower(); }
-function gvSignedIn() { return request.auth != null && request.auth.token.email_verified == true; }
-function gvOwner() { return gvSignedIn() && gvEmail() == ownerEmail(); }
-function gvRoles() { return get(/databases/$(database)/documents/gv_roles/main).data; }
-function gvAdmin() { return gvOwner() || (gvSignedIn() && exists(/databases/$(database)/documents/gv_roles/main) && gvEmail() in gvRoles().get('admins', [])); }
-function gvAllowed() { return gvAdmin() || (gvSignedIn() && exists(/databases/$(database)/documents/gv_roles/main) && gvEmail() in gvRoles().get('staff', [])); }
-
-// Danh sách tài khoản: ai trong danh sách đọc được, chỉ quản trị sửa được.
-match /gv_roles/main {
-  allow read: if gvAllowed();
-  allow write: if gvAdmin();
-}
-
-// Toàn bộ dữ liệu app Giá vốn bánh.
-match /gv_root/{document=**} {
-  allow read, write: if gvAllowed();
-}
-
-// Hồ sơ người dùng (tên, email) - dùng chung với app kiểm kê; nếu quy tắc cũ đã cho phép thì bỏ khối này.
-// match /users/{uid} { allow read, write: if gvSignedIn() && request.auth.uid == uid; }
+    // ===== GIÁ VỐN BÁNH (app giavon-foremost.web.app) — danh sách tài khoản RIÊNG: gv_roles/main =====
+    function gvRolesPath() { return /databases/$(database)/documents/gv_roles/main; }
+    function gvRoles() { return exists(gvRolesPath()) ? get(gvRolesPath()).data : {}; }
+    function gvAdmin() { return signedIn() && (myEmail() == ownerEmail() || myEmail() in gvRoles().get('admins', [])); }
+    function gvMember() { return gvAdmin() || (signedIn() && myEmail() in gvRoles().get('staff', [])); }
+    match /gv_roles/{d} { allow read: if gvMember(); allow write: if gvAdmin(); }
+    match /gv_users/{uid} { allow read: if gvMember(); allow write: if gvMember() && request.auth.uid == uid; allow delete: if gvAdmin(); }
+    match /gv_root/{document=**} { allow read, write: if gvMember(); }
+    // ===== HẾT PHẦN GIÁ VỐN BÁNH =====

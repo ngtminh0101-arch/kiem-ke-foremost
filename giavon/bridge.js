@@ -121,7 +121,7 @@
     can: function () { return Promise.resolve(true); },
     profiles: function (ids) {
       return Promise.all(ids.map(function (id) {
-        return fs.doc('users/' + id).get().then(function (s) { return [id, s.exists ? s.data() : null]; }, function () { return [id, null]; });
+        return fs.doc('gv_users/' + id).get().then(function (s) { return [id, s.exists ? s.data() : null]; }, function () { return [id, null]; });
       })).then(function (rows) { var m = {}; rows.forEach(function (r) { if (r[1]) m[r[0]] = r[1]; }); return m; });
     }
   };
@@ -177,7 +177,7 @@
       st.admin = !s.exists || (r.owner || '').toLowerCase() === em || (r.admins || []).map(function (x) { return String(x).toLowerCase(); }).indexOf(em) >= 0;
       st.email = em;
       st.started = true;
-      fs.doc('users/' + u.uid).set({ name: u.displayName || u.email || 'Nhân viên', email: em, at: new Date().toISOString() }, { merge: true }).catch(function () {});
+      fs.doc('gv_users/' + u.uid).set({ name: u.displayName || u.email || 'Nhân viên', email: em, at: new Date().toISOString() }, { merge: true }).catch(function () {});
       gateOff();
       resolveReady();
     }).catch(function (e) {
