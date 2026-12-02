@@ -14,7 +14,6 @@
   var pending = new Promise(function () {});
   var UA = navigator.userAgent || '';
   var IOS = /iPhone|iPad|iPod/i.test(UA);
-  var MOBILE = IOS || /Android/i.test(UA);
   var IN_APP = /Zalo|FBAN|FBAV|FB_IAB|FBIOS|Messenger|Instagram|Line\/|MicroMessenger|TikTok|; wv\)/i.test(UA) || (IOS && !/Safari\//.test(UA));
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -43,16 +42,14 @@
     return;
   }
 
-  var HOME = 'https://' + cfg.authDomain + '/giavon/';
+  var HOST = 'giavon-foremost.web.app';
+  var HOME = 'https://' + HOST + '/';
   var ESCAPE = IOS ? 'x-safari-' + HOME
-    : 'intent://' + cfg.authDomain + '/giavon/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(HOME) + ';end';
+    : 'intent://' + HOST + '/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(HOME) + ';end';
   if (IN_APP) {
     try { if (!sessionStorage.getItem('gvEsc')) { sessionStorage.setItem('gvEsc', '1'); setTimeout(function () { location.href = ESCAPE; }, 150); } } catch (e) {}
   }
-  if (MOBILE && !IN_APP && location.hostname !== cfg.authDomain && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
-    location.replace(HOME + location.search + location.hash);
-    return;
-  }
+  /* Trang riêng nên khác tên miền đăng nhập (authDomain): điện thoại cũng dùng cửa sổ bật lên, không chuyển trang. */
 
   firebase.initializeApp(cfg);
   var auth = firebase.auth(), fs = firebase.firestore();
@@ -153,7 +150,6 @@
       b.disabled = true;
       var p = new firebase.auth.GoogleAuthProvider();
       p.setCustomParameters({ prompt: 'select_account' });
-      if (MOBILE) { auth.signInWithRedirect(p).catch(function (e) { showLogin('Không đăng nhập được (' + (e.code || '') + ').'); }); return; }
       auth.signInWithPopup(p).catch(function (e) {
         var c = e && e.code || '';
         if (c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment') return auth.signInWithRedirect(p);

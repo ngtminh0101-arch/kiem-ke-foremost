@@ -22,7 +22,7 @@ App kiểm kê nguyên liệu và bán thành phẩm cho Bakery, chạy cùng d�
 
 App giá vốn / định mức / nhập mua NVL / inventory của Foremost VN, chuyển từ artifact Claude lên web để hết giới hạn lưu trữ.
 
-- Link: https://kiemke-foremost.web.app/giavon/ (cùng Hosting với app kiểm kê, chỉ thêm thư mục `giavon/`).
+- Link riêng: https://giavon-foremost.web.app/ (trang Hosting `giavon-foremost`, thư mục `giavon/` làm gốc, có `giavon/config.js` riêng; không liên quan đến app kiểm kê). Dữ liệu và danh sách tài khoản tách riêng trong Firestore (`gv_root`, `gv_roles`). Đăng nhập Google dùng cửa sổ bật lên qua kiemke-foremost.firebaseapp.com; cần thêm `giavon-foremost.web.app` vào Authentication → Settings → Authorized domains.
 - `giavon/index.html`: app (giữ nguyên giao diện và mã của bản artifact), nạp `bridge.js` thay cho môi trường artifact.
 - `giavon/bridge.js`: đăng nhập Google, danh sách tài khoản `gv_roles/main`, và lớp `window.claude.use('db' | 'user' | 'downloads')` ghi vào Firestore dưới `gv_root/main/<đường dẫn cũ>`. Mảng nằm trong mảng được bọc `{"$a":[…]}` vì Firestore không hỗ trợ.
 - `giavon/nhap.html`: trang quản trị (thêm tài khoản, nhập dữ liệu từ file sao lưu, tải toàn bộ dữ liệu về máy để lưu OneDrive).
