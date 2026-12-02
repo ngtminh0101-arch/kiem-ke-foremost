@@ -1,0 +1,12 @@
+// Dán vào Firebase Console → Firestore → Rules, BÊN TRONG khối "match /databases/{database}/documents { ... }",
+// ngay sau phần "HẾT PHẦN KIỂM KÊ BAKERY". Dùng lại các hàm signedIn(), myEmail(), ownerEmail() đã có sẵn.
+
+    // ===== GIÁ VỐN BÁNH (app giavon-foremost.web.app) — danh sách tài khoản RIÊNG: gv_roles/main =====
+    function gvRolesPath() { return /databases/$(database)/documents/gv_roles/main; }
+    function gvRoles() { return exists(gvRolesPath()) ? get(gvRolesPath()).data : {}; }
+    function gvAdmin() { return signedIn() && (myEmail() == ownerEmail() || myEmail() in gvRoles().get('admins', [])); }
+    function gvMember() { return gvAdmin() || (signedIn() && myEmail() in gvRoles().get('staff', [])); }
+    match /gv_roles/{d} { allow read: if gvMember(); allow write: if gvAdmin(); }
+    match /gv_users/{uid} { allow read: if gvMember(); allow write: if gvMember() && request.auth.uid == uid; allow delete: if gvAdmin(); }
+    match /gv_root/{document=**} { allow read, write: if gvMember(); }
+    // ===== HẾT PHẦN GIÁ VỐN BÁNH =====

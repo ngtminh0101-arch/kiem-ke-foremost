@@ -8,7 +8,8 @@
         "README.md",
         ".github/**",
         "**/.*",
-        "bakery/**"
+        "bakery/**",
+        "giavon/**"
       ],
       "redirects": [
         {
@@ -48,6 +49,34 @@
       "public": "bakery",
       "ignore": [
         "**/.*"
+      ],
+      "headers": [
+        {
+          "source": "**/*.@(html|js)",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "/",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "site": "giavon-foremost",
+      "public": "giavon",
+      "ignore": [
+        "**/.*",
+        "firestore.rules.txt"
       ],
       "headers": [
         {

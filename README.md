@@ -17,3 +17,14 @@ App kiểm kê nguyên liệu và bán thành phẩm cho Bakery, chạy cùng d�
 - Cần thêm quy tắc bảo mật cho các bộ sưu tập `bk_*` trong Firebase Console (Firestore → Rules).
 - Chỉ đăng nhập bằng Google (tài khoản đăng nhập bằng mật khẩu bị đăng xuất). Quản trị quản lý tài khoản, nhập danh mục và tải sao lưu ở mục **Hệ thống** (thanh bên trái) hoặc nút 👥 / ⚙ Dữ liệu trên điện thoại.
 - Chạy thử với giả lập: `firebase emulators:start --only auth,firestore`, rồi chạy máy chủ tĩnh trong thư mục `bakery/` và mở `http://localhost:<cổng>/?emu=1`.
+
+## Giá vốn bánh (`giavon/`)
+
+App giá vốn / định mức / nhập mua NVL / inventory của Foremost VN, chuyển từ artifact Claude lên web để hết giới hạn lưu trữ.
+
+- Link riêng: https://giavon-foremost.web.app/ (trang Hosting `giavon-foremost`, thư mục `giavon/` làm gốc, có `giavon/config.js` riêng; không liên quan đến app kiểm kê). Dữ liệu và danh sách tài khoản tách riêng trong Firestore (`gv_root`, `gv_roles`). Đăng nhập Google dùng cửa sổ bật lên qua kiemke-foremost.firebaseapp.com; cần thêm `giavon-foremost.web.app` vào Authentication → Settings → Authorized domains.
+- `giavon/index.html`: app (giữ nguyên giao diện và mã của bản artifact), nạp `bridge.js` thay cho môi trường artifact.
+- `giavon/bridge.js`: đăng nhập Google, danh sách tài khoản `gv_roles/main`, và lớp `window.claude.use('db' | 'user' | 'downloads')` ghi vào Firestore dưới `gv_root/main/<đường dẫn cũ>`. Mảng nằm trong mảng được bọc `{"$a":[…]}` vì Firestore không hỗ trợ.
+- `giavon/nhap.html`: trang quản trị (thêm tài khoản, nhập dữ liệu từ file sao lưu, tải toàn bộ dữ liệu về máy để lưu OneDrive).
+- `giavon/firestore.rules.txt`: quy tắc bảo mật cần dán vào Firebase Console.
+- Chưa dùng được trên bản web: nút cập nhật Google Sheet (cần kết nối Google của artifact); app tự báo "không dùng được kết nối Google".
