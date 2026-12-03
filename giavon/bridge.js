@@ -186,9 +186,74 @@
     });
   });
 
+  /* ---------- Google Sheets: thay cho kết nối Google Drive/Sheets của claude.ai ----------
+     App gọi mcp.callTool('Google Sheets'|'Google Drive', tool, input); ở đây gọi thẳng Sheets API
+     bằng quyền Google của người đang đăng nhập (xin thêm quyền "spreadsheets" qua cửa sổ Google, nhớ 55 phút). */
+  var GS_SCOPE = 'https://www.googleapis.com/auth/spreadsheets', GTK = 'gv_gtok', gtok = null;
+  try { var gc = JSON.parse(sessionStorage.getItem(GTK) || 'null'); if (gc && gc.u && gc.exp > Date.now() + 60000) gtok = gc; } catch (e) {}
+  function gErr(code, msg) { var e = new Error(msg || code); e.code = code; return e; }
+  function gToken() {
+    var u = auth.currentUser;
+    if (!u) return Promise.reject(gErr('auth_required', 'Chưa đăng nhập.'));
+    if (gtok && gtok.u === u.uid && gtok.exp > Date.now() + 60000) return Promise.resolve(gtok.t);
+    var p = new firebase.auth.GoogleAuthProvider();
+    p.addScope(GS_SCOPE);
+    p.setCustomParameters({ login_hint: u.email || '' });
+    return u.reauthenticateWithPopup(p).then(function (r) {
+      var t = r && r.credential && r.credential.accessToken;
+      if (!t) throw gErr('not_granted', 'Google không trả quyền Sheets.');
+      gtok = { t: t, u: u.uid, exp: Date.now() + 55 * 60000 };
+      try { sessionStorage.setItem(GTK, JSON.stringify(gtok)); } catch (e) {}
+      return t;
+    }, function (e) {
+      var c = e && e.code || '';
+      if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') throw gErr('consent_declined', 'Đã đóng cửa sổ cấp quyền Google.');
+      if (c === 'auth/popup-blocked') throw gErr('not_granted', 'Trình duyệt chặn cửa sổ cấp quyền Google. Bấm lại nút cập nhật.');
+      if (c === 'auth/user-mismatch') throw gErr('not_granted', 'Hãy chọn đúng tài khoản Google đang đăng nhập app.');
+      throw gErr(c || 'not_granted', e && e.message);
+    });
+  }
+  function gFetch(url, opt) {
+    return gToken().then(function (t) {
+      opt = opt || {};
+      opt.headers = Object.assign({ Authorization: 'Bearer ' + t }, opt.body ? { 'Content-Type': 'application/json' } : {});
+      return fetch(url, opt);
+    }).then(function (r) {
+      return r.text().then(function (x) {
+        var j = null; try { j = x ? JSON.parse(x) : {}; } catch (e) { j = { raw: x }; }
+        if (r.ok) return j;
+        if (r.status === 401) { gtok = null; try { sessionStorage.removeItem(GTK); } catch (e) {} }
+        var m = j && j.error && j.error.message || ('HTTP ' + r.status);
+        throw gErr(r.status === 429 ? 'rate_limited' : r.status === 401 || r.status === 403 ? 'not_granted' : 'upstream_error', m);
+      });
+    });
+  }
+  var SH = 'https://sheets.googleapis.com/v4/spreadsheets';
+  var mcpApi = {
+    callTool: function (srv, tool, inp) {
+      inp = inp || {};
+      var run;
+      if (tool === 'get_spreadsheet') {
+        var f = inp.fields ? (Array.isArray(inp.fields) ? inp.fields.join(',') : String(inp.fields)) : '';
+        run = gFetch(SH + '/' + encodeURIComponent(inp.spreadsheetId) + (f ? '?fields=' + encodeURIComponent(f) : ''));
+      } else if (tool === 'update_spreadsheet') {
+        run = gFetch(SH + '/' + encodeURIComponent(inp.spreadsheetId) + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: inp.requests || [] }) });
+      } else if (tool === 'create_file' && /spreadsheet/.test(inp.contentMimeType || '')) {
+        run = gFetch(SH, { method: 'POST', body: JSON.stringify({ properties: { title: inp.title || 'Báo cáo' } }) }).then(function (j) { return { id: j.spreadsheetId, url: j.spreadsheetUrl }; });
+      } else {
+        run = Promise.reject(gErr('upstream_error', 'Bản web chưa hỗ trợ ' + srv + ' / ' + tool + '.'));
+      }
+      return run.then(function (j) { return { payload: j }; });
+    }
+  };
+
   window.GV = { auth: auth, fs: fs, root: ROOT, roles: ROLES, enc: enc, dec: dec, ready: ready, isAdmin: function () { return st.admin; }, email: function () { return st.email || ''; }, signOut: function () { return auth.signOut(); } };
   window.claude = {
     use: function (name) {
+      if (name === 'mcp') {
+        /* xin quyền Google ngay trong lúc còn thao tác bấm nút (để cửa sổ Google không bị chặn); lỗi sẽ báo lại ở lần gọi */
+        return ready.then(function () { return gToken().then(function () { return mcpApi; }, function () { return mcpApi; }); });
+      }
       return ready.then(function () { return name === 'db' ? dbApi : name === 'user' ? userApi : name === 'downloads' ? downloads : null; });
     }
   };
