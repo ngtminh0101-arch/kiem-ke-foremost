@@ -4,6 +4,7 @@
  * - Dữ liệu nằm trong Cloud Firestore dưới gv_root/main/<đường dẫn cũ>, tách hẳn khỏi app kiểm kê.
  * - Cung cấp window.claude.use('db' | 'user' | 'downloads') giống môi trường artifact cũ,
  *   nên phần còn lại của app không phải sửa.
+ * - update() ghi gộp sâu (set merge) như artifact: Firestore update() thay cả bản đồ con nên từng làm mất số liệu cùng ngày.
  * - Firestore không cho mảng nằm trong mảng: mảng con được bọc {"$a":[...]} khi ghi và gỡ ra khi đọc.
  */
 (function () {
@@ -85,10 +86,8 @@
       id: r.id, path: r.path,
       get: function () { return r.get().then(wSnap); },
       set: function (d, o) { return r.set(clean(d), o); },
-      update: function (d) {
-        var c = clean(d);
-        return r.update(c).catch(function (e) { if (e && e.code === 'not-found') return r.set(c, { merge: true }); throw e; });
-      },
+      /* Ghi gộp sâu giống db artifact cũ: chỉ đổi đúng các ô gửi lên, giữ nguyên các ô khác trong cùng bản đồ (rows, items…). */
+      update: function (d) { return r.set(clean(d), { merge: true }); },
       delete: function () { return r.delete(); },
       onSnapshot: function (ok, err) { return r.onSnapshot(function (s) { ok(wSnap(s)); }, err); },
       collection: function (p) { return wQuery(r.collection(p)); }
