@@ -119,19 +119,30 @@ a{color:var(--acc)}
   $('go').onclick=function(){
     if(!payload)return;
     var b=$('go');b.disabled=true;$('file').disabled=true;
-    var i=0,n=payload.length,fail=0;
+    var i=0,n=payload.length,fail=0,done=0,MAXB=3000000;
+    function size(it){try{return JSON.stringify(it.d).length*2+200}catch(e){return 0}}
+    function one(it){
+      return GV.fs.doc(GV.root+it.p).set(GV.enc(it.d)).then(function(){done++},function(e){fail++;log('Lỗi tài liệu '+it.p+': '+(e.code||e.message))});
+    }
     function next(){
-      if(i>=n){log('Xong: '+(n-fail)+' tài liệu đã ghi, '+fail+' lỗi.');b.disabled=false;$('file').disabled=false;return}
-      var batch=GV.fs.batch(),c=0,from=i;
-      while(i<n&&c<200){
-        var it=payload[i++];
-        if(!it||typeof it.p!=='string'||!it.d||typeof it.d!=='object'){fail++;continue}
-        batch.set(GV.fs.doc(GV.root+it.p),GV.enc(it.d));c++;
+      if(i>=n){log('Xong: '+done+' tài liệu đã ghi, '+fail+' lỗi.');b.disabled=false;$('file').disabled=false;return}
+      var batch=GV.fs.batch(),items=[],bytes=0;
+      while(i<n&&items.length<200){
+        var it=payload[i];
+        if(!it||typeof it.p!=='string'||!it.d||typeof it.d!=='object'){i++;fail++;continue}
+        var sz=size(it);
+        if(items.length&&bytes+sz>MAXB)break;
+        i++;items.push(it);bytes+=sz;
+        batch.set(GV.fs.doc(GV.root+it.p),GV.enc(it.d));
       }
+      if(!items.length){next();return}
       batch.commit().then(function(){
-        $('bar').style.width=Math.round(i/n*100)+'%';log('Đã ghi '+i+'/'+n);next();
+        done+=items.length;$('bar').style.width=Math.round(i/n*100)+'%';log('Đã ghi '+i+'/'+n);next();
       },function(e){
-        fail+=c;log('Lỗi ở nhóm '+from+'-'+i+': '+(e.code||e.message));next();
+        log('Nhóm lỗi ('+(e.code||e.message)+'), ghi lại từng tài liệu…');
+        items.reduce(function(pr,it){return pr.then(function(){return one(it)})},Promise.resolve()).then(function(){
+          $('bar').style.width=Math.round(i/n*100)+'%';log('Đã xử lý '+i+'/'+n);next();
+        });
       });
     }
     next();
