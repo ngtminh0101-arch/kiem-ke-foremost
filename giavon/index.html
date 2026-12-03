@@ -3243,7 +3243,7 @@ function renderBar(){
   if(S.tab==='entry'&&S.store==='B2B'){
     h=b2bBar();
   }else if(S.tab==='entry'){
-    h=storeSel()+(multi()?seg('view',[['day','Theo ngày'],['sum','Tổng']],S.view):'')+filters(true,S.store==='BEP'?'Hiện cả sản phẩm chưa có số':'Hiện cả sản phẩm chưa có tồn hoặc phát sinh')+(S.store==='BEP'?'':`<label class="chk"><input type="checkbox" id="onlyneg"${S.onlyNeg?' checked':''}> Chỉ hiện tồn sổ sách âm</label>`)+'<span class="sp"></span>'+colfBtn()+(S.store==='BEP'?'<button class="btn" id="xkx" type="button" title="Xuất file Excel báo cáo sản lượng bếp (số Bếp sản xuất) theo sản phẩm và theo ngày">Xuất sản lượng bếp</button>':'')+ipBtn()+'<button class="btn" id="imp" type="button" title="Đọc file Excel, CSV hoặc PDF rồi tự điền số liệu">Nhập file</button><span class="tmw"><button class="btn tmb" type="button" aria-haspopup="true" title="Xuất Excel, xuất báo cáo, xoá số liệu">⋯ Công cụ</button><span class="tmp">'+CATBTN+'<button class="btn" id="xls" type="button" title="Xuất đúng bảng đang xem (cửa hàng, ngày hoặc khoảng ngày đang chọn) ra file Excel">Xuất Excel</button><button class="btn" id="xrp" type="button" title="Xuất báo cáo Excel: chọn cửa hàng, khoảng ngày và loại số liệu">Xuất báo cáo</button><button class="btn gsb" id="xgs" type="button" title="Ghi toàn bộ số liệu (mọi cửa hàng, Bếp, mọi cột, không theo bộ lọc) vào Google Sheet cố định: mỗi tháng một tab, chỉ ghi lại tháng có số thay đổi. App cũng tự cập nhật lúc 17:00 mỗi ngày khi đang mở"><span class="gsi" aria-hidden="true"></span>Cập nhật Google Sheet</button><button class="btn danger" id="del" type="button" title="Xoá số liệu đã nhập theo cửa hàng, ngày và loại số liệu">Xoá số liệu…</button></span></span>';
+    h=storeSel()+(multi()?seg('view',[['day','Theo ngày'],['sum','Tổng']],S.view):'')+filters(true,S.store==='BEP'?'Hiện cả sản phẩm chưa có số':'Hiện cả sản phẩm chưa có tồn hoặc phát sinh')+(S.store==='BEP'?'':`<label class="chk"><input type="checkbox" id="onlyneg"${S.onlyNeg?' checked':''}> Chỉ hiện tồn sổ sách âm</label>`)+'<span class="sp"></span>'+colfBtn()+(S.store==='BEP'?'<button class="btn" id="xkx" type="button" title="Xuất file Excel báo cáo sản lượng bếp (số Bếp sản xuất) theo sản phẩm và theo ngày">Xuất sản lượng bếp</button>':'')+ipBtn()+'<button class="btn" id="imp" type="button" title="Đọc file Excel, CSV hoặc PDF rồi tự điền số liệu">Nhập file</button><span class="tmw"><button class="btn tmb" type="button" aria-haspopup="true" title="Xuất Excel, xuất báo cáo, xoá số liệu">⋯ Công cụ</button><span class="tmp">'+CATBTN+'<button class="btn" id="xls" type="button" title="Xuất đúng bảng đang xem (cửa hàng, ngày hoặc khoảng ngày đang chọn) ra file Excel">Xuất Excel</button><button class="btn" id="xrp" type="button" title="Xuất báo cáo Excel: chọn cửa hàng, khoảng ngày và loại số liệu">Xuất báo cáo</button><button class="btn gsb" id="xgs" type="button" title="Chọn tháng rồi ghi toàn bộ số liệu tháng đó (mọi cửa hàng, Bếp, mọi cột, không theo bộ lọc) vào Google Sheet cố định, mỗi tháng một tab. App cũng tự cập nhật các tháng có số thay đổi lúc 17:00 mỗi ngày khi đang mở"><span class="gsi" aria-hidden="true"></span>Cập nhật Google Sheet</button><button class="btn danger" id="del" type="button" title="Xoá số liệu đã nhập theo cửa hàng, ngày và loại số liệu">Xoá số liệu…</button></span></span>';
   }else if(S.tab==='recon'){
     const R=S.R||{bad:{a:0,b:0,c:0,d:0}};
     h=seg('rc',[['bep','Bếp → Mỹ Đình → Cửa hàng',R.bad.a],['dc','Điều chuyển',R.bad.b],['kk','Kiểm kê',R.bad.c],['neg','Tồn âm',R.bad.d]],S.rc)+
@@ -3781,7 +3781,7 @@ function barXnt(){
   if(t==='all'&&v==='prod')h+=filters(true,'Hiện cả sản phẩm chưa có tồn hoặc phát sinh');
   else if(flow&&v==='prod')h+=filters(true,'Hiện cả sản phẩm chưa có số liệu');
   else if(t==='kk')h+=filters(false)+`<label class="chk"><input type="checkbox" id="kkbad"${XKBAD?' checked':''}> Chỉ hiện dòng lệch</label>`;
-  return h+'<span class="sp"></span>'+(t==='all'?'<button class="btn" id="xcol" type="button" title="Chọn cột hiển thị ở bảng và ở các file xuất">Cột hiển thị</button>':'')+'<button class="btn pri" id="xrp" type="button" title="Xuất file Excel: mỗi cửa hàng một sheet, theo từng ngày, chọn loại báo cáo và loại nhập xuất">Xuất báo cáo '+tgtS()+'</button><button class="btn gsb" id="xgs" type="button" title="Ghi toàn bộ số liệu (mọi cửa hàng, Bếp, mọi cột, không theo bộ lọc) vào Google Sheet cố định: mỗi tháng một tab, chỉ ghi lại tháng có số thay đổi. App cũng tự cập nhật lúc 17:00 mỗi ngày khi đang mở"><span class="gsi" aria-hidden="true"></span>Cập nhật Google Sheet</button><button class="btn" id="xls" type="button" title="Xuất bảng đang xem ra file Excel">Xuất Excel</button><button class="btn" id="csv" type="button">Xuất CSV</button>';
+  return h+'<span class="sp"></span>'+(t==='all'?'<button class="btn" id="xcol" type="button" title="Chọn cột hiển thị ở bảng và ở các file xuất">Cột hiển thị</button>':'')+'<button class="btn pri" id="xrp" type="button" title="Xuất file Excel: mỗi cửa hàng một sheet, theo từng ngày, chọn loại báo cáo và loại nhập xuất">Xuất báo cáo '+tgtS()+'</button><button class="btn gsb" id="xgs" type="button" title="Chọn tháng rồi ghi toàn bộ số liệu tháng đó (mọi cửa hàng, Bếp, mọi cột, không theo bộ lọc) vào Google Sheet cố định, mỗi tháng một tab. App cũng tự cập nhật các tháng có số thay đổi lúc 17:00 mỗi ngày khi đang mở"><span class="gsi" aria-hidden="true"></span>Cập nhật Google Sheet</button><button class="btn" id="xls" type="button" title="Xuất bảng đang xem ra file Excel">Xuất Excel</button><button class="btn" id="csv" type="button">Xuất CSV</button>';
 }
 let XKEY='';
 function renderXnt(){
@@ -4696,7 +4696,7 @@ function gsFmt(t){try{const d=new Date(t);return d.toLocaleTimeString('vi-VN',{h
 function gsErr(e){
   const c=e&&e.code;
   if(c==='not_granted'||c==='consent_declined')return 'Chưa cho phép app dùng Google Drive/Sheets. Bấm lại và chọn Cho phép.';
-  if(c==='server_not_connected'||c==='needs_auth'||c==='auth_required')return 'Chưa kết nối Google Drive hoặc Google Sheets trong claude.ai (Cài đặt > Connectors).';
+  if(c==='server_not_connected'||c==='needs_auth'||c==='auth_required')return 'Chưa đăng nhập Google hoặc chưa cho phép quyền Google Sheets. Tải lại trang, đăng nhập rồi bấm lại.';
   if(c==='rate_limited')return 'Google đang giới hạn số lần gọi, thử lại sau ít phút.';
   return 'Không cập nhật được Google Sheet'+(c?' ('+c+')':'')+((e&&e.message)?': '+String(e.message).slice(0,160):'.');
 }
@@ -4846,8 +4846,17 @@ function gsRowsReqs(sid,list,fields){
 }
 let GS_BUSY=false;
 /* opt.auto: lần tự chạy lúc 17:00 (không mở hộp thoại, chỉ báo một dòng). Trả về true khi ghi xong. */
+/* các tháng có số liệu trong kỳ đang mở */
+function gsMonths(){
+  const yms=new Set();
+  for(const k in S.days){const d=S.days[k];if(d&&d.date&&d.rows&&Object.keys(d.rows).length&&(STORES.includes(d.store)||d.store==='BEP'))yms.add(d.date.slice(0,7));}
+  for(const id in S.b2b){const e=S.b2b[id];if(e&&e.date&&num(e.qty))yms.add(e.date.slice(0,7));}
+  return [...yms].sort();
+}
+/* opt.auto: lượt tự chạy 17:00, ghi các tháng có số thay đổi.
+   opt.months: các tháng người dùng chọn trong hộp "Cập nhật Google Sheet theo tháng" (03/12/2026), luôn ghi lại kể cả khi số không đổi. */
 async function gsSync(opt){
-  const auto=!!(opt&&opt.auto);
+  const auto=!!(opt&&opt.auto),pick=(!auto&&opt&&Array.isArray(opt.months))?opt.months:null;
   if(GS_BUSY){if(!auto)toast('Đang cập nhật Google Sheet, chờ chút…');return false;}
   tlFlush();
   if(!STORES.length){if(!auto)toast('Chưa có cửa hàng nào để ghi.');return false;}
@@ -4857,12 +4866,8 @@ async function gsSync(opt){
     if(!mcp){if(auto)return false;toast('Chế độ xem này không dùng được kết nối Google (cần mở bằng tài khoản claude.ai đã bật Google Drive/Sheets).');return;}
     const call=(srv,tool,inp)=>mcp.callTool(srv,tool,inp,{cache:false});
     toast('Đang tính số liệu theo tháng…');
-    /* các tháng có số liệu trong kỳ đang mở */
-    const yms=new Set();
-    for(const k in S.days){const d=S.days[k];if(d&&d.date&&d.rows&&Object.keys(d.rows).length&&(STORES.includes(d.store)||d.store==='BEP'))yms.add(d.date.slice(0,7));}
-    for(const id in S.b2b){const e=S.b2b[id];if(e&&e.date&&num(e.qty))yms.add(e.date.slice(0,7));}
-    const months=[...yms].sort();
-    if(!months.length){if(!auto)toast('Kỳ đang mở chưa có số liệu để ghi.');return false;}
+    const have=gsMonths(),months=pick?pick.filter(ym=>have.includes(ym)):have;
+    if(!months.length){if(!auto)toast(pick?'Tháng đã chọn không có số liệu trong kỳ đang mở.':'Kỳ đang mở chưa có số liệu để ghi.');return false;}
     const g=await gsGetDoc()||{};
     let dest=g.id||null,info=null,fresh=false;
     const getInfo=async()=>gsPl(await call(GS_SH,'get_spreadsheet',{spreadsheetId:dest,fields:['sheets.properties','sheets.filterViews.filterViewId','sheets.rowGroups','sheets.conditionalFormats.ranges.sheetId']}));
@@ -4880,7 +4885,7 @@ async function gsSync(opt){
     const stamp=gsFmt(Date.now());
     const plan=[];
     months.forEach(ym=>{const M=gsMonthData(ym),h=gsHash(M),t=gsTab(ym),ex=byTitle[t];
-      if(ex&&old[ym]&&old[ym].h===h)return;
+      if(!pick&&ex&&old[ym]&&old[ym].h===h)return;
       plan.push({ym,M,h,t,ex});});
     const keep=Object.assign({},old);
     if(plan.length){
@@ -4958,12 +4963,50 @@ async function gsAutoTick(){
   }catch(e){console.error('gs auto',e);}
 }
 setInterval(gsAutoTick,60000);setTimeout(gsAutoTick,35000);
+/* Hộp chọn tháng (03/12/2026): liệt kê các tháng có số liệu của kỳ đang mở, kèm lần ghi gần nhất và tháng nào có số mới.
+   Mặc định chọn các tháng có số mới (không có thì chọn tháng gần nhất). Bấm cập nhật: ghi lại đúng các tháng đã chọn. */
+async function gsPick(){
+  if(GS_BUSY){toast('Đang cập nhật Google Sheet, chờ chút…');return;}
+  tlFlush();
+  const dlg=$('#rpdlg');if(!dlg)return;
+  if(dlg.open)dlg.close();
+  const months=gsMonths();
+  if(!STORES.length){toast('Chưa có cửa hàng nào để ghi.');return;}
+  if(!months.length){toast('Kỳ đang mở chưa có số liệu để ghi.');return;}
+  const g=await gsGetDoc()||{},old=(g.months&&typeof g.months==='object')?g.months:{};
+  const st=months.map(ym=>{const o=old[ym];let ch=true;if(o&&o.h){try{ch=gsHash(gsMonthData(ym))!==o.h;}catch(e){ch=true;}}return {ym,o,ch};});
+  const on=new Set(st.filter(x=>x.ch).map(x=>x.ym));if(!on.size)on.add(months[months.length-1]);
+  const ky=kyCur();
+  dlg.innerHTML='<div class="ihd"><b>Cập nhật Google Sheet theo tháng</b><span class="sp"></span><button class="btn" data-gsp="x" type="button" aria-label="Đóng">✕</button></div>'+
+    '<div class="ibd">'+
+    '<div class="muted">Chọn tháng cần ghi. Mỗi tháng một tab, gồm tất cả cửa hàng và Bếp; tab của tháng được chọn sẽ được xoá và ghi lại toàn bộ, các tháng khác giữ nguyên.</div>'+
+    '<div class="rph">Tháng của '+esc(ky&&ky.n||'kỳ đang mở')+'</div>'+
+    '<div class="irow"><button class="btn sm" data-gsp="all" type="button">Chọn tất cả</button><button class="btn sm" data-gsp="none" type="button">Bỏ chọn tất cả</button></div>'+
+    '<div class="cpl one">'+st.map(x=>'<label class="cpi rt"><input type="checkbox" data-gsm="'+esc(x.ym)+'"'+(on.has(x.ym)?' checked':'')+'><span><b>'+esc(gsTab(x.ym))+'</b>'+
+      '<small>'+(x.o&&x.o.at?'Đã ghi lúc '+esc(gsFmt(x.o.at))+(x.ch?' · có số mới chưa ghi':' · số liệu không đổi từ lần đó'):'Chưa ghi lần nào')+'</small></span></label>').join('')+'</div>'+
+    '<div class="muted">Muốn cập nhật tháng của kỳ khác: đổi kỳ ở ô Kỳ trên thanh công cụ rồi bấm lại nút này.</div>'+
+    (g.id?'<div class="gsl"><a href="'+esc(gsUrl(g.id))+'" target="_blank" rel="noopener">Mở Google Sheet hiện tại ↗</a></div>':'')+
+    '</div>'+
+    '<div class="iftr"><span class="sp"></span><button class="btn" data-gsp="x" type="button">Huỷ</button><button class="btn pri" data-gsp="ok" type="button">Cập nhật tháng đã chọn</button></div>';
+  const boxes=()=>[...dlg.querySelectorAll('input[data-gsm]')];
+  const okBtn=dlg.querySelector('[data-gsp="ok"]');
+  const sync=()=>{const n=boxes().filter(b=>b.checked).length;okBtn.disabled=!n;okBtn.textContent=n?'Cập nhật '+n+' tháng':'Chọn ít nhất một tháng';};
+  const fin=()=>{dlg.removeEventListener('click',h);dlg.removeEventListener('change',sync);if(dlg.open)dlg.close();};
+  const h=e=>{const b=e.target.closest('[data-gsp]');if(!b)return;const a=b.dataset.gsp;
+    if(a==='all'||a==='none'){boxes().forEach(x=>{x.checked=a==='all';});sync();return;}
+    if(a==='ok'){const sel=boxes().filter(x=>x.checked).map(x=>x.dataset.gsm);if(!sel.length)return;fin();gsSync({months:sel});return;}
+    fin();};
+  dlg.addEventListener('click',h);dlg.addEventListener('change',sync);
+  dlg.addEventListener('close',()=>{dlg.removeEventListener('click',h);dlg.removeEventListener('change',sync);},{once:true});
+  sync();
+  dlg.showModal();
+}
 function gsDone(id,done,all){
   const dlg=$('#rpdlg');if(!dlg)return;
   if(dlg.open)dlg.close();
   const same=all.filter(t=>!done.includes(t));
   dlg.innerHTML='<div class="ihd"><b>'+(done.length?'Đã cập nhật Google Sheet':'Google Sheet đã đúng số mới nhất')+'</b><span class="sp"></span><button class="btn" data-gsd="x" type="button" aria-label="Đóng">✕</button></div>'+
-    '<div class="ibd">'+(done.length?'<div>Đã ghi lại tab: <b>'+esc(done.join(', '))+'</b>.</div>':'')+(same.length?'<div class="muted">Không đổi (số liệu giống lần trước): '+esc(same.join(', '))+'.</div>':'')+
+    '<div class="ibd">'+(done.length?'<div>Đã ghi lại tab: <b>'+esc(done.join(', '))+'</b>.</div>':'')+(same.length?'<div class="muted">Không ghi lại (số liệu giống lần trước): '+esc(same.join(', '))+'.</div>':'')+
     '<div class="muted">Mỗi tháng một tab, gồm tất cả cửa hàng và Bếp. Link không đổi, ai đã có link sẽ thấy số mới.</div>'+
     '<div class="gsl"><a href="'+esc(gsUrl(id))+'" target="_blank" rel="noopener">'+esc(gsUrl(id))+'</a></div>'+
     '<div class="muted">Muốn người khác xem: mở Sheet, bấm Chia sẻ trong Google Sheets.</div></div>'+
@@ -5580,7 +5623,7 @@ $('#bar').addEventListener('click',e=>{
   if(e.target.id==='csv')exportCsv();
   if(e.target.id==='xls')exportXlsx();
   if(e.target.id==='xrp')exportReport();
-  if(e.target.closest('#xgs'))gsSync();
+  if(e.target.closest('#xgs'))gsPick();
   if(e.target.id==='xkx')exportKitchen();
   if(e.target.id==='xcol')xnColOpen();
   if(e.target.closest('.tmb')){const w=e.target.closest('.tmw');w.classList.toggle('lft',w.getBoundingClientRect().left<200);w.classList.toggle('open');return}
