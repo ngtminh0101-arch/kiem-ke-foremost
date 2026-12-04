@@ -9615,10 +9615,10 @@ function srcTip(pi){const q=x=>f2.format(x);
   if(pi.gk)return pi.src==="chuan"?"Kỳ này và các kỳ trước đều không nhập mã này → dùng giá chuẩn":"Không có nhập ở kỳ này, các kỳ trước và chưa có giá chuẩn";
   return""}
 function srcHtml(pi){const t=srcTip(pi);return'<span class="src'+(pi.src==="none"?" none":"")+'"'+(t?' title="'+esc(t)+'"':"")+'>'+esc(srcLbl(pi))+'</span>'+nccHtml(pi)}
-/* nhà cung cấp của đơn giá (chỉ có khi giá lấy từ nhập mua theo kỳ): NCC giá trị nhập lớn nhất, kèm số NCC khác; rê chuột xem từng NCC */
+/* nhà cung cấp của đơn giá (chỉ có khi giá lấy từ nhập mua theo kỳ): NCC giá trị nhập lớn nhất và ngày lấy hàng gần nhất của NCC đó, kèm số NCC khác; rê chuột xem từng NCC */
 function nccHtml(pi){const L=pi&&pi.ncc;if(!L||!L.length)return"";const tot=L.reduce((s,x)=>s+x.tt,0)||1;
-  const tip="Nhà cung cấp ("+(pi.src==="nkt"?"kỳ "+(pi.kyTen||"trước"):"kỳ này")+"):\n"+L.map(x=>"• "+x.ten+": "+m0(x.tt)+" ("+Math.round(x.tt/tot*100)+"%), ĐG BQ "+(x.sl>0?f2.format(x.tt/x.sl):"—")).join("\n");
-  return'<span class="ncc" title="'+esc(tip)+'">'+esc(L[0].ten)+(L.length>1?' <b>+'+(L.length-1)+'</b>':"")+'</span>'}
+  const tip="Nhà cung cấp ("+(pi.src==="nkt"?"kỳ "+(pi.kyTen||"trước"):"kỳ này")+"):\n"+L.map(x=>"• "+x.ten+": "+m0(x.tt)+" ("+Math.round(x.tt/tot*100)+"%), ĐG BQ "+(x.sl>0?f2.format(x.tt/x.sl):"—")+", lấy gần nhất "+(x.ngay?fmtD(x.ngay):"—")).join("\n");
+  return'<span class="ncc" title="'+esc(tip)+'">'+esc(L[0].ten)+(L[0].ngay?' · '+esc(fmtD(L[0].ngay)):"")+(L.length>1?' <b>+'+(L.length-1)+'</b>':"")+'</span>'}
 const BP={bakery:"Bakery",bar:"Bar"};
 /* ===== Công tắc toàn cục Bakery ⇄ Drink =====
    Mọi tab chỉ hiển thị và xuất dữ liệu của bộ phận đang chọn. NVL "dùng chung" và mã chưa gắn bộ phận hiện ở cả hai. */
@@ -11477,8 +11477,8 @@ function nmLines(){const M=D.nmct||{};return Object.keys(M).map(id=>Object.assig
 function nmCatLow(){const m={};nmCat().forEach((n,c)=>{m[c.toLowerCase()]=c});return m}
 function nmAgg(items){const CL=nmCatLow(),A={};
   Object.keys(items||{}).forEach(id=>{const l=items[id];if(!l||!l.ma||nmIsDv(l))return;const key=CL[String(l.ma).trim().toLowerCase()];if(!key)return;const a=A[key]||(A[key]={sl:0,tt:0,n:0,pl:{},bk:{},ncc:{}});
-    const q=(+l.sl||0)*nmHs(l),v=+l.tt||0,nc=String(l.ncc||"").trim()||"(không ghi NCC)",b=a.ncc[nc]||(a.ncc[nc]={sl:0,tt:0,n:0});
-    a.sl+=q;a.tt+=v;a.n++;b.sl+=q;b.tt+=v;b.n++;if(l.pl)a.pl[l.pl]=1;const u=String(l.dvt||"").trim()||"?";a.bk[u]=(a.bk[u]||0)+(+l.sl||0)});
+    const q=(+l.sl||0)*nmHs(l),v=+l.tt||0,nc=String(l.ncc||"").trim()||"(không ghi NCC)",b=a.ncc[nc]||(a.ncc[nc]={sl:0,tt:0,n:0,ngay:""});
+    a.sl+=q;a.tt+=v;a.n++;b.sl+=q;b.tt+=v;b.n++;if(l.ngay&&l.ngay>b.ngay)b.ngay=l.ngay;if(l.pl)a.pl[l.pl]=1;const u=String(l.dvt||"").trim()||"?";a.bk[u]=(a.bk[u]||0)+(+l.sl||0)});
   Object.keys(A).forEach(k=>{A[k].sl=Math.round(A[k].sl*1e6)/1e6});return A}
 /* ghi số tổng hợp sang D.ton: mã có chi tiết lấy số từ chi tiết (đánh dấu nmct), mã hết chi tiết thì đưa về 0 */
 async function nmSyncTon(){const A=nmAgg(D.nmct),items=clone(D.ton);let n=0;
@@ -11492,8 +11492,8 @@ async function nmSyncTon(){const A=nmAgg(D.nmct),items=clone(D.ton);let n=0;
 const GK_FROM="2026-11-01",NMPH={};let NMPH_BUSY=false;
 function gkOn(id){const k=id&&D.ky[id];return!!k&&(k.den||k.tu||"")>=GK_FROM}
 function gkMap(items){const A=nmAgg(items),m={};for(const c in A){const a=A[c];if(a.sl>0&&a.tt>0)m[c.toLowerCase()]={ma:c,p:a.tt/a.sl,sl:a.sl,tt:a.tt,n:a.n,ncc:nccList(a.ncc)}}return m}
-/* danh sách nhà cung cấp của một mã trong kỳ, xếp theo giá trị nhập giảm dần */
-function nccList(o){return Object.keys(o||{}).map(k=>({ten:k,sl:o[k].sl,tt:o[k].tt,n:o[k].n})).sort((x,y)=>y.tt-x.tt)}
+/* danh sách nhà cung cấp của một mã trong kỳ (kèm ngày lấy hàng gần nhất theo Ngày mua), xếp theo giá trị nhập giảm dần */
+function nccList(o){return Object.keys(o||{}).map(k=>({ten:k,sl:o[k].sl,tt:o[k].tt,n:o[k].n,ngay:o[k].ngay||""})).sort((x,y)=>y.tt-x.tt)}
 let _gk={rv:-1,m:{},mm:{}};
 function gkIdx(id){id=id||activeKy;if(_gk.rv!==RV)_gk={rv:RV,m:{},mm:{}};if(_gk.m[id])return _gk.m[id];
   const r={on:gkOn(id),cur:{},prev:[],wait:false};
