@@ -457,6 +457,7 @@ a{color:var(--berry)}
 .src.none{background:var(--bad-soft);color:var(--bad)}
 .ncc{display:block;font-size:11px;line-height:1.3;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
 .ncc b{font-weight:600}
+td.dm-ncc{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .miss{color:var(--bad)}
 .up{color:var(--bad)}.down{color:var(--teal)}
 .hidden{display:none!important}
@@ -10770,8 +10771,8 @@ function renderDm(){
     let h='<details class="dm-g" data-k="'+g.k+'" id="dm-'+g.k+'"'+(open?" open":"")+'><summary>'+esc(g.t)+'<span class="code">'+(g.rows.length===g.all?g.all:g.rows.length+" / "+g.all)+' mã</span>'+((on||g.kind==="tp")?'<button type="button" class="btn sm" data-dmadd="'+bt[0]+":"+bt[1]+'">+ Thêm</button>':"")+'</summary><div class="panel scroll">';
     if(!g.rows.length){h+='<div class="empty"><p>'+(g.all?"Không có mã khớp bộ lọc.":(g.hint||"Chưa có mã nào."))+'</p></div>'}
     else if(g.kind==="nl"){
-      h+='<table><thead><tr><th>Mã<span class="kr">코드</span></th><th>Tên nguyên liệu<span class="kr">원재료명</span></th><th>ĐVT<span class="kr">단위</span></th><th class="n">Đơn giá<span class="kr">단가</span></th><th class="n">Dùng trong<span class="kr">사용처</span></th>'+(on?'<th></th>':"")+'</tr></thead><tbody>';
-      g.rows.slice(0,800).forEach(r=>{h+='<tr class="click" data-nl="'+esc(r.c)+'"><td>'+esc(r.c)+'</td><td>'+esc(r.ten)+(r.shared?'<span class="dm-tag">dùng chung</span>':"")+krN(r.c,r.ten)+'</td><td>'+esc(r.dvt)+'</td><td class="n">'+(r.p?mU(r.p):'<span class="code">chưa có giá</span>')+'</td><td class="n">'+(r.n?r.n+" SP":'<span class="code">—</span>')+'</td>'+act(r,"nl")+'</tr>'});
+      h+='<table><thead><tr><th>Mã<span class="kr">코드</span></th><th>Tên nguyên liệu<span class="kr">원재료명</span></th><th>ĐVT<span class="kr">단위</span></th><th class="n">Đơn giá<span class="kr">단가</span></th><th>Nhà cung cấp<span class="kr">공급업체</span></th><th class="n">Dùng trong<span class="kr">사용처</span></th>'+(on?'<th></th>':"")+'</tr></thead><tbody>';
+      g.rows.slice(0,800).forEach(r=>{h+='<tr class="click" data-nl="'+esc(r.c)+'"><td>'+esc(r.c)+'</td><td>'+esc(r.ten)+(r.shared?'<span class="dm-tag">dùng chung</span>':"")+krN(r.c,r.ten)+'</td><td>'+esc(r.dvt)+'</td><td class="n">'+(r.p?mU(r.p):'<span class="code">chưa có giá</span>')+'</td><td class="dm-ncc">'+nccCell(r.c)+'</td><td class="n">'+(r.n?r.n+" SP":'<span class="code">—</span>')+'</td>'+act(r,"nl")+'</tr>'});
     }else{
       h+='<table><thead><tr><th>Mã<span class="kr">코드</span></th><th>Tên thành phẩm<span class="kr">제품명</span></th><th>Nhóm<span class="kr">분류</span></th><th>Loại<span class="kr">유형</span></th><th>ĐVT<span class="kr">단위</span></th><th class="n">Giá bán (kỳ này)<span class="kr">판매가 (이번 기간)</span></th><th>Định mức<span class="kr">사용량</span></th><th class="n">Sản lượng kỳ<span class="kr">기간 생산량</span></th><th></th></tr></thead><tbody>';
       g.rows.slice(0,800).forEach(r=>{h+='<tr class="click"'+(r.id?' data-bom="'+esc(r.id)+'"':' data-sp="'+esc(r.ma)+'"')+'><td>'+esc(r.ma)+'</td><td>'+esc(r.ten)+bpTag(r.ma)+(r.btp?'<span class="dm-tag">BTP</span>':"")+krN(r.ma,r.ten)+'</td><td>'+esc(r.nhom)+'</td><td>'+esc(r.loai||"")+'</td><td>'+esc(r.dvt)+'</td><td class="n">'+(r.gia?m0(r.gia):(r.btp?'<span class="code">—</span>':'<span class="miss">—</span>'))+'</td><td>'+(r.id?'<span class="pill ok">Có</span> <span class="code">'+r.n+' dòng NVL</span>':'<button class="btn sm" data-newbom="'+esc(r.ma)+'">Tạo định mức<span class="kr">사용량 생성</span></button>')+'</td><td class="n">'+(r.sl?f0.format(r.sl):'<span class="code">—</span>')+'</td>'+act(r,"tp")+'</tr>'});
@@ -11156,19 +11157,19 @@ $("#dmx-go").onclick=async()=>{
   const multi=keys.length>1&&document.querySelector('input[name="dmx-lay"]:checked').value==="multi",useF=$("#dmx-filt").checked;
   const q=useF?$("#dm-q").value.trim().toLowerCase():"",gf=useF?$("#dm-grp").value:"",onlyB=useF&&$("#dm-only").checked,by=dmByKey();
   const rowsOf=k=>by[k].filter(r=>(!q||(r.c||r.ma||"").toLowerCase().includes(q)||(r.ten||"").toLowerCase().includes(q))&&(k.slice(0,2)==="nl"||((!gf||r.nhom===gf)&&(!onlyB||r.id)))).sort((a,b)=>k.slice(0,2)==="nl"?cmpVi(a.c,b.c):(cmpVi(a.nhom,b.nhom)||cmpVi(a.ma,b.ma)));
-  const nlRow=r=>[r.c,r.ten,r.dvt||"",r.p||null,r.n||null,r.shared?"Dùng chung":""],tpRow=r=>[r.ma,r.ten,r.nhom||"",r.loai||"",r.dvt||"",r.gia||null,r.id?"Có":"Chưa có",r.n||null,r.sl||null,r.btp?"Bán thành phẩm":""];
-  const nlHead=["Mã","Tên nguyên liệu","ĐVT","Đơn giá","Số SP dùng","Ghi chú"],tpHead=["Mã","Tên thành phẩm","Nhóm","Loại","ĐVT","Giá bán (kỳ này)","Định mức","Số dòng NVL","Sản lượng kỳ","Ghi chú"];
-  const nlCols=[{},{},{align:"center"},{align:"right",fmt:"#,##0.00"},{align:"right",fmt:"#,##0"},{}],tpCols=[{},{},{},{},{align:"center"},{align:"right",fmt:"#,##0.00"},{align:"center"},{align:"right",fmt:"#,##0"},{align:"right",fmt:"#,##0"},{}];
+  const nlRow=r=>[r.c,r.ten,r.dvt||"",r.p||null,nccText(r.c),r.n||null,r.shared?"Dùng chung":""],tpRow=r=>[r.ma,r.ten,r.nhom||"",r.loai||"",r.dvt||"",r.gia||null,r.id?"Có":"Chưa có",r.n||null,r.sl||null,r.btp?"Bán thành phẩm":""];
+  const nlHead=["Mã","Tên nguyên liệu","ĐVT","Đơn giá","Nhà cung cấp","Số SP dùng","Ghi chú"],tpHead=["Mã","Tên thành phẩm","Nhóm","Loại","ĐVT","Giá bán (kỳ này)","Định mức","Số dòng NVL","Sản lượng kỳ","Ghi chú"];
+  const nlCols=[{},{},{align:"center"},{align:"right",fmt:"#,##0.00"},{},{align:"right",fmt:"#,##0"},{}],tpCols=[{},{},{},{},{align:"center"},{align:"right",fmt:"#,##0.00"},{align:"center"},{align:"right",fmt:"#,##0"},{align:"right",fmt:"#,##0"},{}];
   const now=new Date().toLocaleDateString("vi-VN"),wb=XLSX.utils.book_new();
   const mk=(title,head,body,widths,cols)=>{const rows=[[title],["Xuất ngày "+now+" · "+body.length+" mã"+(useF?" · Đã lọc theo màn hình":"")],[],head].concat(body);
     const ws=sheet(rows,widths);styleTitle(ws,0,head.length);styleNote(ws,1);styleTable(ws,3,rows.length-1,cols);ws["!freeze"]={xSplit:0,ySplit:4};return ws};
   if(keys.length===1||multi){
     keys.forEach(k=>{const isNl=k.slice(0,2)==="nl",b=rowsOf(k).map(isNl?nlRow:tpRow);
-      XLSX.utils.book_append_sheet(wb,isNl?mk(DM_TITLE[k].toUpperCase(),nlHead,b,[16,46,8,14,12,16],nlCols):mk(DM_TITLE[k].toUpperCase(),tpHead,b,[16,46,18,16,8,15,11,12,13,16],tpCols),DM_SHEET[k])})
+      XLSX.utils.book_append_sheet(wb,isNl?mk(DM_TITLE[k].toUpperCase(),nlHead,b,[16,46,8,14,36,12,16],nlCols):mk(DM_TITLE[k].toUpperCase(),tpHead,b,[16,46,18,16,8,15,11,12,13,16],tpCols),DM_SHEET[k])})
   }else{
-    const head=["Danh mục","Mã","Tên","Nhóm","Loại","ĐVT","Đơn giá / Giá bán","Số SP dùng / Số dòng NVL","Định mức","Sản lượng kỳ","Ghi chú"],body=[];
-    keys.forEach(k=>{const isNl=k.slice(0,2)==="nl";rowsOf(k).forEach(r=>{const a=isNl?nlRow(r):tpRow(r);body.push(isNl?[DM_TITLE[k],a[0],a[1],"","",a[2],a[3],a[4],"","",a[5]]:[DM_TITLE[k],a[0],a[1],a[2],a[3],a[4],a[5],a[7],a[6],a[8],a[9]])})});
-    XLSX.utils.book_append_sheet(wb,mk("DANH MỤC HÀNG",head,body,[26,16,46,18,16,8,16,16,11,13,16],[{},{},{},{},{},{align:"center"},{align:"right",fmt:"#,##0.00"},{align:"right",fmt:"#,##0"},{align:"center"},{align:"right",fmt:"#,##0"},{}]),"Danh mục hàng")}
+    const head=["Danh mục","Mã","Tên","Nhóm","Loại","ĐVT","Đơn giá / Giá bán","Nhà cung cấp","Số SP dùng / Số dòng NVL","Định mức","Sản lượng kỳ","Ghi chú"],body=[];
+    keys.forEach(k=>{const isNl=k.slice(0,2)==="nl";rowsOf(k).forEach(r=>{const a=isNl?nlRow(r):tpRow(r);body.push(isNl?[DM_TITLE[k],a[0],a[1],"","",a[2],a[3],a[4],a[5],"","",a[6]]:[DM_TITLE[k],a[0],a[1],a[2],a[3],a[4],a[5],"",a[7],a[6],a[8],a[9]])})});
+    XLSX.utils.book_append_sheet(wb,mk("DANH MỤC HÀNG",head,body,[26,16,46,18,16,8,16,36,16,11,13,16],[{},{},{},{},{},{align:"center"},{align:"right",fmt:"#,##0.00"},{},{align:"right",fmt:"#,##0"},{align:"center"},{align:"right",fmt:"#,##0"},{}]),"Danh mục hàng")}
   const buf=brandWrite(wb);saveBlob("Baocaosanxuat_DanhMucHang_"+expStamp()+".xlsx",new Blob([buf]));
   $("#d-dmx").close();toast("Đã xuất "+wb.SheetNames.length+" sheet")};
 document.addEventListener("click",e=>{
@@ -11499,6 +11500,16 @@ const GK_FROM="2026-11-01",NMPH={};let NMPH_BUSY=false;
 function gkOn(id){const k=id&&D.ky[id];return!!k&&(k.den||k.tu||"")>=GK_FROM}
 function gkMap(items){const A=nmAgg(items),m={};for(const c in A){const a=A[c];if(a.sl>0&&a.tt>0)m[c.toLowerCase()]={ma:c,p:a.tt/a.sl,sl:a.sl,tt:a.tt,n:a.n,ncc:nccList(a.ncc)}}return m}
 /* danh sách nhà cung cấp của một mã trong kỳ (kèm ngày lấy hàng gần nhất theo Ngày mua), xếp theo giá trị nhập giảm dần */
+/* nhà cung cấp của một mã NVL theo Chi tiết nhập mua: kỳ đang xem; kỳ này không nhập (từ 11/2026) thì lấy kỳ gần nhất trước đó có nhập, như đơn giá */
+let _nccM={rv:-1,m:null};
+function nccOf(code){const lc=String(code||"").trim().toLowerCase();if(!lc)return null;const g=gkIdx();
+  if(g.on){if(g.cur[lc])return{L:g.cur[lc].ncc,ky:""};for(const x of g.prev)if(x.m[lc])return{L:x.m[lc].ncc,ky:x.ten};return null}
+  if(_nccM.rv!==RV)_nccM={rv:RV,m:dataLoaded?gkMap(D.nmct||{}):{}};const h=_nccM.m[lc];return h?{L:h.ncc,ky:""}:null}
+/* ô Nhà cung cấp trong Danh mục hàng: tối đa 2 tên theo giá trị nhập, còn lại ghi +n; rê chuột xem đủ kèm ngày lấy hàng gần nhất */
+function nccCell(code){const o=nccOf(code);if(!o||!o.L.length)return'<span class="code">—</span>';
+  const tip=(o.ky?"Kỳ này không nhập, lấy theo kỳ "+o.ky+"\n":"")+o.L.map(x=>"• "+x.ten+": "+m0(x.tt)+", lấy gần nhất "+(x.ngay?fmtD(x.ngay):"—")).join("\n");
+  return'<span title="'+esc(tip)+'">'+esc(o.L.slice(0,2).map(x=>x.ten).join(", "))+(o.L.length>2?' <b>+'+(o.L.length-2)+'</b>':"")+(o.ky?' <span class="code">'+esc(o.ky)+'</span>':"")+'</span>'}
+function nccText(code){const o=nccOf(code);return o&&o.L.length?o.L.map(x=>x.ten).join("; "):""}
 function nccList(o){return Object.keys(o||{}).map(k=>({ten:k,sl:o[k].sl,tt:o[k].tt,n:o[k].n,ngay:o[k].ngay||""})).sort((x,y)=>y.tt-x.tt)}
 let _gk={rv:-1,m:{},mm:{}};
 function gkIdx(id){id=id||activeKy;if(_gk.rv!==RV)_gk={rv:RV,m:{},mm:{}};if(_gk.m[id])return _gk.m[id];
