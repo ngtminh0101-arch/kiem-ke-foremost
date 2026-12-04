@@ -15849,12 +15849,15 @@ function code(tr){return tr&&(tr.dataset.kma||tr.dataset.ma)}
 function units(c){var it=window.__qdD().mh.items[c],qd=it&&it.qd;if(!qd||!qd.base)return null;var l=[qd.base].concat(Object.keys(qd.u||{}));if(it.dvt&&!l.some(function(x){return x.toLowerCase()===it.dvt.toLowerCase()}))l.push(it.dvt);return{l:l,main:it.dvt||qd.base}}
 function mul(c,u){return window.__qdE.unitMul(c,window.__qdD(),u)||1}
 function fmt(n){return String(Math.round(n*1e6)/1e6).replace(".",",")}
+/* mỗi ô số được bọc trong span.qd-f có độ rộng cố định; ô chọn đơn vị (nếu mã có quy đổi) nằm gọn bên trong ô số như hậu tố, nút ⇄ đứng sau nên mọi dòng thẳng hàng */
+function wrap(inp){var f=document.createElement("span");f.className="qd-f";var had=document.activeElement===inp;inp.parentNode.insertBefore(f,inp);f.appendChild(inp);if(had)inp.focus();return f}
+function plus(f,title,fn){var pb=document.createElement("button");pb.type="button";pb.className="btn sm qd-plus";pb.title=title;pb.setAttribute("aria-label",title);pb.textContent="⇄";pb.onclick=fn;f.insertAdjacentElement("afterend",pb)}
 function add(root){root.querySelectorAll('input.money[data-f="kiemke"],input.money[data-f="nhap"],input.money[data-f="dau"]:not([readonly])').forEach(function(inp){
   if(inp.dataset.qds||inp.dataset.qdb)return;var tr=inp.closest("tr"),c=code(tr);if(!c)return;var u=units(c);
-  if(!u){inp.dataset.qdb="1";inp.insertAdjacentHTML("afterend",'<button type="button" class="btn sm qd-plus" title="Thêm quy đổi đơn vị cho mã này">⇄</button>');inp.nextElementSibling.onclick=function(){window.__qdQuick(c,reset)};return}
+  if(!u){inp.dataset.qdb="1";plus(wrap(inp),"Thêm quy đổi đơn vị cho mã này",function(){window.__qdQuick(c,reset)});return}
   inp.dataset.qds="1";
   var key=c+"|"+inp.dataset.f,cur=SEL[key]&&u.l.indexOf(SEL[key])>=0?SEL[key]:u.main;
-  var sel=document.createElement("select");sel.className="qd-u";sel.title="Đơn vị nhập (số được quy về "+u.main+" khi lưu)";
+  var sel=document.createElement("select");sel.className="qd-u";sel.title="Đơn vị nhập (số được quy về "+u.main+" khi lưu)";sel.setAttribute("aria-label","Đơn vị nhập");
   sel.innerHTML=u.l.map(function(x){return"<option"+(x===cur?" selected":"")+">"+x+"</option>"}).join("");
   var raw0=RAW.get.call(inp),v0=window.__qdE.numv(raw0);
   if(cur!==u.main&&raw0.trim()!=="")RAW.set.call(inp,fmt(v0/mul(c,cur)));
@@ -15863,13 +15866,21 @@ function add(root){root.querySelectorAll('input.money[data-f="kiemke"],input.mon
   sel.addEventListener("change",function(){var old=sel.dataset.prev||u.main,r=RAW.get.call(inp);if(r.trim()!==""){var main=window.__qdE.numv(r)*mul(c,old);RAW.set.call(inp,fmt(main/mul(c,sel.value)))}sel.dataset.prev=sel.value;SEL[key]=sel.value;inp.focus()});
   sel.dataset.prev=cur;
   inp.addEventListener("focusout",function(e){if(sel.value===u.main)return;e.stopPropagation();var r=RAW.get.call(inp);if(r.trim()==="")return;var n=window.__qdE.numv(r);RAW.set.call(inp,n.toLocaleString("vi-VN",{maximumFractionDigits:6}))},true);
-  inp.insertAdjacentElement("afterend",sel);
-  var pb=document.createElement("button");pb.type="button";pb.className="btn sm qd-plus";pb.title="Thêm / sửa quy đổi đơn vị";pb.textContent="⇄";pb.onclick=function(){window.__qdManage(c,reset)};sel.insertAdjacentElement("afterend",pb)})}
-function reset(){document.querySelectorAll("input[data-qds],input[data-qdb]").forEach(function(i){try{var v=i.value;delete i.value;i.value=v}catch(e){}if(i.dataset.qds){var n=i.nextElementSibling;if(n&&n.classList.contains("qd-u"))n.remove()}var b=i.nextElementSibling;if(b&&b.classList.contains("qd-plus"))b.remove();delete i.dataset.qds;delete i.dataset.qdb});run()}
+  var f=wrap(inp);f.classList.add("has-u");f.appendChild(sel);
+  plus(f,"Thêm / sửa quy đổi đơn vị",function(){window.__qdManage(c,reset)})})}
+function reset(){document.querySelectorAll("span.qd-f").forEach(function(f){var i=f.querySelector("input");if(i){try{var v=i.value;delete i.value;i.value=v}catch(e){}delete i.dataset.qds;delete i.dataset.qdb;f.parentNode.insertBefore(i,f)}var b=f.nextElementSibling;if(b&&b.classList.contains("qd-plus"))b.remove();f.remove()});run()}
 var t=null;function run(){clearTimeout(t);t=setTimeout(function(){["v-kk","v-ton"].forEach(function(id){var r=document.getElementById(id);if(r)add(r)})},120)}
 ["v-kk","v-ton"].forEach(function(id){var r=document.getElementById(id);if(r)new MutationObserver(run).observe(r,{childList:true,subtree:true})});run();
 })()</script>
-<style>select.qd-u{margin-left:4px;width:76px;}.qd-plus{margin-left:4px;opacity:.65}.qd-plus:hover{opacity:1}</style>
+<style>
+/* ô số + đơn vị: khung rộng cố định, ô chọn đơn vị là hậu tố nằm trong ô số */
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) .qd-f{display:inline-flex;position:relative;vertical-align:middle;width:160px;max-width:100%}
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) .qd-f>input{flex:1 1 auto;width:100%!important;min-width:0!important;margin:0!important}
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) .qd-f.has-u>input{padding-right:60px!important}
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) .qd-f>select.qd-u{position:absolute;right:1px;top:1px;bottom:1px;height:auto!important;min-height:0!important;width:52px!important;min-width:0!important;margin:0!important;padding:0 16px 0 8px!important;-webkit-appearance:none;appearance:none;text-overflow:ellipsis;border:0!important;border-left:1px solid var(--line,#E4DDCC)!important;border-radius:0 9px 9px 0!important;background:var(--sunk,#F6F3EC) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%278%27 height=%275%27%3E%3Cpath d=%27M0 0l4 5 4-5z%27 fill=%27%236B7488%27/%3E%3C/svg%3E") no-repeat right 6px center!important;font-size:12.5px!important;font-weight:500!important;color:var(--muted,#6B7488)!important;box-shadow:none!important;cursor:pointer}
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) .qd-f>select.qd-u:focus{outline:2px solid var(--navy2,#33333C);outline-offset:-2px}
+.qd-plus{margin-left:4px;opacity:.65;vertical-align:middle}.qd-plus:hover{opacity:1}
+</style>
 <style id="lux">
 /* ===== Giao diện Navy & Champagne: một tông navy, điểm nhấn vàng champagne rất nhẹ ===== */
 html[data-ui="a"]:root{--gold-ink:#8A6D3B;--gold-soft:#F6F0E3;
@@ -16278,7 +16289,9 @@ html:not(#_#_#_#_#_#_#_) #v-kk .kkfr tr>td.kkm-ss small{font-weight:400;color:va
 html:not(#_#_#_#_#_#_#_) #v-kk .kkfr tr>td.kkm-in{grid-column:1/-1;display:flex!important;flex-wrap:wrap;align-items:center;gap:6px}
 html:not(#_#_#_#_#_#_#_) #v-kk .kkfr tr>td.kkm-in::before{flex:1 1 100%;margin:0!important}
 html:not(#_#_#_#_#_#_#_) #v-kk .kkfr tr>td.kkm-in input{flex:1 1 0}
-html:not(#_#_#_#_#_#_#_) #v-kk .kkfr tr>td.kkm-in select.qd-u{flex:none;width:auto;min-width:64px;max-width:40%;height:46px;background:#fff}
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) #v-kk .kkfr tr>td.kkm-in .qd-f{flex:1 1 0;width:auto}
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) #v-kk .kkfr tr>td.kkm-in .qd-f.has-u>input{padding-right:76px!important}
+html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_) #v-kk .kkfr tr>td.kkm-in .qd-f>select.qd-u{width:66px!important;font-size:15px!important;padding:0 20px 0 10px!important;background-position:right 8px center!important}
 html:not(#_#_#_#_#_#_#_) #v-kk .kkfr tr:not(.kkm-open)>td .qd-plus{display:none!important}
 html:not(#_#_#_#_#_#_#_) #v-kk .kkfr tr>td .qd-plus{min-height:46px;}
 /* v343: không hiện tồn sổ sách cuối kỳ trên thẻ NVL */
