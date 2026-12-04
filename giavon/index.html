@@ -8,7 +8,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
-<script src="bridge.js?v=2"></script>
+<script src="bridge.js?v=3"></script>
 <meta charset="utf-8">
 <style id="bomdet-css">#bom-list table.bomdet{width:100%;table-layout:auto}#bom-list tr.bomsec>td{background:#EBEDEF;color:#161C20;border-top:2px solid #161C20;font-size:12px;padding:6px 10px}#bom-list table.bomdet tr.grp>td .btn.sm{margin-left:8px}#bom-list table.bomdet>thead>tr>th:nth-child(1),#bom-list table.bomdet tr:not(.grp):not(.bomsec)>td:nth-child(1){width:40px;min-width:40px;max-width:40px;text-align:center;color:#616A70}#bom-list table.bomdet>thead>tr>th:nth-child(2),#bom-list table.bomdet tr:not(.grp):not(.bomsec)>td:nth-child(2){width:120px;min-width:100px;white-space:nowrap}#bom-list table.bomdet>thead>tr>th:nth-child(3),#bom-list table.bomdet tr:not(.grp):not(.bomsec)>td:nth-child(3){min-width:220px}#bom-list table.bomdet>thead>tr>th:nth-child(4),#bom-list table.bomdet tr:not(.grp):not(.bomsec)>td:nth-child(4){width:60px;text-align:center;white-space:nowrap}#bom-list table.bomdet>thead>tr>th.n,#bom-list table.bomdet td.n{width:120px;white-space:nowrap;text-align:right}#bom-list table.bomdet>thead>tr>th:nth-child(1).n{text-align:center}#bom-list input.bdl-in{width:96px;text-align:right;font-variant-numeric:tabular-nums}#bom-list .bomdet-note{margin:0 0 8px}</style>
 <style id="unslop-main">@media screen{
@@ -9397,6 +9397,8 @@ window.__legCS=function(){/* v-bc-cyan (25/11/2026): bảng màu báo cáo xuấ
 "use strict";
 const E=ENGINE;
 const $=s=>document.querySelector(s);
+/* 04/12/2026: bảng lớn (Kiểm kê, Định mức, Vật tư) chỉ thay nội dung khi HTML thật sự khác lần vẽ trước. Trước đây mỗi lần có số mới (của mình hay người khác, kể cả tài liệu không liên quan) là dựng lại cả bảng 20.000 ô, máy đứng gần 1 giây. Nội dung vẫn là bảng đã vẽ (con đầu tiên chưa bị thay) mới được bỏ qua. */
+function putHtml(el,h){if(!el)return false;if(el.__ph===h&&el.__pf&&el.firstChild===el.__pf)return false;el.innerHTML=h;el.__ph=h;el.__pf=el.firstChild;return true}
 const D={kho:["Kho khô"],dmh:{on:false,items:{}},sp:{},cat:{},gb:{},mh:{items:{},rows:{}},gc:{},dm:{},dv:{},chs:[{id:"ch1",ten:"Cửa hàng 1"},{id:"ch2",ten:"Cửa hàng 2"},{id:"ch3",ten:"Cửa hàng 3"}],ky:{},per:{},ton:{},huy:{}};
 let CFG={kyId:"",gia:"chuan",bqTu:"",bqDen:"",phanBo:"deu",truVat:false,vat:8,antMP:35,antCP:80};
 let db=null,downloads=null,mode="loading";
@@ -9504,12 +9506,13 @@ function lsCus(o){const p=CUS_PREV;CUS_PREV=clone(o);if(!p)return;
   Object.keys(nm).forEach(s=>{if(!lsSame(p[s],o[s]))lsLog("cus",s,p[s]==null?{}:p[s],o[s]==null?{}:o[s],{lb:nm[s],ky:""})});
   const pm={},nn={};(p.reports||[]).forEach(r=>pm[r.id]=r);(o.reports||[]).forEach(r=>nn[r.id]=r);
   lsMap("rp",pm,nn,(k,v)=>v?v.name:k,{ky:""})}
-/* lịch sử quá 1.500 mục: chuyển 300 mục cũ nhất sang kho lưu trữ "lichsu_luutru" (gói 50 mục/bản ghi), chỉ xoá bản gốc sau khi đã lưu trữ thành công; không mất dấu vết chỉnh sửa */
-async function lsPrune(){if(lsPruned||!db||LSH.length<1500)return;lsPruned=true;const old=LSH.slice(-300);
+/* lịch sử quá 1.500 mục: chuyển các mục cũ nhất sang kho lưu trữ "lichsu_luutru" (gói 50 mục/bản ghi) cho đến khi còn 1.200 mục, chỉ xoá bản gốc sau khi đã lưu trữ thành công; không mất dấu vết chỉnh sửa.
+   04/12/2026: trước đây mỗi lần chỉ chuyển 300 mục nên lịch sử phình tới 2.700 mục; mở trang Lịch sử là đọc hết (tốn lượt đọc Firebase 50.000/ngày) */
+async function lsPrune(){if(lsPruned||!db||LSH.length<1500)return;lsPruned=true;const cut=LSH.length-1200,old=LSH.slice(-cut);
   try{for(let i=0;i<old.length;i+=50){const part=old.slice(i,i+50);const id=(part[part.length-1].t||"")+"_"+(part[0].t||"")+"_"+i;
       await db.doc("lichsu_luutru/"+String(id).replace(/[^0-9A-Za-z_-]/g,"")).set({tu:part[part.length-1].t||"",den:part[0].t||"",n:part.length,items:part.map(x=>clone(x))});
       for(const x of part){try{await db.doc("lichsu/"+x.id).delete()}catch(e){}}}
-    LSH=LSH.slice(0,LSH.length-300)}catch(e){lsPruned=false}}
+    LSH=LSH.slice(0,LSH.length-cut)}catch(e){lsPruned=false}}
 
 /* hiển thị */
 const lsV=v=>v==null||v===""?"(trống)":typeof v==="number"?f2.format(v):typeof v==="object"?JSON.stringify(v).slice(0,60):String(v).slice(0,80);
@@ -10133,7 +10136,10 @@ async function init(){
     db.doc("caidat/chung").onSnapshot(d=>{if(d.exists){const x=d.data();CFG.kyId=x.kyId||CFG.kyId;if(x.truVat!=null)CFG.truVat=x.truVat;if(x.vat!=null)CFG.vat=x.vat;
       if(x.gia&&!(D.ky[activeKy]&&D.ky[activeKy].cfg))PCFG.forEach(f=>{if(x[f]!=null)CFG[f]=x[f]});syncCfgInputs()}markSync("caidat")},err);
     db.doc("caidat/tuybien").onSnapshot(d=>{CUS=cusNorm(d.exists?d.data():null);CUS_PREV=clone(CUS);applyCus(true)},err);
-    {let lsU=null,lsFull=false;const lsOn=s=>{LSH=s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>(y.t||"")>(x.t||"")?1:(y.t||"")<(x.t||"")?-1:0);if(lsFull)lsPrune();if(tab==="ls")schedule()};window.__lsSub=full=>{if(lsFull||(!full&&lsU))return;lsFull=!!full;try{if(lsU)lsU()}catch(e){}lsU=null;let q=db.collection("lichsu");if(!full){try{q=q.orderBy("t","desc").limit(300)}catch(e){q=db.collection("lichsu");lsFull=true}}try{lsU=q.onSnapshot(lsOn,err)}catch(e){lsFull=true;lsU=db.collection("lichsu").onSnapshot(lsOn,err)}};if(tab==="ls")window.__lsSub(true);else setTimeout(()=>window.__lsSub(false),4000)}
+    {let lsU=null,lsFull=false,lsSnap=null,lsT=0;
+      /* 04/12/2026: nhiều lần báo liền nhau (VD dọn lịch sử xoá hàng trăm mục, mỗi mục một lần báo) chỉ xử lý lần cuối, sau 150 ms; trước đây mỗi lần đều dựng và sắp xếp lại cả 2.700 mục nên trang Lịch sử đứng hàng chục giây */
+      const lsRun=()=>{lsT=0;const s=lsSnap;lsSnap=null;if(!s)return;LSH=s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>(y.t||"")>(x.t||"")?1:(y.t||"")<(x.t||"")?-1:0);if(lsFull)lsPrune();if(tab==="ls")schedule()};
+      const lsOn=s=>{const first=!LSH.length&&!lsT;lsSnap=s;if(first){lsRun();return}if(!lsT)lsT=setTimeout(lsRun,150)};window.__lsSub=full=>{if(lsFull||(!full&&lsU))return;lsFull=!!full;try{if(lsU)lsU()}catch(e){}lsU=null;let q=db.collection("lichsu");if(!full){try{q=q.orderBy("t","desc").limit(300)}catch(e){q=db.collection("lichsu");lsFull=true}}try{lsU=q.onSnapshot(lsOn,err)}catch(e){lsFull=true;lsU=db.collection("lichsu").onSnapshot(lsOn,err)}};if(tab==="ls")window.__lsSub(true);else setTimeout(()=>window.__lsSub(false),4000)}
     try{const user=await window.claude.use("user");uid=user?await user.id():null;try{if(user&&typeof user.name==="function")LSUN=String(await user.name()||"")}catch(e){}}catch(e){uid=null}
     if(uid&&window.__skin){
       const ref=db.doc("data/users/"+uid+"/prefs");
@@ -10593,7 +10599,7 @@ function renderBom(){
         h+='<tr><td class="n">'+(i+1)+'</td><td><span class="code">'+esc(x.l.ma||"")+'</span></td><td>'+esc(x.l.ten||matName(x.l.ma)||"")+'</td><td>'+esc(x.l.dvt||"")+'</td><td class="n">'+(bdl.indexOf(x.l)>=0?'<input type="number" step="any" min="0" class="bdl-in" aria-label="Định lượng '+esc(x.l.ten||x.l.ma||"")+'" data-bdi="'+esc(id)+'" data-bdl="'+bdl.indexOf(x.l)+'" value="'+(x.l.dl||0)+'">':f2.format(x.l.dl||0))+'</td><td class="n">'+(miss?'<span class="pill bad">Thiếu giá</span>':f2.format(x.pi.p)+srcHtml(x.pi))+'</td><td class="n">'+m0(x.cost)+'</td><td class="n">'+(it.c.nvl?pc(x.cost/it.c.nvl):'')+'</td></tr>'});
       if(!it.c.lines.length)h+='<tr><td></td><td colspan="7" class="code">Chưa có dòng nguyên liệu</td></tr>';
     }
-    $("#bom-list").innerHTML=h+'</tbody></table>'+(B.items.length?"":'<div class="empty"><p>Không có định mức khớp bộ lọc.</p></div>');
+    putHtml($("#bom-list"),h+'</tbody></table>'+(B.items.length?"":'<div class="empty"><p>Không có định mức khớp bộ lọc.</p></div>'));
     return;
   }
   const list=bomFiltered().list;
@@ -10604,7 +10610,7 @@ function renderBom(){
     const c=E.productCost(x.b,D,CFG),gia=x.sp?x.sp.gia:0,net=CFG.truVat?gia/(1+CFG.vat/100):gia;
     const tot=(x.b.dong||[]).filter(l=>/^g$|^ml$/i.test(l.dvt||"")).reduce((s,l)=>s+(l.dl||0),0);
     h+='<tr class="click" data-bom="'+esc(x.id)+'"><td>'+esc((x.sp&&x.sp.ten)||x.b.ten)+bpTag(x.b.ma)+chTag(x.id)+(!x.sp&&!x.btp?' <span class="pill bad" title="Mã này không có trong danh mục sản phẩm — có thể đã bị xóa">Không có trong danh mục</span>':'')+(x.btp?' <span class="pill">BTP</span>':'')+'<div class="code">'+esc(x.b.ma)+(x.b.me?' · mẻ '+f2.format(x.b.me):'')+'</div></td><td>'+esc((x.sp&&x.sp.nhom)||x.b.nhom||"")+'</td><td class="n">'+(x.b.dong||[]).length+'</td><td class="n">'+(tot?f0.format(tot)+" g":"")+'</td><td class="n">'+m0(c.nvl)+'</td><td class="n">'+(gia?m0(gia):"—")+'</td><td class="n">'+(net>0?pc(c.nvl/net):"—")+'</td><td>'+(c.missing?'<span class="pill bad">'+c.missing+' dòng thiếu giá</span>':"")+'</td></tr>'}
-  $("#bom-list").innerHTML=h+'</tbody></table>'+(list.length?"":'<div class="empty"><p>Không có định mức khớp bộ lọc.</p></div>');
+  putHtml($("#bom-list"),h+'</tbody></table>'+(list.length?"":'<div class="empty"><p>Không có định mức khớp bộ lọc.</p></div>'));
 }
 
 /* sửa định lượng trực tiếp trong bảng chi tiết định mức */
@@ -10753,7 +10759,7 @@ function renderDm(){
   const qChanged=q!==DMQ;DMQ=q;
   const openNow={};document.querySelectorAll("#dm-body details").forEach(d=>{openNow[d.dataset.k]=d.open});
   const act=(r,kd)=>(on||kd==="tp")?'<td class="n" style="white-space:nowrap"><button class="btn sm" data-dme="'+esc(r.c||r.ma)+'">Sửa</button> <button class="btn sm danger" data-dmx="'+esc(r.c||r.ma)+'">Xóa</button></td>':"";
-  $("#dm-body").innerHTML=G.filter(g=>(!g.soft||g.all>0)&&(!DMVIEW||g.k===DMVIEW)).map(g=>{
+  putHtml($("#dm-body"),G.filter(g=>(!g.soft||g.all>0)&&(!DMVIEW||g.k===DMVIEW)).map(g=>{
     const open=DMVIEW===g.k||(qChanged&&q&&g.rows.length>0)||(g.k in openNow?openNow[g.k]:(!g.soft||g.k==="tpnone")),bt=DM_BTN[g.k];
     let h='<details class="dm-g" data-k="'+g.k+'" id="dm-'+g.k+'"'+(open?" open":"")+'><summary>'+esc(g.t)+'<span class="code">'+(g.rows.length===g.all?g.all:g.rows.length+" / "+g.all)+' mã</span>'+((on||g.kind==="tp")?'<button type="button" class="btn sm" data-dmadd="'+bt[0]+":"+bt[1]+'">+ Thêm</button>':"")+'</summary><div class="panel scroll">';
     if(!g.rows.length){h+='<div class="empty"><p>'+(g.all?"Không có mã khớp bộ lọc.":(g.hint||"Chưa có mã nào."))+'</p></div>'}
@@ -10765,7 +10771,7 @@ function renderDm(){
       g.rows.slice(0,800).forEach(r=>{h+='<tr class="click"'+(r.id?' data-bom="'+esc(r.id)+'"':' data-sp="'+esc(r.ma)+'"')+'><td>'+esc(r.ma)+'</td><td>'+esc(r.ten)+bpTag(r.ma)+(r.btp?'<span class="dm-tag">BTP</span>':"")+krN(r.ma,r.ten)+'</td><td>'+esc(r.nhom)+'</td><td>'+esc(r.loai||"")+'</td><td>'+esc(r.dvt)+'</td><td class="n">'+(r.gia?m0(r.gia):(r.btp?'<span class="code">—</span>':'<span class="miss">—</span>'))+'</td><td>'+(r.id?'<span class="pill ok">Có</span> <span class="code">'+r.n+' dòng NVL</span>':'<button class="btn sm" data-newbom="'+esc(r.ma)+'">Tạo định mức<span class="kr">사용량 생성</span></button>')+'</td><td class="n">'+(r.sl?f0.format(r.sl):'<span class="code">—</span>')+'</td>'+act(r,"tp")+'</tr>'});
     }
     if(g.rows.length>800)h+='</tbody></table><div class="empty">Đang hiện 800/'+g.rows.length+' mã, hãy lọc thêm.</div>';else if(g.rows.length)h+='</tbody></table>';
-    return h+'</div></details>'}).join("")+nhomDmHtml(q,openNow);
+    return h+'</div></details>'}).join("")+nhomDmHtml(q,openNow));
 }
 $("#dm-sum").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;DMVIEW=DMVIEW===b.dataset.k?"":b.dataset.k;renderDm()});
 /* ===== Nhóm sản phẩm: danh mục nhóm dùng chung (khoá mới master/nhomsp {items:[{ten,bp}]}).
@@ -12211,7 +12217,7 @@ function renderKk(k){
   h+='</tbody></table></div>';
   const btpHtml=btpBlockHtml(bpF,q).replace(/^<div style="margin:0 0 12px">/,'');
   const bq=btpHtml?'<h3 style="margin:14px 12px 6px">Kiểm kê bán thành phẩm (BTP)<span class="kr">반제품 실사</span></h3><div class="kkfr">'+btpHtml:'';
-  $("#kk-list").style.opacity="";$("#kk-list").innerHTML=kkHeadHtml(k,all)+tonSumHtml(k)+(bq||'<div class="code" style="margin:8px 12px">Chưa có bán thành phẩm (BTP) nào có định mức để kiểm kê.</div>')+h;
+  $("#kk-list").style.opacity="";putHtml($("#kk-list"),kkHeadHtml(k,all)+tonSumHtml(k)+(bq||'<div class="code" style="margin:8px 12px">Chưa có bán thành phẩm (BTP) nào có định mức để kiểm kê.</div>')+h);
 }
 function kkRead(){
   const items=clone(D.ton),bset=btpCodes(),G={},BG={};

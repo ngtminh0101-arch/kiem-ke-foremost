@@ -74,12 +74,28 @@
   function clean(x) { try { return enc(JSON.parse(JSON.stringify(x))); } catch (e) { return enc(x); } }
 
   /* ---------- lớp db giống artifact: doc / collection / orderBy / limit / where ---------- */
-  function wSnap(s) {
-    return { id: s.id, exists: s.exists, metadata: s.metadata, ref: s.ref ? wDoc(s.ref) : null, data: function () { return s.exists ? dec(s.data()) : undefined; } };
+  /* data() giải mã một lần cho mỗi bản chụp. Với bộ nghe cả nhóm tài liệu (onSnapshot của collection), tài liệu không đổi
+     giữa hai lần báo được trả lại ĐÚNG đối tượng cũ như db artifact trước đây: app dựa vào điều này để bỏ qua phần không đổi
+     (VD 8 phần định mức dm0..dm7 ~1 MB), không phải giải mã, gộp và vẽ lại cả kỳ sau mỗi lần lưu. */
+  function wSnap(s, cache) {
+    var memo, got = false;
+    return {
+      id: s.id, exists: s.exists, metadata: s.metadata, ref: s.ref ? wDoc(s.ref) : null,
+      data: function () {
+        if (got) return memo;
+        got = true;
+        if (!s.exists) return (memo = undefined);
+        if (cache && cache.has(s.id)) return (memo = cache.get(s.id));
+        memo = dec(s.data());
+        if (cache) cache.set(s.id, memo);
+        return memo;
+      }
+    };
   }
-  function wQS(q) {
-    var docs = q.docs.map(wSnap);
-    return { docs: docs, size: q.size, empty: q.empty, metadata: q.metadata, forEach: function (f) { docs.forEach(f); }, docChanges: function () { return q.docChanges().map(function (c) { return { type: c.type, doc: wSnap(c.doc) }; }); } };
+  function wQS(q, cache) {
+    if (cache) q.docChanges().forEach(function (c) { cache.delete(c.doc.id); });
+    var docs = q.docs.map(function (s) { return wSnap(s, cache); });
+    return { docs: docs, size: q.size, empty: q.empty, metadata: q.metadata, forEach: function (f) { docs.forEach(f); }, docChanges: function () { return q.docChanges().map(function (c) { return { type: c.type, doc: wSnap(c.doc, cache) }; }); } };
   }
   function wDoc(r) {
     return {
@@ -96,7 +112,7 @@
   function wQuery(q) {
     return {
       get: function () { return q.get().then(wQS); },
-      onSnapshot: function (ok, err) { return q.onSnapshot(function (s) { ok(wQS(s)); }, err); },
+      onSnapshot: function (ok, err) { var cache = new Map(); return q.onSnapshot(function (s) { ok(wQS(s, cache)); }, err); },
       orderBy: function (f, d) { return wQuery(q.orderBy(f, d)); },
       limit: function (n) { return wQuery(q.limit(n)); },
       where: function (f, op, v) { return wQuery(q.where(f, op === '==' || op === 'eq' ? '==' : op === 'ne' ? '!=' : op, v)); },
