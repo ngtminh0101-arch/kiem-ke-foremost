@@ -4691,7 +4691,7 @@ const RPWD=['일요일','월요일','화요일','수요일','목요일','금요�
    Trong tab: tiêu đề, rồi lần lượt từng điểm (các cửa hàng/kho theo thứ tự app, cuối cùng là Bếp), mỗi điểm là bảng ngang như khi mở nhiều ngày:
    Sản phẩm + Mã cố định bên trái, các ngày chạy sang phải, nhóm TỔNG THÁNG ở cuối. Số lấy đúng hàm calc() của bảng nhập liệu, không theo bộ lọc nào.
    Chỉ ghi lại tháng có số thay đổi (so dấu vân tay từng tháng lưu ở tonkho/v1/meta/gsheet.months). Tab cũ được giữ nguyên mã (link tới tab không đổi), chỉ xoá nội dung rồi ghi lại. */
-const GS_DRV='Google Drive',GS_SH='Google Sheets',GS_DOC='meta/gsheet',GS_TITLE='Báo cáo nhập xuất tồn Foremost theo tháng',GS_LV='m3';
+const GS_DRV='Google Drive',GS_SH='Google Sheets',GS_DOC='meta/gsheet',GS_TITLE='Báo cáo nhập xuất tồn Foremost theo tháng',GS_LV='m4';
 const gsUrl=id=>'https://docs.google.com/spreadsheets/d/'+id+'/edit';
 function gsPl(r){let p=r&&r.payload;if(typeof p==='string'){try{p=JSON.parse(p);}catch(e){}}if(p&&p.content&&typeof p.content==='object'&&!Array.isArray(p.content))p=p.content;return p||{};}
 async function gsGetDoc(){try{const db=await __tkUse('db');if(!db)return null;const sn=await db.doc(GS_DOC).get();return sn&&sn.exists?sn.data():null;}catch(e){return null;}}
@@ -4753,11 +4753,13 @@ const GSC={band:gsC('#3A3F45'),side:gsC('#23282C'),gold:gsC('#C9A646'),white:gsC
 const GS_NF_I={type:'NUMBER',pattern:'#,##0;[Red]-#,##0'},GS_NF_F={type:'NUMBER',pattern:'#,##0.0##;[Red]-#,##0.0##'};
 /* ô chữ Việt + Hàn: tiếng Hàn xuống dòng, nhỏ hơn */
 function gsBi(vi,ko,koColor,koSize,sep){const s=vi+(ko?(sep||'\n')+ko:'');const o={userEnteredValue:{stringValue:s}};if(ko)o.textFormatRuns=[{startIndex:0,format:{}},{startIndex:vi.length,format:{fontSize:koSize||8,foregroundColorStyle:{rgbColor:koColor||GSC.muted}}}];return o;}
+/* form tab (04/12/2026): 3 cột cố định bên trái = Tên sản phẩm, Tên tiếng Hàn, Mã; cột số hẹp; dòng một hàng chữ */
+const GS_LC=3,GS_W={name:230,kr:150,code:78,num:44,row:21};
 const gsFmtCell=(o,f)=>Object.assign(o||{},{userEnteredFormat:f});
 /* Dựng các yêu cầu Sheets cho một tháng vào tab sid */
 function gsBuild(M,sid,stamp){
   const ND=M.days.length,y=+M.ym.slice(0,4),m=+M.ym.slice(5,7);
-  const styled=[],data=[],fmt=[],frac=[];let r=0,nc=2;
+  const styled=[],data=[],fmt=[],frac=[];let r=0,nc=GS_LC;
   const rng=(r0,r1,c0,c1)=>({sheetId:sid,startRowIndex:r0,endRowIndex:r1,startColumnIndex:c0,endColumnIndex:c1});
   const paint=(r0,r1,c0,c1,f,fields)=>fmt.push({repeatCell:{range:rng(r0,r1,c0,c1),cell:{userEnteredFormat:f},fields}});
   const merge=(r0,r1,c0,c1)=>{if(r1-r0>1||c1-c0>1)fmt.push({mergeCells:{range:rng(r0,r1,c0,c1),mergeType:'MERGE_ALL'}});};
@@ -4770,33 +4772,33 @@ function gsBuild(M,sid,stamp){
   styled.push({r:r,cells:[gsBi('Gồm: '+M.secs.map(s=>s.name).join(' · ')+'  ·  Bấm +/− bên trái tên điểm để thu gọn hoặc mở từng điểm','포함 · 지점별 접기/펼치기: 왼쪽 +/−',GSC.muted,9,'   ')]});bandRows.push([r,'m']);r++;
   r++;
   M.secs.forEach(sec=>{
-    const cols=sec.cols,NCD=cols.length,one=NCD===1,kcols=cols.map(k=>k==='open'?'mopen':k),W=2+NCD*ND+kcols.length;nc=Math.max(nc,W);
-    const kStart=2+NCD*ND;
+    const cols=sec.cols,NCD=cols.length,one=NCD===1,kcols=cols.map(k=>k==='open'?'mopen':k),W=GS_LC+NCD*ND+kcols.length;nc=Math.max(nc,W);
+    const kStart=GS_LC+NCD*ND;
     /* thanh tên điểm */
     const r0=r;
     styled.push({r:r,cells:[gsBi(String(sec.name).toUpperCase(),sec.k==='BEP'?'주방 생산':gsKrStore(sec.k),GSC.gold,10,'   ')]});
-    paint(r,r+1,0,W,{backgroundColorStyle:{rgbColor:GSC.band},textFormat:{bold:true,fontSize:11,foregroundColorStyle:{rgbColor:GSC.white}},wrapStrategy:'OVERFLOW_CELL',verticalAlignment:'MIDDLE'},'userEnteredFormat.backgroundColorStyle,userEnteredFormat.textFormat,userEnteredFormat.wrapStrategy,userEnteredFormat.verticalAlignment');heights.push([r,28]);r++;
+    paint(r,r+1,0,W,{backgroundColorStyle:{rgbColor:GSC.band},textFormat:{bold:true,fontSize:11,foregroundColorStyle:{rgbColor:GSC.white}},wrapStrategy:'OVERFLOW_CELL',verticalAlignment:'MIDDLE'},'userEnteredFormat.backgroundColorStyle,userEnteredFormat.textFormat,userEnteredFormat.wrapStrategy,userEnteredFormat.verticalAlignment');heights.push([r,24]);r++;
     const top=r;
     /* hàng ngày */
     const dayF=(sun)=>({backgroundColorStyle:{rgbColor:GSC.side},horizontalAlignment:'CENTER',verticalAlignment:'MIDDLE',wrapStrategy:'WRAP',textFormat:{bold:true,fontSize:9,foregroundColorStyle:{rgbColor:GSC.white}}});
-    const h1=[gsFmtCell(gsBi('Sản phẩm','제품'),{backgroundColorStyle:{rgbColor:GSC.th},verticalAlignment:'MIDDLE',textFormat:{bold:true,fontSize:9}}),gsFmtCell(gsBi('Mã','코드'),{backgroundColorStyle:{rgbColor:GSC.th},verticalAlignment:'MIDDLE',horizontalAlignment:'CENTER',textFormat:{bold:true,fontSize:9}})];
+    const h1=[gsFmtCell(gsBi('Sản phẩm','제품'),{backgroundColorStyle:{rgbColor:GSC.th},verticalAlignment:'MIDDLE',textFormat:{bold:true,fontSize:9}}),gsFmtCell(gsBi('Tên tiếng Hàn','한국어 품명'),{backgroundColorStyle:{rgbColor:GSC.th},verticalAlignment:'MIDDLE',textFormat:{bold:true,fontSize:9}}),gsFmtCell(gsBi('Mã','코드'),{backgroundColorStyle:{rgbColor:GSC.th},verticalAlignment:'MIDDLE',horizontalAlignment:'CENTER',textFormat:{bold:true,fontSize:9}})];
     M.days.forEach(d=>{const w=new Date(d+'T00:00:00').getDay();
       for(let j=0;j<NCD;j++)h1.push(j?gsFmtCell({},dayF()):gsFmtCell(gsBi(d.slice(8,10)+'/'+gsP2(m)+' · '+GS_WD[w],(+d.slice(8,10))+'일 ('+GS_WK[w]+')',w===0?GSC.sun:gsC('#B9C0C5'),8),dayF()));});
     for(let j=0;j<kcols.length;j++){const f={backgroundColorStyle:{rgbColor:GSC.side},horizontalAlignment:'CENTER',verticalAlignment:'MIDDLE',wrapStrategy:'WRAP',textFormat:{bold:true,fontSize:9,underline:true,foregroundColorStyle:{rgbColor:GSC.gold}}};
       h1.push(j?gsFmtCell({},f):gsFmtCell(gsBi('TỔNG THÁNG '+m,m+'월 합계',GSC.gold,8),f));}
-    styled.push({r:r,cells:h1});heights.push([r,one?50:34]);
-    for(let i=0;i<ND;i++)merge(r,r+1,2+i*NCD,2+(i+1)*NCD);merge(r,r+1,kStart,W);
+    styled.push({r:r,cells:h1});heights.push([r,one?40:30]);
+    for(let i=0;i<ND;i++)merge(r,r+1,GS_LC+i*NCD,GS_LC+(i+1)*NCD);merge(r,r+1,kStart,W);
     r++;
     /* hàng tên cột (Bếp chỉ có một cột nên bỏ) */
     if(!one){
       const hf=k=>{const g=(GSL[k==='mopen'?'open':k]||['','',''])[2];const bg=g==='i'?GSC.in:g==='o'?GSC.out:GSC.th,ink=g==='i'?GSC.inInk:g==='o'?GSC.outInk:g==='k'?GSC.kkInk:GSC.ink;
         return {backgroundColorStyle:{rgbColor:bg},horizontalAlignment:'CENTER',verticalAlignment:'MIDDLE',wrapStrategy:'WRAP',textFormat:{bold:true,fontSize:8,foregroundColorStyle:{rgbColor:ink}}};};
       const lab=k=>{if(k==='mopen')return ['Tồn đầu tháng','월초 재고'];const L=GSL[k];if(k==='tox')return ['ĐC '+exTxt(),L[1]];if(k==='tow')return ['ĐC '+whTxt(),L[1]];if(k==='kb'&&sec.k!=='MD')return ['Nhận từ bếp (số cũ)',L[1]];return [L[0],L[1]];};
-      const h2=[gsFmtCell({},{backgroundColorStyle:{rgbColor:GSC.th}}),gsFmtCell({},{backgroundColorStyle:{rgbColor:GSC.th}})];
+      const h2=[0,1,2].map(()=>gsFmtCell({},{backgroundColorStyle:{rgbColor:GSC.th}}));
       for(let i=0;i<ND;i++)cols.forEach(k=>{const L=lab(k);h2.push(gsFmtCell(gsBi(L[0],L[1],null,7),hf(k)));});
       kcols.forEach(k=>{const L=lab(k);h2.push(gsFmtCell(gsBi(L[0],L[1],null,7),hf(k)));});
-      styled.push({r:r,cells:h2});heights.push([r,84]);
-      merge(top,r+1,0,1);merge(top,r+1,1,2);
+      styled.push({r:r,cells:h2});heights.push([r,72]);
+      merge(top,r+1,0,1);merge(top,r+1,1,2);merge(top,r+1,2,3);
       r++;
     }
     /* Cộng */
@@ -4804,27 +4806,28 @@ function gsBuild(M,sid,stamp){
     const tot=Array.from({length:ND},()=>cols.map(()=>0)),tk=kcols.map(()=>0),tkn=kcols.map(()=>false);
     sec.items.forEach(it=>{it.dv.forEach((row,i)=>row.forEach((v,j)=>{if(v)tot[i][j]=rnd(tot[i][j]+v);}));it.mt.forEach((v,j)=>{if(v!==null){tk[j]=rnd(tk[j]+v);tkn[j]=true;}});});
     const totRow=r;
-    {const cells=[gsBi('Cộng','합계'),{}];let c=2;tot.forEach(row=>row.forEach(v=>{cells.push(v?numCell(v,c):{});c++;}));tk.forEach(v=>{cells.push(v?numCell(v,c):{});c++;});data.push({r:r,cells});}
-    paint(r,r+1,0,W,{backgroundColorStyle:{rgbColor:GSC.th},textFormat:{bold:true}},'userEnteredFormat.backgroundColorStyle,userEnteredFormat.textFormat.bold');heights.push([r,30]);r++;
+    {const cells=[{userEnteredValue:{stringValue:'Cộng'}},{userEnteredValue:{stringValue:'합계'}},{}];let c=GS_LC;tot.forEach(row=>row.forEach(v=>{cells.push(v?numCell(v,c):{});c++;}));tk.forEach(v=>{cells.push(v?numCell(v,c):{});c++;});data.push({r:r,cells});}
+    paint(r,r+1,0,W,{backgroundColorStyle:{rgbColor:GSC.th},textFormat:{bold:true}},'userEnteredFormat.backgroundColorStyle,userEnteredFormat.textFormat.bold');r++;
     let lastG=null;
     if(!sec.items.length){data.push({r:r,cells:[{userEnteredValue:{stringValue:'Không có số liệu trong tháng'}}]});r++;}
     sec.items.forEach(it=>{
       if(it.g!==lastG){lastG=it.g;data.push({r:r,cells:[{userEnteredValue:{stringValue:String(it.g||'')}}]});paint(r,r+1,0,W,{backgroundColorStyle:{rgbColor:GSC.grp},textFormat:{bold:true}},'userEnteredFormat.backgroundColorStyle,userEnteredFormat.textFormat.bold');r++;}
       const kr=it.kr||'';
-      const cells=[gsBi(it.n,kr),{userEnteredValue:{stringValue:it.c}}];let c=2;
+      const cells=[{userEnteredValue:{stringValue:String(it.n||'')}},kr?{userEnteredValue:{stringValue:kr}}:{},{userEnteredValue:{stringValue:it.c}}];let c=GS_LC;
       it.dv.forEach(row=>row.forEach((v,j)=>{cells.push(numCell(v,c));c++;}));
       it.mt.forEach(v=>{cells.push(numCell(v,c));c++;});
-      data.push({r:r,cells});heights.push([r,34]);r++;
+      data.push({r:r,cells});r++;
     });
     const bot=r;
     /* khung: lưới nhạt, vạch đậm đầu mỗi ngày và đầu Tổng tháng; nền nhạt cho Tổng tháng; Mã màu xám */
     const ln={style:'SOLID',colorStyle:{rgbColor:GSC.line}},dl={style:'SOLID_MEDIUM',colorStyle:{rgbColor:GSC.line2}};
     fmt.push({updateBorders:{range:rng(top,bot,0,W),top:ln,bottom:ln,left:ln,right:ln,innerHorizontal:ln,innerVertical:ln}});
-    for(let i=0;i<=ND;i++){const c0=2+i*NCD;fmt.push({updateBorders:{range:rng(top,bot,c0,c0+1),left:dl}});}
-    fmt.push({updateBorders:{range:rng(top,bot,1,2),right:dl}});
+    for(let i=0;i<=ND;i++){const c0=GS_LC+i*NCD;fmt.push({updateBorders:{range:rng(top,bot,c0,c0+1),left:dl}});}
+    fmt.push({updateBorders:{range:rng(top,bot,2,3),right:dl}});
     paint(totRow+1,bot,kStart,W,{backgroundColorStyle:{rgbColor:GSC.ky}},'userEnteredFormat.backgroundColorStyle');
-    paint(totRow,bot,1,2,{textFormat:{fontSize:9,foregroundColorStyle:{rgbColor:GSC.muted}},horizontalAlignment:'CENTER'},'userEnteredFormat.textFormat.fontSize,userEnteredFormat.textFormat.foregroundColorStyle,userEnteredFormat.horizontalAlignment');
-    paint(totRow,bot,0,1,{wrapStrategy:'WRAP'},'userEnteredFormat.wrapStrategy');
+    paint(totRow,bot,2,3,{textFormat:{fontSize:9,foregroundColorStyle:{rgbColor:GSC.muted}},horizontalAlignment:'CENTER'},'userEnteredFormat.textFormat.fontSize,userEnteredFormat.textFormat.foregroundColorStyle,userEnteredFormat.horizontalAlignment');
+    paint(totRow,bot,1,2,{textFormat:{fontSize:9,foregroundColorStyle:{rgbColor:GSC.muted}}},'userEnteredFormat.textFormat.fontSize,userEnteredFormat.textFormat.foregroundColorStyle');
+    paint(totRow,bot,0,2,{wrapStrategy:'CLIP'},'userEnteredFormat.wrapStrategy');
     r+=2;
     parts.push({k:sec.k,name:String(sec.name),r0,r1:r});
   });
@@ -4834,7 +4837,7 @@ function gsBuild(M,sid,stamp){
   /* nền thanh tiêu đề */
   bandRows.forEach(([rr,t])=>paint(rr,rr+1,0,nc,t==='t'?{backgroundColorStyle:{rgbColor:GSC.side},textFormat:{bold:true,fontSize:14,foregroundColorStyle:{rgbColor:GSC.white}},verticalAlignment:'MIDDLE',wrapStrategy:'OVERFLOW_CELL'}:{textFormat:{fontSize:10,foregroundColorStyle:{rgbColor:GSC.muted}},wrapStrategy:'OVERFLOW_CELL'},'userEnteredFormat.backgroundColorStyle,userEnteredFormat.textFormat,userEnteredFormat.verticalAlignment,userEnteredFormat.wrapStrategy'));
   /* số âm: chữ đậm đỏ, nền đỏ nhạt */
-  fmt.push({addConditionalFormatRule:{index:0,rule:{ranges:[rng(0,nr,2,nc)],booleanRule:{condition:{type:'NUMBER_LESS',values:[{userEnteredValue:'0'}]},format:{textFormat:{bold:true,foregroundColorStyle:{rgbColor:gsC('#B42318')}},backgroundColorStyle:{rgbColor:gsC('#FDE7E4')}}}}}});
+  fmt.push({addConditionalFormatRule:{index:0,rule:{ranges:[rng(0,nr,GS_LC,nc)],booleanRule:{condition:{type:'NUMBER_LESS',values:[{userEnteredValue:'0'}]},format:{textFormat:{bold:true,foregroundColorStyle:{rgbColor:gsC('#B42318')}},backgroundColorStyle:{rgbColor:gsC('#FDE7E4')}}}}}});
   frac.forEach(([rr,cc])=>fmt.push({repeatCell:{range:rng(rr,rr+1,cc,cc+1),cell:{userEnteredFormat:{numberFormat:GS_NF_F}},fields:'userEnteredFormat.numberFormat'}}));
   return {nr,nc,styled,data,fmt,heights};
 }
@@ -4898,7 +4901,7 @@ async function gsSync(opt){
       plan.forEach(p=>{p.sid=p.ex?p.ex.sheetId:newId();p.B=gsBuild(p.M,p.sid,stamp);});
       const monthTabs=sheets.filter(s=>/^T\d{2}\/\d{4}$/.test(s.title||'')).map(s=>s.title);
       plan.forEach(p=>{
-        const gp={rowCount:p.B.nr+5,columnCount:p.B.nc+1,frozenRowCount:0,frozenColumnCount:2,rowGroupControlAfter:false};
+        const gp={rowCount:p.B.nr+5,columnCount:p.B.nc+1,frozenRowCount:0,frozenColumnCount:GS_LC,rowGroupControlAfter:false};
         if(!p.ex){
           const all=[...monthTabs,p.t].sort((a,b)=>(a.slice(4)+a.slice(1,3))<(b.slice(4)+b.slice(1,3))?-1:1);
           const after=all[all.indexOf(p.t)-1],idx=after&&byTitle[after]?byTitle[after].index+1:0;
@@ -4921,10 +4924,11 @@ async function gsSync(opt){
       const all=[];
       plan.forEach(p=>{const sid=p.sid,B=p.B;
         all.push({repeatCell:{range:{sheetId:sid},cell:{userEnteredFormat:{numberFormat:GS_NF_I,verticalAlignment:'MIDDLE',textFormat:{fontFamily:'Arial',fontSize:10,foregroundColorStyle:{rgbColor:GSC.ink}}}},fields:'userEnteredFormat.numberFormat,userEnteredFormat.verticalAlignment,userEnteredFormat.textFormat'}});
-        all.push({updateDimensionProperties:{range:{sheetId:sid,dimension:'COLUMNS',startIndex:0,endIndex:1},properties:{pixelSize:260},fields:'pixelSize'}});
-        all.push({updateDimensionProperties:{range:{sheetId:sid,dimension:'COLUMNS',startIndex:1,endIndex:2},properties:{pixelSize:92},fields:'pixelSize'}});
-        all.push({updateDimensionProperties:{range:{sheetId:sid,dimension:'COLUMNS',startIndex:2,endIndex:B.nc+1},properties:{pixelSize:52},fields:'pixelSize'}});
-        all.push({updateDimensionProperties:{range:{sheetId:sid,dimension:'ROWS',startIndex:0,endIndex:B.nr+5},properties:{pixelSize:22},fields:'pixelSize'}});
+        all.push({updateDimensionProperties:{range:{sheetId:sid,dimension:'COLUMNS',startIndex:0,endIndex:1},properties:{pixelSize:GS_W.name},fields:'pixelSize'}});
+        all.push({updateDimensionProperties:{range:{sheetId:sid,dimension:'COLUMNS',startIndex:1,endIndex:2},properties:{pixelSize:GS_W.kr},fields:'pixelSize'}});
+        all.push({updateDimensionProperties:{range:{sheetId:sid,dimension:'COLUMNS',startIndex:2,endIndex:3},properties:{pixelSize:GS_W.code},fields:'pixelSize'}});
+        all.push({updateDimensionProperties:{range:{sheetId:sid,dimension:'COLUMNS',startIndex:GS_LC,endIndex:B.nc+1},properties:{pixelSize:GS_W.num},fields:'pixelSize'}});
+        all.push({updateDimensionProperties:{range:{sheetId:sid,dimension:'ROWS',startIndex:0,endIndex:B.nr+5},properties:{pixelSize:GS_W.row},fields:'pixelSize'}});
         gsRowsReqs(sid,B.styled,'userEnteredValue,userEnteredFormat,textFormatRuns').forEach(x=>all.push(x));
         gsRowsReqs(sid,B.data,'userEnteredValue,textFormatRuns').forEach(x=>all.push(x));
         B.fmt.forEach(x=>all.push(x));
