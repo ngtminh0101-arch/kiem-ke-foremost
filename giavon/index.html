@@ -17361,83 +17361,117 @@ document.addEventListener("click",function(e){if(e.target.closest&&e.target.clos
 window.addEventListener("resize",function(){if(POP)close()});
 })();</script>
 <style id="rsz-css">
-/* Kéo đổi chiều cao bảng: tay kéo nằm ngay dưới mỗi khung bảng có cuộn */
-.rsz-grip{display:flex;align-items:center;justify-content:center;height:14px;margin:2px 0 6px;cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none;color:inherit}
-.rsz-grip::before{content:"";width:44px;height:4px;border-radius:2px;background:color-mix(in srgb,currentColor 30%,transparent);transition:width .12s ease,background-color .12s ease}
-.rsz-grip:hover::before,.rsz-grip.on::before,.rsz-grip:focus-visible::before{width:72px;background:var(--accent,#0E7490)}
+/* Kéo đổi cỡ bảng kiểu Excel: thanh dưới (cao/thấp), cạnh phải (rộng/hẹp), góc dưới phải (cả hai) */
+.rsz-grip{position:relative;display:flex;align-items:stretch;height:14px;margin:2px 0 6px;user-select:none;-webkit-user-select:none;color:inherit;box-sizing:border-box}
 .rsz-grip:focus-visible{outline:2px solid var(--accent,#0E7490);outline-offset:1px;border-radius:4px}
-@media (pointer:coarse){.rsz-grip{height:24px}.rsz-grip::before{width:56px;height:5px}}
-@media (prefers-reduced-motion:reduce){.rsz-grip::before{transition:none}}
-@media print{.rsz-grip{display:none!important}[data-rsh]{height:auto!important;max-height:none!important}}
-.rsz-drag,.rsz-drag *{cursor:ns-resize!important;user-select:none!important;-webkit-user-select:none!important}
+.rsz-b{flex:1;display:flex;align-items:center;justify-content:center;cursor:ns-resize;touch-action:none}
+.rsz-b::before{content:"";width:44px;height:4px;border-radius:2px;background:color-mix(in srgb,currentColor 30%,transparent);transition:width .12s ease,background-color .12s ease}
+.rsz-c{flex:none;width:16px;cursor:nwse-resize;touch-action:none;border-radius:0 0 4px 0;background:linear-gradient(135deg,transparent 0 46%,var(--rsz-c) 46% 54%,transparent 54% 66%,var(--rsz-c) 66% 74%,transparent 74% 86%,var(--rsz-c) 86% 94%,transparent 94%);--rsz-c:color-mix(in srgb,currentColor 38%,transparent)}
+.rsz-r{position:absolute;right:-9px;bottom:calc(100% + 2px);width:8px;cursor:ew-resize;touch-action:none;display:flex;align-items:center;justify-content:center}
+.rsz-r::before{content:"";width:4px;height:44px;max-height:60%;border-radius:2px;background:color-mix(in srgb,currentColor 22%,transparent);transition:height .12s ease,background-color .12s ease}
+.rsz-b:hover::before,.rsz-grip[data-on="y"] .rsz-b::before,.rsz-grip[data-on="xy"] .rsz-b::before,.rsz-grip:focus-visible .rsz-b::before{width:72px;background:var(--accent,#0E7490)}
+.rsz-r:hover::before,.rsz-grip[data-on="x"] .rsz-r::before,.rsz-grip[data-on="xy"] .rsz-r::before,.rsz-grip:focus-visible .rsz-r::before{height:72px;background:var(--accent,#0E7490)}
+.rsz-c:hover,.rsz-grip[data-on="xy"] .rsz-c{--rsz-c:var(--accent,#0E7490)}
+@media (pointer:coarse){.rsz-grip{height:24px}.rsz-b::before{width:56px;height:5px}.rsz-c{width:26px}.rsz-r{width:14px;right:-15px}}
+@media (prefers-reduced-motion:reduce){.rsz-b::before,.rsz-r::before{transition:none}}
+@media print{.rsz-grip{display:none!important}[data-rsh],[data-rsw]{height:auto!important;max-height:none!important;width:auto!important;max-width:none!important}}
+.rsz-drag,.rsz-drag *{user-select:none!important;-webkit-user-select:none!important}
+.rsz-drag[data-ax="y"],.rsz-drag[data-ax="y"] *{cursor:ns-resize!important}
+.rsz-drag[data-ax="x"],.rsz-drag[data-ax="x"] *{cursor:ew-resize!important}
+.rsz-drag[data-ax="xy"],.rsz-drag[data-ax="xy"] *{cursor:nwse-resize!important}
 </style>
 <script>
-/* Kéo phóng to / thu nhỏ bảng chi tiết (07/12/2026)
-   - Mỗi khung bảng có cuộn trong trang (.content .scroll, bảng trong hộp thoại đang mở) và khung Inventory thành phẩm có một tay kéo ở cạnh dưới.
-   - Kéo xuống để bảng cao hơn, kéo lên để thấp lại; bấm đúp (hoặc phím Home khi đang chọn tay kéo) để về cỡ tự động như cũ; mũi tên lên/xuống đổi từng 40 px.
-   - Cỡ đã kéo được nhớ trên máy (localStorage "gv-rsz") theo từng bảng; khung đã kéo được đánh dấu data-rsh để phần tự co theo màn hình bỏ qua. */
+/* Kéo phóng to / thu nhỏ bảng chi tiết kiểu Excel (07/12/2026)
+   - Mỗi khung bảng có cuộn trong trang (.content .scroll, bảng trong hộp thoại đang mở) và khung Inventory thành phẩm có:
+     thanh kéo ở cạnh dưới (đổi chiều cao), cạnh phải (đổi chiều rộng) và góc dưới phải (kéo chéo, đổi cả hai).
+   - Bấm đúp vào bất kỳ chỗ kéo nào (hoặc phím Home khi đang chọn) để về cỡ tự động; mũi tên lên/xuống/trái/phải đổi từng 40 px.
+   - Cỡ đã kéo được nhớ trên máy (localStorage "gv-rsz") theo từng bảng. Khung đã kéo chiều cao có data-rsh (phần tự co theo
+     màn hình bỏ qua), đã kéo chiều rộng có data-rsw. */
 (function(){
-  var KEY="gv-rsz",MIN=120,STEP=40,SAVED={};
+  var KEY="gv-rsz",MINH=120,MINW=240,STEP=40,SAVED={},PROPS=["height","max-height","min-height","width","max-width","min-width"];
   try{SAVED=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){SAVED={}}
+  Object.keys(SAVED).forEach(function(k){if(typeof SAVED[k]==="number")SAVED[k]={h:SAVED[k]}});
   function save(){try{localStorage.setItem(KEY,JSON.stringify(SAVED))}catch(e){}}
   function mob(){return window.matchMedia("(max-width:640px)").matches}
   function sroot(){var w=document.getElementById("tk-wrap");return w&&w.shadowRoot}
+  function scrolls(el){var o=getComputedStyle(el).overflowY;return o==="auto"||o==="scroll"}
   /* Khung Inventory: máy tính kéo cả khung #tk-wrap; điện thoại kéo phần cuộn #scroll bên trong nếu nó đang cuộn riêng (không thì cả trang cuộn, không cần tay kéo) */
   function tkTarget(){var w=document.getElementById("tk-wrap"),r=sroot();if(!w||!r||w.offsetParent===null)return null;
-    if(mob()){var s=r.getElementById("scroll");return s&&(s.dataset.rsh||scrolls(s))?{el:s,key:"tk-scroll-m",imp:true}:null}
+    if(mob()){var s=r.getElementById("scroll");return s&&(s.dataset.rsh||s.dataset.rsw||scrolls(s))?{el:s,key:"tk-scroll-m",imp:true}:null}
     return {el:w,key:"tk-wrap",imp:true}}
   function keyOf(el){if(el.id)return el.id;var a=el.parentElement;while(a&&!a.id)a=a.parentElement;if(!a)return null;
-    var list=a.querySelectorAll(".scroll"),i=Array.prototype.indexOf.call(list,el);return a.id+":"+i}
-  function scrolls(el){var o=getComputedStyle(el).overflowY;return o==="auto"||o==="scroll"}
+    return a.id+":"+Array.prototype.indexOf.call(a.querySelectorAll(".scroll"),el)}
   function targets(){var out=[];
     document.querySelectorAll(".content .scroll, dialog[open] .scroll").forEach(function(el){
       if(el.offsetParent===null||!el.querySelector("table")||!scrolls(el))return;
       if(el.parentElement&&el.parentElement.closest(".scroll"))return;
       var k=keyOf(el);if(!k)return;
-      if(!el.dataset.rsh&&el.scrollHeight<=el.clientHeight+8&&el.clientHeight<200)return;
+      if(!el.dataset.rsh&&!el.dataset.rsw&&el.scrollHeight<=el.clientHeight+8&&el.scrollWidth<=el.clientWidth+8&&el.clientHeight<200)return;
       out.push({el:el,key:k,imp:false})});
     var t=tkTarget();if(t)out.push(t);return out}
   function css(R){if(R.getElementById("rsz-css"))return;var s=document.getElementById("rsz-css");if(s)R.appendChild(s.cloneNode(true))}
-  function setH(t,h){var st=t.el.style,p=t.imp?"important":"";
-    if(!t.el.dataset.rsh){t.el.dataset.rso=JSON.stringify([st.getPropertyValue("height"),st.getPropertyPriority("height"),st.getPropertyValue("max-height"),st.getPropertyPriority("max-height"),st.getPropertyValue("min-height"),st.getPropertyPriority("min-height")])}
-    t.el.dataset.rsh=t.key;st.setProperty("height",h+"px",p);st.setProperty("max-height","none",p);st.setProperty("min-height",MIN+"px",p)}
-  function clearH(t){var st=t.el.style,o=[];try{o=JSON.parse(t.el.dataset.rso||"[]")}catch(e){}
-    ["height","max-height","min-height"].forEach(function(n,i){if(o[i*2])st.setProperty(n,o[i*2],o[i*2+1]||"");else st.removeProperty(n)});
-    delete t.el.dataset.rsh;delete t.el.dataset.rso;delete SAVED[t.key];save();window.dispatchEvent(new Event("resize"))}
-  /* Không kéo quá chiều cao thật của bảng (khỏi thừa khoảng trống); khung Inventory tính theo phần cuộn #scroll bên trong */
-  function maxH(t,cur){if(t.key==="tk-wrap"){var r=sroot(),s=r&&r.getElementById("scroll");return s?Math.max(cur,t.el.clientHeight-s.clientHeight+s.scrollHeight+2):cur}
-    return Math.max(cur,t.el.scrollHeight)}
-  function bind(g,t){
-    g.addEventListener("pointerdown",function(e){if(e.button!==0)return;e.preventDefault();g.setPointerCapture(e.pointerId);
-      var y0=e.clientY,h0=t.el.getBoundingClientRect().height,cy=e.clientY,raf=0,sc=pageScroller(t.el),sc0=sc.scrollTop;
-      g.classList.add("on");document.documentElement.classList.add("rsz-drag");
-      function apply(){var h=Math.round(h0+(cy-y0)+(sc.scrollTop-sc0));h=Math.max(MIN,Math.min(h,maxH(t,h0)));setH(t,h)}
-      /* Kéo sát mép dưới màn hình: trang tự cuộn theo để kéo tiếp được */
-      function tick(){raf=0;var lim=window.innerHeight-28;if(cy>lim){sc.scrollTop+=Math.min(24,cy-lim);apply();raf=requestAnimationFrame(tick)}}
-      function mv(ev){cy=ev.clientY;apply();if(!raf)raf=requestAnimationFrame(tick)}
-      function up(){g.removeEventListener("pointermove",mv);g.removeEventListener("pointerup",up);g.removeEventListener("pointercancel",up);if(raf)cancelAnimationFrame(raf);
-        g.classList.remove("on");document.documentElement.classList.remove("rsz-drag");
-        if(t.el.dataset.rsh){SAVED[t.key]=Math.round(t.el.getBoundingClientRect().height);save()}}
-      g.addEventListener("pointermove",mv);g.addEventListener("pointerup",up);g.addEventListener("pointercancel",up)});
-    g.addEventListener("dblclick",function(e){e.preventDefault();clearH(t)});
-    g.addEventListener("keydown",function(e){var d=e.key==="ArrowDown"?1:e.key==="ArrowUp"?-1:0;
-      if(e.key==="Home"){e.preventDefault();clearH(t);return}if(!d)return;e.preventDefault();
-      var h=t.el.getBoundingClientRect().height+d*(e.shiftKey?STEP*4:STEP);h=Math.max(MIN,Math.min(h,maxH(t,h)));setH(t,Math.round(h));SAVED[t.key]=Math.round(h);save()})}
+  function keep(t){var st=t.el.style;if(t.el.dataset.rso)return;
+    t.el.dataset.rso=JSON.stringify(PROPS.map(function(n){return [st.getPropertyValue(n),st.getPropertyPriority(n)]}))}
+  function setSize(t,h,w){var st=t.el.style,p=t.imp?"important":"";keep(t);
+    if(h!=null){t.el.dataset.rsh=t.key;st.setProperty("height",h+"px",p);st.setProperty("max-height","none",p);st.setProperty("min-height",MINH+"px",p)}
+    if(w!=null){t.el.dataset.rsw=t.key;st.setProperty("width",w+"px",p);st.setProperty("max-width","none",p);st.setProperty("min-width",MINW+"px",p)}
+    sync(t)}
+  function clearSize(t){var st=t.el.style,o=[];try{o=JSON.parse(t.el.dataset.rso||"[]")}catch(e){}
+    PROPS.forEach(function(n,i){var v=o[i];if(v&&v[0])st.setProperty(n,v[0],v[1]||"");else st.removeProperty(n)});
+    delete t.el.dataset.rsh;delete t.el.dataset.rsw;delete t.el.dataset.rso;delete SAVED[t.key];save();
+    window.dispatchEvent(new Event("resize"));sync(t)}
+  function remember(t){var b=t.el.getBoundingClientRect(),o={};if(t.el.dataset.rsh)o.h=Math.round(b.height);if(t.el.dataset.rsw)o.w=Math.round(b.width);SAVED[t.key]=o;save()}
+  /* Không kéo quá cỡ thật của bảng (khỏi thừa khoảng trống); khung Inventory tính theo phần cuộn #scroll bên trong */
+  function inner(t){if(t.key!=="tk-wrap")return null;var r=sroot();return r&&r.getElementById("scroll")}
+  function maxH(t,cur){var s=inner(t);if(s)return Math.max(cur,t.el.clientHeight-s.clientHeight+s.scrollHeight+2);return Math.max(cur,t.el.scrollHeight)}
+  function maxW(t,cur){var s=inner(t)||t.el,pw=t.el.parentElement?t.el.parentElement.clientWidth:cur;
+    return Math.max(cur,pw,t.el.offsetWidth-s.clientWidth+s.scrollWidth+2)}
+  function clampH(t,h,cur){return Math.round(Math.max(MINH,Math.min(h,maxH(t,cur))))}
+  function clampW(t,w,cur){return Math.round(Math.max(MINW,Math.min(w,maxW(t,cur))))}
+  /* Thanh kéo bám theo cỡ khung: rộng bằng khung, cạnh phải cao bằng khung */
+  function sync(t){var g=t.el.nextElementSibling;if(!g||!g.classList.contains("rsz-grip"))return;
+    var cs=getComputedStyle(t.el);g.style.width=t.el.offsetWidth+"px";g.style.marginLeft=cs.marginLeft;
+    g.querySelector(".rsz-r").style.height=t.el.offsetHeight+"px"}
   function pageScroller(el){var a=(el.getRootNode()&&el.getRootNode().host)||el;a=a.parentElement;
     while(a&&a!==document.body){var o=getComputedStyle(a).overflowY;if((o==="auto"||o==="scroll")&&a.scrollHeight>a.clientHeight)return a;a=a.parentElement}
     return document.scrollingElement||document.documentElement}
+  function bind(g){
+    g.addEventListener("pointerdown",function(e){var hd=e.target.closest&&e.target.closest("[data-ax]");if(!hd||e.button!==0)return;
+      var t=g._t,ax=hd.getAttribute("data-ax"),X=ax.indexOf("x")>=0,Y=ax.indexOf("y")>=0;
+      e.preventDefault();hd.setPointerCapture(e.pointerId);
+      var b0=t.el.getBoundingClientRect(),x0=e.clientX,y0=e.clientY,cx=x0,cy=y0,raf=0,sc=pageScroller(t.el),sc0=sc.scrollTop,de=document.documentElement;
+      g.setAttribute("data-on",ax);de.classList.add("rsz-drag");de.setAttribute("data-ax",ax);
+      function apply(){setSize(t,Y?clampH(t,b0.height+(cy-y0)+(sc.scrollTop-sc0),b0.height):null,X?clampW(t,b0.width+(cx-x0),b0.width):null)}
+      /* Kéo sát mép dưới màn hình: trang tự cuộn theo để kéo tiếp được */
+      function tick(){raf=0;var lim=window.innerHeight-28;if(Y&&cy>lim){sc.scrollTop+=Math.min(24,cy-lim);apply();raf=requestAnimationFrame(tick)}}
+      function mv(ev){cx=ev.clientX;cy=ev.clientY;apply();if(!raf)raf=requestAnimationFrame(tick)}
+      function up(){hd.removeEventListener("pointermove",mv);hd.removeEventListener("pointerup",up);hd.removeEventListener("pointercancel",up);if(raf)cancelAnimationFrame(raf);
+        g.removeAttribute("data-on");de.classList.remove("rsz-drag");de.removeAttribute("data-ax");
+        if(t.el.dataset.rsh||t.el.dataset.rsw)remember(t)}
+      hd.addEventListener("pointermove",mv);hd.addEventListener("pointerup",up);hd.addEventListener("pointercancel",up)});
+    g.addEventListener("dblclick",function(e){if(e.target.closest&&e.target.closest("[data-ax]")){e.preventDefault();clearSize(g._t)}});
+    g.addEventListener("keydown",function(e){var t=g._t,b=t.el.getBoundingClientRect(),s=e.shiftKey?STEP*4:STEP;
+      if(e.key==="Home"){e.preventDefault();clearSize(t);return}
+      if(e.key==="ArrowDown"||e.key==="ArrowUp")setSize(t,clampH(t,b.height+(e.key==="ArrowDown"?s:-s),b.height),null);
+      else if(e.key==="ArrowRight"||e.key==="ArrowLeft")setSize(t,null,clampW(t,b.width+(e.key==="ArrowRight"?s:-s),b.width));
+      else return;e.preventDefault();remember(t)})}
+  var ro=window.ResizeObserver?new ResizeObserver(function(es){es.forEach(function(en){var g=en.target.nextElementSibling;if(g&&g._t&&g._t.el===en.target)sync(g._t)})}):null;
   function grip(t){var g=t.el.nextElementSibling;
-    if(g&&g.classList.contains("rsz-grip")){g._t=t;return}
-    g=document.createElement("div");g.className="rsz-grip";g.tabIndex=0;g.setAttribute("role","separator");g.setAttribute("aria-orientation","horizontal");
-    g.setAttribute("aria-label","Kéo để đổi chiều cao bảng");g.title="Kéo lên / xuống để thu nhỏ / phóng to bảng · Bấm đúp để về cỡ tự động";
-    g._t=t;bind(g,{get el(){return g._t.el},get key(){return g._t.key},get imp(){return g._t.imp}});
-    t.el.insertAdjacentElement("afterend",g)}
+    if(!(g&&g.classList.contains("rsz-grip"))){
+      g=document.createElement("div");g.className="rsz-grip";g.tabIndex=0;g.setAttribute("role","group");
+      g.setAttribute("aria-label","Đổi cỡ bảng: mũi tên lên/xuống đổi chiều cao, trái/phải đổi chiều rộng, Home về cỡ tự động");
+      g.innerHTML='<span class="rsz-b" data-ax="y" title="Kéo lên / xuống để thu nhỏ / phóng to chiều cao bảng · Bấm đúp để về cỡ tự động"></span>'+
+        '<span class="rsz-c" data-ax="xy" title="Kéo chéo để đổi cả chiều rộng và chiều cao bảng · Bấm đúp để về cỡ tự động"></span>'+
+        '<span class="rsz-r" data-ax="x" title="Kéo sang trái / phải để thu hẹp / mở rộng bảng · Bấm đúp để về cỡ tự động"></span>';
+      bind(g);t.el.insertAdjacentElement("afterend",g)}
+    if(!g._t||g._t.el!==t.el){if(ro)ro.observe(t.el)}
+    g._t=t;sync(t)}
   function run(){raf=0;
-    targets().forEach(function(t){
-      if(SAVED[t.key]&&t.el.dataset.rsh!==t.key)setH(t,SAVED[t.key]);
+    targets().forEach(function(t){var s=SAVED[t.key];
+      if(s&&((s.h&&t.el.dataset.rsh!==t.key)||(s.w&&t.el.dataset.rsw!==t.key)))setSize(t,s.h||null,s.w||null);
       grip(t)})}
   var raf=0;function q(){if(!raf)raf=requestAnimationFrame(run)}
-  var mo=new MutationObserver(function(m){for(var i=0;i<m.length;i++){var n=m[i].target;if(n.classList&&n.classList.contains("rsz-grip"))continue;q();return}});
+  var mo=new MutationObserver(function(m){for(var i=0;i<m.length;i++){var n=m[i].target;if(n.closest&&n.closest(".rsz-grip"))continue;q();return}});
   function hook(){var c=document.querySelector(".content");if(c&&!c.__rsz){c.__rsz=1;mo.observe(c,{childList:true,subtree:true})}
     var r=sroot();if(r&&!r.__rsz){r.__rsz=1;css(r);mo.observe(r,{childList:true,subtree:true})}q()}
   document.addEventListener("click",function(){setTimeout(hook,80)});
