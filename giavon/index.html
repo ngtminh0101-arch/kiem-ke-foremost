@@ -17291,7 +17291,7 @@ function apply(){if(BUSY)return;BUSY=true;try{
    var CK=colKeys(cols),u=units(o.tb,o.c),smp=u.U.slice(0,60);
    /* chỉ cột chữ (tên, mã, đơn vị, khu vực...) có nút lọc; cột số liệu không có. Bảng có "only" thì chỉ cột khớp tên đó */
    CK=CK.map(function(l,i){if(!l)return"";if(o.c.only)return o.c.only.test(l)?l:"";
-     return smp.some(function(x){var v=cellVal(x.r.cells[i]);return v!==""&&numOf(v)==null})?l:""});
+     return smp.some(function(x){var v=cellVal(x.r.cells[i]);return v!==""&&!/^[—–-]$/.test(v)&&numOf(v)==null})?l:""});
    Object.keys(F).forEach(function(l){if(CK.indexOf(l)<0)delete F[l]});
    cols.forEach(function(th,i){if(!th)return;var lab=CK[i];if(!lab){var ob=th.querySelector(".xf-b");if(ob)ob.remove();return}
      var b=th.querySelector(":scope>.xf-b"),on=!!F[lab];
