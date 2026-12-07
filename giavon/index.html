@@ -17253,6 +17253,7 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){retur
 function clean(t){return String(t||"").replace(/\s+/g," ").trim()}
 /* tên cột: chữ của ô tiêu đề, bỏ phần tiếng Hàn và nút lọc */
 function thLabel(th){var c=th.cloneNode(true);c.querySelectorAll(".kr,.xf-b,button,svg").forEach(function(x){x.remove()});return clean(c.textContent)}
+function colKeys(cols){var n={};return cols.map(function(th){if(!th)return"";var l=thLabel(th);if(!l)return"";n[l]=(n[l]||0)+1;return n[l]>1?l+" ("+n[l]+")":l})}
 /* lưới tiêu đề: cột lá (ô thấp nhất phủ cột đó), tính cả rowspan/colspan; bỏ dòng tổng nằm trong thead */
 function leaves(tb){var rows=[].slice.call(tb.tHead?tb.tHead.rows:[]).filter(function(r){return!r.classList.contains("tot")&&r.querySelector("th")});
  var G=[];rows.forEach(function(r,ri){G[ri]=G[ri]||[];var ci=0;[].forEach.call(r.cells,function(c){while(G[ri][ci])ci++;var rs=c.rowSpan||1,cs=c.colSpan||1;for(var a=0;a<rs;a++){G[ri+a]=G[ri+a]||[];for(var b=0;b<cs;b++)G[ri+a][ci+b]=c}ci+=cs})});
@@ -17279,14 +17280,15 @@ function tkey(o,i){return o.c.k+":"+(o.tb.classList.contains("kkt")?"nvl":o.tb.q
 function apply(){if(BUSY)return;BUSY=true;try{
   var seen={},act={};tables().forEach(function(o){var n=seen[o.c.k]=(seen[o.c.k]||0)+1,key=tkey(o,n),F=XS[key]||{},cols=leaves(o.tb);
    o.tb.dataset.xfk=key;
-   cols.forEach(function(th,i){if(!th)return;var lab=thLabel(th);if(!lab){var ob=th.querySelector(".xf-b");if(ob)ob.remove();return}
+   var CK=colKeys(cols);
+   cols.forEach(function(th,i){if(!th)return;var lab=CK[i];if(!lab){var ob=th.querySelector(".xf-b");if(ob)ob.remove();return}
      var b=th.querySelector(":scope>.xf-b"),on=!!F[lab];
      if(!b){b=document.createElement("button");b.type="button";b.className="xf-b";b.setAttribute("aria-haspopup","dialog");th.appendChild(b)}
      if(b.dataset.c!==String(i))b.dataset.c=String(i);if(b.dataset.l!==lab)b.dataset.l=lab;
      if(b.classList.contains("on")!==on){b.classList.toggle("on",on);b.innerHTML=on?FI:CI}else if(!b.firstChild)b.innerHTML=on?FI:CI;
      var tl="Lọc cột "+lab+(on?" (đang lọc)":"");if(b.title!==tl){b.title=tl;b.setAttribute("aria-label",tl)}});
-   var ks=Object.keys(F).filter(function(l){return cols.some(function(th){return th&&thLabel(th)===l})});if(ks.length)act[o.c.k]=(act[o.c.k]||0)+ks.length;
-   var ix={};cols.forEach(function(th,i){if(th)ix[thLabel(th)]=i});
+   var ix={};CK.forEach(function(l,i){if(l)ix[l]=i});
+   var ks=Object.keys(F).filter(function(l){return ix[l]!=null});if(ks.length)act[o.c.k]=(act[o.c.k]||0)+ks.length;
    var u=units(o.tb,o.c);
    u.U.forEach(function(x){var ok=ks.every(function(l){return F[l].has(cellVal(x.r.cells[ix[l]]))});[x.r].concat(x.sub).forEach(function(r){if(r.classList.contains("xf-h")===ok)r.classList.toggle("xf-h",!ok)})});
    u.G.forEach(function(g){var hide=ks.length>0&&g.m.length>0&&g.m.every(function(x){return x.r.classList.contains("xf-h")});if(g.r.classList.contains("xf-h")!==hide)g.r.classList.toggle("xf-h",hide)})});
@@ -17296,7 +17298,7 @@ function roots(){return[document,sh()].filter(Boolean)}
 var tmr=null;function sched(){if(BUSY)return;clearTimeout(tmr);tmr=setTimeout(apply,60)}
 function close(back){if(!POP)return;var b=POP._b;POP.remove();POP=null;if(back&&b&&b.isConnected)b.focus()}
 function open(b){close();var tb=b.closest("table"),key=tb.dataset.xfk,lab=b.dataset.l,ci=+b.dataset.c,o=tables().find(function(x){return x.tb===tb});if(!o||!key)return;
- var F=XS[key]||{},cols=leaves(tb),ix={};cols.forEach(function(th,i){if(th)ix[thLabel(th)]=i});
+ var F=XS[key]||{},ix={};colKeys(leaves(tb)).forEach(function(l,i){if(l)ix[l]=i});
  /* giá trị của cột trong các dòng đang khớp các cột lọc khác (như Excel) */
  var others=Object.keys(F).filter(function(l){return l!==lab&&ix[l]!=null}),cnt=new Map();
  units(tb,o.c).U.forEach(function(x){if(!others.every(function(l){return F[l].has(cellVal(x.r.cells[ix[l]]))}))return;var v=cellVal(x.r.cells[ci]);cnt.set(v,(cnt.get(v)||0)+1)});
