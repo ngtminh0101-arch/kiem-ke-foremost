@@ -17380,7 +17380,8 @@ dialog[data-dlrm] .dh :is(button,a,input,select,textarea,label,summary){cursor:p
 </style>
 <script>
 /* Popup chi tiết đổi cỡ được như cửa sổ (07/12/2026)
-   - Mọi hộp thoại đang mở (trừ hộp xác nhận) có tay kéo ở cạnh phải, cạnh dưới và góc dưới phải (kéo chéo đổi cả rộng và cao).
+   - Mọi hộp thoại đang mở (trừ hộp xác nhận) có tay kéo ở cạnh phải, cạnh dưới và góc dưới phải (kéo chéo đổi cả rộng và cao);
+     khi kéo, popup giãn / co đều cả hai bên quanh tâm (kéo cạnh phải thì cạnh trái cũng giãn theo, kéo cạnh dưới thì cạnh trên cũng giãn theo).
    - Kéo thanh tiêu đề (.dh) bằng chuột để di chuyển popup.
    - Bấm đúp vào tay kéo hoặc thanh tiêu đề: về cỡ và vị trí mặc định.
    - Cỡ đã kéo của từng popup được nhớ trên máy (localStorage "gv-dlr"), lần mở sau popup có cỡ đó và nằm giữa màn hình.
@@ -17400,7 +17401,7 @@ dialog[data-dlrm] .dh :is(button,a,input,select,textarea,label,summary){cursor:p
   function size(d,w,h){keep(d);d.dataset.dlrs="1";
     if(w!=null){P(d,"width",w+"px");P(d,"max-width","none");P(d,"min-width",MINW+"px")}
     if(h!=null){P(d,"height",h+"px");P(d,"max-height","none");P(d,"min-height",MINH+"px")}}
-  /* Neo popup ở vị trí hiện tại (bỏ căn giữa) để kéo cạnh phải / dưới không làm lệch cạnh trái / trên */
+  /* Neo popup ở vị trí hiện tại (bỏ căn giữa của trình duyệt) để tự tính vị trí khi kéo đổi cỡ đều hai bên hoặc di chuyển */
   function pin(d){var r=d.getBoundingClientRect();keep(d);
     if(!d.dataset.dlrp){d.dataset.dlrp="1";P(d,"margin","0");P(d,"right","auto");P(d,"bottom","auto")}
     P(d,"left",Math.round(r.left)+"px");P(d,"top",Math.round(r.top)+"px");
@@ -17428,7 +17429,9 @@ dialog[data-dlrm] .dh :is(button,a,input,select,textarea,label,summary){cursor:p
     if(!M)el.classList.add("on");de.classList.add("dlr-drag");de.setAttribute("data-ax",ax);
     function mv(ev){var dx=ev.clientX-x0,dy=ev.clientY-y0,W=window.innerWidth,H=window.innerHeight;
       if(M){P(d,"left",Math.round(Math.max(80-r0.width,Math.min(W-80,r0.left+dx)))+"px");P(d,"top",Math.round(Math.max(0,Math.min(H-40,r0.top+dy)))+"px")}
-      else size(d,X?Math.round(Math.max(MINW,Math.min(W-r0.left-4,r0.width+dx))):null,Y?Math.round(Math.max(MINH,Math.min(H-r0.top-4,r0.height+dy))):null);
+      else{/* Giãn / co đều hai bên quanh tâm popup: kéo ra 1 thì mỗi bên thêm 1; chạm mép màn hình thì đẩy vào trong */
+        if(X){var w=Math.round(Math.max(MINW,Math.min(W-8,r0.width+2*dx)));size(d,w,null);P(d,"left",Math.round(Math.max(4,Math.min(W-w-4,r0.left+r0.width/2-w/2)))+"px")}
+        if(Y){var h=Math.round(Math.max(MINH,Math.min(H-8,r0.height+2*dy)));size(d,null,h);P(d,"top",Math.round(Math.max(4,Math.min(H-h-4,r0.top+r0.height/2-h/2)))+"px")}}
       sync(d)}
     function up(){el.removeEventListener("pointermove",mv);el.removeEventListener("pointerup",up);el.removeEventListener("pointercancel",up);
       el.classList.remove("on");de.classList.remove("dlr-drag");de.removeAttribute("data-ax");
