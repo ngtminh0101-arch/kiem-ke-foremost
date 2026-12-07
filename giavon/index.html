@@ -16084,11 +16084,12 @@ html:not(#_#_#_) :is(.scroll,.panel):not(#kk-list):has(>table){border:1px solid 
 html:not(#g1) #kk-top .kkhd{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin:0 0 6px}
 html:not(#g1) #kk-top .kkhd .kknav{margin:0;gap:6px;flex:none}
 html:not(#g1) #kk-top .kkhd .kkttl{font-size:14px;min-width:0}
-html:not(#g1) #kk-top .kkhd .kksum{margin:0;flex:1 1 560px;display:flex;flex-wrap:wrap;gap:6px}
-html:not(#g1) #kk-top .kkhd .kksum>div{flex:1 1 auto;display:flex;flex-direction:row;align-items:baseline;gap:6px;padding:3px 10px!important;border-radius:8px!important;box-shadow:none!important;border:1px solid var(--line)!important;cursor:default}
+html:not(#g1) #kk-top .kkhd .kksum{margin:0;flex:1 1 640px;min-width:0;display:flex;flex-wrap:nowrap;gap:6px}
+html:not(#g1) #kk-top .kkhd .kksum>div{flex:1 1 auto;min-width:0;overflow:hidden;display:flex;flex-direction:row;align-items:baseline;gap:6px;padding:3px 10px!important;border-radius:8px!important;box-shadow:none!important;border:1px solid var(--line)!important;cursor:default}
 html:not(#g1) #kk-top .kkhd .kksum>div>.code:first-child{font-size:11px!important;letter-spacing:.04em!important;white-space:nowrap}
 html:not(#g1) #kk-top .kkhd .kksum b{font-size:13.5px!important;white-space:nowrap}
 html:not(#g1) #kk-top .kkhd .kksum .code{font-size:11px;white-space:nowrap}
+html:not(#g1) #kk-top .kkhd .kksum>div>.code:not(:first-child),html:not(#g1) #kk-top .kkhd .kksum>div:nth-child(4)>b{min-width:0;overflow:hidden;text-overflow:ellipsis}
 html:not(#g1) #kk-top .kkhd .kkbar{align-self:center;flex:0 0 70px;height:5px!important;background:var(--bdbg,#EFE8D6)!important}
 html:not(#g1) #kk-top .kkhd .kkbar i{background:var(--bd,#C9A646)!important}
 html:not(#g1) #v-kk .toolbar{margin-bottom:6px}
