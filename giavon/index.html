@@ -1633,8 +1633,9 @@ button,select,summary,label,.tab,.btn{touch-action:manipulation}
       <span class="code" id="kk-save"></span>
       <button class="btn" data-goto="ton">Xem đối chiếu →<span class="kr">대조 보기</span></button>
       <button class="btn" id="k-add">Thêm mã<span class="kr">코드 추가</span></button><button class="btn" id="k-kho">Quản lý kho<span class="kr">창고 관리</span></button><div class="dd"><button type="button" class="btn primary dd-t" aria-haspopup="true" aria-expanded="false">Nhập file<span class="kr">가져오기</span></button><div class="ddm hidden"><button class="btn" id="k-imp">Chọn file Excel để nhập<span class="kr">파일 선택</span></button><button class="btn" id="k-tpl">Tải form mẫu<span class="kr">양식 다운로드</span></button></div></div><div class="dd"><button type="button" class="btn dd-t" aria-haspopup="true" aria-expanded="false">Xuất file<span class="kr">파일 내보내기</span></button><div class="ddm hidden"><button class="btn" id="k-exp">Excel (.xlsx)<span class="kr">엑셀</span></button><button class="btn" id="k-pdf">PDF<span class="kr">PDF</span></button><button class="btn" id="k-form" title="Biên bản kiểm kê mẫu theo khu vực">Xem biên bản mẫu theo khu vực<span class="kr">실사 양식</span></button><button class="btn" id="k-fexp">Form biên bản mẫu (.xlsx)<span class="kr">실사 양식 엑셀</span></button><button class="btn" id="k-fpdf">Form biên bản mẫu (PDF)<span class="kr">실사 양식 PDF</span></button></div></div>
+      <details class="hint kk-hint"><summary>Cách bảng này tính<span class="kr">설명</span></summary><div class="code">Nhập số kiểm kê thực tế cuối kỳ cho NVL thô và bán thành phẩm (BTP; hệ thống tự quy đổi BTP ra NVL thô theo định mức BTP). Số liệu tự lưu và <b>tự cập nhật sang Báo cáo › Nguyên liệu</b>, đồng thời là số gợi ý cho Tồn đầu kỳ của kỳ sau. Chọn <b>Kiểm kê NVL</b> hoặc <b>Kiểm kê BTP</b> ở đầu bảng để xem từng bảng. Ô để trống nghĩa là chưa kiểm kê.<span class="kr">실사 수량을 입력하면 자동 저장되며 「재고 대조」 탭과 다음 기간 기초재고에 자동 반영됩니다.</span></div></details>
     </div>
-    <details class="hint"><summary>Cách bảng này tính<span class="kr">설명</span></summary><div class="code">Nhập số kiểm kê thực tế cuối kỳ cho NVL thô và bán thành phẩm (BTP; hệ thống tự quy đổi BTP ra NVL thô theo định mức BTP). Số liệu tự lưu và <b>tự cập nhật sang Báo cáo › Nguyên liệu</b>, đồng thời là số gợi ý cho Tồn đầu kỳ của kỳ sau. Chọn <b>Kiểm kê NVL</b> hoặc <b>Kiểm kê BTP</b> ở đầu bảng để xem từng bảng. Ô để trống nghĩa là chưa kiểm kê.<span class="kr">실사 수량을 입력하면 자동 저장되며 「재고 대조」 탭과 다음 기간 기초재고에 자동 반영됩니다.</span></div></details>
+    <div id="kk-top"></div>
     <div class="panel scroll" id="kk-list"></div>
   </section>
 
@@ -12222,19 +12223,22 @@ function kkRowHtml(r,gk){
 function kkHeadHtml(k,all){
   const ids=Object.keys(D.ky).sort((a,b)=>cmpVi(D.ky[b].den||"",D.ky[a].den||"")),i=ids.indexOf(CFG.kyId);
   const tot=all.length,done=all.filter(r=>r.tong!=null).length,pc=tot?Math.round(done*100/tot):0;
-  let dif=0,diffN=0;all.forEach(r=>{if(r.tong!=null&&r.cl!=null){dif+=r.cl*((r.pi&&r.pi.p)||0);if(Math.abs(r.cl)>1e-9)diffN++}});
-  const pid=prevKyId(),pk=pid&&D.ky[pid],fin=tot>0&&done===tot;
+  let raw=0,btp=0,ss=0,diffN=0;all.forEach(r=>{if(r.tong==null)return;const p=(r.pi&&r.pi.p)||0;raw+=(r.kiemke||0)*p;btp+=(r.btpq||0)*p;ss+=r.cuoiSS*p;if(r.cl!=null&&Math.abs(r.cl)>1e-9)diffN++});
+  const dif=raw+btp-ss,pid=prevKyId(),pk=pid&&D.ky[pid],fin=tot>0&&done===tot;
   return '<div class="kkhd"><div class="kknav"><button class="btn sm" data-kkky="'+(i>=0&&i<ids.length-1?ids[i+1]:"")+'"'+(i>=0&&i<ids.length-1?"":" disabled")+' title="Kỳ trước">◀</button>'+
     '<div class="kkttl"><b>'+esc(/^kỳ/i.test(k&&k.ten||"")?k.ten:"Kỳ "+(k&&k.ten||""))+'</b></div>'+
     '<button class="btn sm" data-kkky="'+(i>0?ids[i-1]:"")+'"'+(i>0?"":" disabled")+' title="Kỳ sau">▶</button>'+
     '<span class="pill '+(fin?"ok":"warn")+'">'+(fin?"Đã kiểm kê đủ":"Đang kiểm kê")+'</span></div>'+
-    '<div class="kksum"><div><span class="code">Đã kiểm kê<span class="kr">실사 완료</span></span><b>'+done+' / '+tot+' mã</b><div class="kkbar"><i style="width:'+pc+'%"></i></div></div>'+
-    '<div><span class="code">Chênh lệch tổng (giá trị)<span class="kr">차이 합계</span></span><b class="'+(dif>0.5?"dpos":dif<-0.5?"dneg":"")+'">'+(dif>0.5?"+":"")+m0(dif)+'</b><span class="code">'+diffN+' mã lệch</span></div>'+
-    '<div><span class="code">Tồn đầu kỳ<span class="kr">기초재고</span></span><b>'+(pk?'Theo '+esc(pk.ten||pid):'Nhập tay (chưa có kỳ trước)')+'</b><span class="code">Sửa tay ở Báo cáo › Nguyên liệu</span></div></div></div>';
+    '<div class="kksum">'+
+    '<div title="실사 완료"><span class="code">Đã kiểm kê</span><b>'+done+' / '+tot+' mã</b><div class="kkbar"><i style="width:'+pc+'%"></i></div></div>'+
+    '<div title="실제 기말재고 합계 = 원재료 실사 + 반제품 환산 원재료 · Tổng tồn cuối thực tế = NVL thô kiểm kê '+m0(raw)+' + NVL quy đổi từ BTP '+m0(btp)+'"><span class="code">Tồn cuối thực tế</span><b>'+m0(raw+btp)+'</b><span class="code">sổ sách '+m0(ss)+'</span></div>'+
+    '<div title="차이 합계 · tính trên '+done+' mã đã kiểm kê"><span class="code">Chênh lệch</span><b class="'+(dif>0.5?"dpos":dif<-0.5?"dneg":"")+'">'+(dif>0.5?"+":"")+m0(dif)+'</b><span class="code">'+diffN+' mã lệch</span></div>'+
+    '<div title="기초재고 · Sửa tay ở Báo cáo › Nguyên liệu"><span class="code">Tồn đầu kỳ</span><b>'+(pk?'Theo '+esc(pk.ten||pid):'Nhập tay')+'</b></div>'+
+    '</div></div>';
 }
 function renderKk(k){
   $("#ton-codes").innerHTML=allMatCodes().sort(cmpVi).map(c=>'<option value="'+esc(c)+'">'+esc(matName(c))+'</option>').join("");
-  if(!k){$("#kk-list").innerHTML='<div class="empty"><p>Chưa có kỳ sản lượng. Mở <b>Thiết lập → Quản lý kỳ</b> trên đầu trang để tạo kỳ trước khi kiểm kê.</p></div>';return}
+  if(!k){$("#kk-top").innerHTML="";$("#kk-list").innerHTML='<div class="empty"><p>Chưa có kỳ sản lượng. Mở <b>Thiết lập → Quản lý kỳ</b> trên đầu trang để tạo kỳ trước khi kiểm kê.</p></div>';return}
   const bpF=$("#k-bp").value,onlyUnc=$("#k-unc").checked;
   const all=tonRowsG(k),uncN=all.filter(r=>r.tong==null).length,uncEl=$("#k-unc-n");
   if(uncEl){uncEl.textContent=uncN;uncEl.className="pill "+(uncN?"warn":"ok")}
@@ -12243,8 +12247,8 @@ function renderKk(k){
   rows.sort((a,b)=>cmpVi(a.ma,b.ma));
   kkSetView(KKV);
   if(KKV==="btp"){const btpHtml=btpBlockHtml(bpF).replace(/^<div style="margin:0 0 12px">/,'');
-    $("#kk-list").style.opacity="";putHtml($("#kk-list"),kkHeadHtml(k,all)+(btpHtml?'<h3 class="kk-h">Kiểm kê bán thành phẩm (BTP)<span class="kr">반제품 실사</span></h3><div class="kkfr">'+btpHtml:'<div class="code kk-h">Chưa có bán thành phẩm (BTP) nào có định mức để kiểm kê.</div>'));return}
-  let h='<h3 class="kk-h">Kiểm kê NVL thô<span class="kr">원재료 실사</span></h3><div class="kkfr"><table class="ed kkt"><thead><tr><th>Mã · Tên<span class="kr">코드·이름</span></th><th>ĐVT<span class="kr">단위</span></th><th class="n">Tồn đầu kỳ<span class="kr">기초재고</span></th><th class="n">Tồn cuối sổ sách<span class="kr">장부 기말재고</span></th><th class="n">Kiểm kê NVL thô<span class="kr">원재료 실사</span></th><th class="n">Quy đổi từ BTP<span class="kr">반제품 환산</span></th><th class="n">Tổng tồn cuối thực tế<span class="kr">실제 기말재고 합계</span></th><th class="n">Chênh lệch SL<span class="kr">수량 차이</span></th><th>Khu vực kiểm kê<span class="kr">실사 구역</span></th><th>Ghi chú<span class="kr">비고</span></th><th></th></tr></thead><tbody>';
+    putHtml($("#kk-top"),kkHeadHtml(k,all));$("#kk-list").style.opacity="";putHtml($("#kk-list"),btpHtml?'<div class="kkfr">'+btpHtml:'<div class="code kk-h">Chưa có bán thành phẩm (BTP) nào có định mức để kiểm kê.</div>');return}
+  let h='<div class="kkfr"><table class="ed kkt"><thead><tr><th>Mã · Tên<span class="kr">코드·이름</span></th><th>ĐVT<span class="kr">단위</span></th><th class="n">Tồn đầu kỳ<span class="kr">기초재고</span></th><th class="n">Tồn cuối sổ sách<span class="kr">장부 기말재고</span></th><th class="n">Kiểm kê NVL thô<span class="kr">원재료 실사</span></th><th class="n">Quy đổi từ BTP<span class="kr">반제품 환산</span></th><th class="n">Tổng tồn cuối thực tế<span class="kr">실제 기말재고 합계</span></th><th class="n">Chênh lệch SL<span class="kr">수량 차이</span></th><th>Khu vực kiểm kê<span class="kr">실사 구역</span></th><th>Ghi chú<span class="kr">비고</span></th><th></th></tr></thead><tbody>';
   KPEND.forEach((p,i)=>{
     h+='<tr data-kpend="'+i+'"><td colspan="2"><input type="text" class="code" data-list="ton-codes" data-f="ma" value="'+esc(p.ma||"")+'" placeholder="Mã NVL hoặc BTP"></td><td class="n">—</td><td class="n">—</td>'+
       '<td class="n"><input type="text" inputmode="decimal" class="money" data-empty-ok data-f="kiemke" value="" placeholder="Số kiểm kê"></td><td class="n"><span class="code">—</span></td><td class="n"><span class="code">—</span></td><td class="n"><span class="code">—</span></td>'+
@@ -12259,7 +12263,7 @@ function renderKk(k){
       h+='<tr class="grp gtog'+(TONC.has('k-'+key)?' gcl':'')+'" data-gk="k-'+key+'" style="border-top:2px solid var(--ink)"><td colspan="11"><span class="gar"></span><b>'+esc(label)+'</b> <span class="code">'+done+' / '+list.length+' mã đã kiểm kê</span></td></tr>';
       list.forEach(r=>h+=kkRowHtml(r,'k-'+key))})}
   h+='</tbody></table></div>';
-  $("#kk-list").style.opacity="";putHtml($("#kk-list"),kkHeadHtml(k,all)+tonSumHtml(k)+h);
+  putHtml($("#kk-top"),kkHeadHtml(k,all));$("#kk-list").style.opacity="";putHtml($("#kk-list"),h);
 }
 function kkRead(){
   const items=clone(D.ton),bset=btpCodes(),G={},BG={};
@@ -15840,7 +15844,7 @@ html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#
 <script>
 /* Bảng số liệu tự co theo chiều cao màn hình: chỉ cuộn trong bảng, phần tổng hợp và bộ lọc phía trên đứng yên */
 (function(){
-  var IDS=["cogs-list","sp-list","bom-list","nl-list","th-list","ton-list"],raf=0;
+  var IDS=["cogs-list","sp-list","bom-list","nl-list","th-list","ton-list","kk-list"],raf=0;
   function fit(){raf=0;
     IDS.forEach(function(id){var el=document.getElementById(id);if(!el||el.offsetParent===null)return;
       var top=el.getBoundingClientRect().top+(window.pageYOffset||0);
@@ -16076,19 +16080,22 @@ html:not(#_#_#_#_#_) th:last-child:not(.pg *){border-right:0!important}
 /* khung ngoài bảng (bo góc) vàng kim, 1px, không bị cắt ở góc */
 html:not(#_#_#_) :is(.scroll,.panel):not(#kk-list):has(>table){border:1px solid var(--bd,#C9A646)!important;box-shadow:none!important}
 /* trang Kiểm kê: mỗi bảng (BTP, NVL thô) có khung vàng kim riêng, bo góc */
-/* Kiểm kê: thanh đầu gọn, một hàng (kỳ + 3 ô số liệu) */
-html:not(#g1) #kk-list .kkhd{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:8px 12px}
-html:not(#g1) #kk-list .kkhd .kknav{margin:0;gap:6px;flex:none}
-html:not(#g1) #kk-list .kkhd .kkttl{font-size:14px;min-width:0}
-html:not(#g1) #kk-list .kkhd .kksum{margin:0;flex:1 1 560px;display:flex;flex-wrap:wrap;gap:8px}
-html:not(#g1) #kk-list .kkhd .kksum>div{flex:1 1 auto;flex-direction:row;align-items:center;gap:8px;padding:5px 12px!important;border-radius:10px!important;box-shadow:none!important;border:1px solid var(--line)!important}
-html:not(#g1) #kk-list .kkhd .kksum>div>.code:first-child{font-size:11px!important;letter-spacing:.04em!important;white-space:nowrap}
-html:not(#g1) #kk-list .kkhd .kksum b{font-size:14px!important;white-space:nowrap}
-html:not(#g1) #kk-list .kkhd .kksum .code{font-size:11.5px;white-space:nowrap}
-html:not(#g1) #kk-list .kkhd .kksum>div:nth-child(3)>.code:last-child{display:none}
-html:not(#g1) #kk-list .kkhd .kkbar{flex:0 0 80px;height:5px!important;background:var(--bdbg,#EFE8D6)!important}
-html:not(#g1) #kk-list .kkhd .kkbar i{background:var(--bd,#C9A646)!important}
-html:not(#_#_#_) #kk-list .kkfr{margin:0 12px 12px;border:1px solid var(--bd,#C9A646);border-radius:12px;overflow:clip}
+/* Kiểm kê: phần đầu (kỳ + 4 ô số liệu) gọn một hàng, đứng yên; chỉ bảng #kk-list cuộn */
+html:not(#g1) #kk-top .kkhd{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin:0 0 6px}
+html:not(#g1) #kk-top .kkhd .kknav{margin:0;gap:6px;flex:none}
+html:not(#g1) #kk-top .kkhd .kkttl{font-size:14px;min-width:0}
+html:not(#g1) #kk-top .kkhd .kksum{margin:0;flex:1 1 560px;display:flex;flex-wrap:wrap;gap:6px}
+html:not(#g1) #kk-top .kkhd .kksum>div{flex:1 1 auto;display:flex;flex-direction:row;align-items:baseline;gap:6px;padding:3px 10px!important;border-radius:8px!important;box-shadow:none!important;border:1px solid var(--line)!important;cursor:default}
+html:not(#g1) #kk-top .kkhd .kksum>div>.code:first-child{font-size:11px!important;letter-spacing:.04em!important;white-space:nowrap}
+html:not(#g1) #kk-top .kkhd .kksum b{font-size:13.5px!important;white-space:nowrap}
+html:not(#g1) #kk-top .kkhd .kksum .code{font-size:11px;white-space:nowrap}
+html:not(#g1) #kk-top .kkhd .kkbar{align-self:center;flex:0 0 70px;height:5px!important;background:var(--bdbg,#EFE8D6)!important}
+html:not(#g1) #kk-top .kkhd .kkbar i{background:var(--bd,#C9A646)!important}
+html:not(#g1) #v-kk .toolbar{margin-bottom:6px}
+html:not(#g1) #v-kk .kk-hint{position:relative;margin:0 0 0 auto}
+html:not(#g1) #v-kk .kk-hint[open]>summary{margin-bottom:0}
+html:not(#g1) #v-kk .kk-hint>.code{position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:min(520px,86vw);background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;box-shadow:0 6px 20px rgba(0,0,0,.12);line-height:1.6;white-space:normal}
+html:not(#_#_#_) #kk-list .kkfr{margin:0;border:1px solid var(--bd,#C9A646);border-radius:12px;overflow:clip}
 /* cố định dòng tiêu đề bảng Kiểm kê khi kéo xuống */
 html:not(#_#_#_) #kk-list .kkfr thead th{position:sticky!important;top:0!important;z-index:4!important;background-color:#fff!important;}
 html:not(#_#_#_) .btn:disabled{opacity:.5!important;cursor:default!important}
@@ -16184,7 +16191,7 @@ html:not(#z):not(#y):not(#x) #ledger-cells>div,html:not(#z):not(#y):not(#x) #led
 </style>
 <style id="bd-v308">
 /* v312: chủ đề viền phủ cả khung thẻ, ô KPI, thanh công cụ, menu trái, nền rê chuột */
-html:not(#_#_#_#_#_) :is(.hom-card,#ledger-cells>div,.ledger .safe,.navbox,.toolbar,.dm-sum button,details.dm-g>summary,.ptk,.dsh-k,.pt-blk:not(.pt-title),.notice,.kv,.combo-pop,.skinpop,.ddm,#kk-list .kkhd .kksum>div){border-color:var(--bdl,#E6E0D2)!important}
+html:not(#_#_#_#_#_) :is(.hom-card,#ledger-cells>div,.ledger .safe,.navbox,.toolbar,.dm-sum button,details.dm-g>summary,.ptk,.dsh-k,.pt-blk:not(.pt-title),.notice,.kv,.combo-pop,.skinpop,.ddm,#kk-top .kkhd .kksum>div){border-color:var(--bdl,#E6E0D2)!important}
 html:not(#_#_#_#_#_) :is(.hom-card,#ledger-cells>div,.navbox,.toolbar,.ptk,.dsh-k){box-shadow:0 1px 3px rgba(0,0,0,.05)!important}
 html:not(#_#_#_#_) :is(.tabspop button:hover,tbody tr.click:hover td,.combo-pop .co.hi,.combo-pop .co:hover){background:var(--bdbg,#FBF5E3)!important}
 html:not(#_#_#_#_) .tabspop button[aria-selected="true"]{background:var(--bdbg,#FBF5E3)!important;box-shadow:inset 3px 0 0 var(--bdh,#A8842A)!important}
@@ -16290,11 +16297,11 @@ html:not(#_#_#_#_#_#_#_) #v-kk .kknav .pill{display:none}
 html:not(#_#_#_#_#_#_#_) #v-kk .kksum{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1 1 100%}
 html:not(#_#_#_#_#_#_#_) #v-kk .kksum>div>.code:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 html:not(#_#_#_#_#_#_#_) #v-kk .kksum>div{flex-direction:column!important;align-items:flex-start!important;gap:3px!important;padding:8px 10px!important;min-width:0}
-html:not(#_#_#_#_#_#_#_) #v-kk .kksum>div:nth-child(3){display:none}
+html:not(#_#_#_#_#_#_#_) #v-kk .kksum>div:nth-child(4){display:none}
+html:not(#_#_#_#_#_#_#_) #v-kk .kksum>div:first-child{grid-column:1/-1}
 html:not(#_#_#_#_#_#_#_) #v-kk .kksum b{font-size:15px!important}
 html:not(#_#_#_#_#_#_#_) #v-kk .kksum .kkbar{width:100%;flex:none!important}
 html:not(#_#_#_#_#_#_#_) #v-kk .kkm-sum{display:none}
-html:not(#_#_#_#_#_#_#_) #v-kk #kk-list h3{margin:14px 2px 8px!important;font-size:15px}
 html:not(#_#_#_#_#_#_#_) #v-kk #kk-list.kkm-n .kkm-b,
 html:not(#_#_#_#_#_#_#_) #v-kk #kk-list.kkm-bo .kkm-n{display:none!important}
 /* bảng thành danh sách thẻ */
