@@ -1435,7 +1435,7 @@ button,select,summary,label,.tab,.btn{touch-action:manipulation}
       <button role="tab" data-tab="nm" aria-selected="false" title="Nhập mua NVL"><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2l2 11h10l2-8H7"/><circle cx="10" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg></span><span class="tl">Nhập mua NVL<span class="kr">원재료 매입</span></span></button>
       <button role="tab" data-tab="huy" aria-selected="false" title="Huỷ NVL & BTP"><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></span><span class="tl">Huỷ NVL &amp; BTP<span class="kr">원재료·반제품 폐기</span></span></button>
       <button role="tab" data-tab="kk" aria-selected="false" title="Kiểm kê BTP &amp; NVL"><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="m8.5 13 2.2 2.2 4.3-4.6"/></svg></span><span class="tl">Kiểm kê BTP &amp; NVL<span class="kr">재고 실사</span></span></button>
-      <button role="tab" data-tab="ton" aria-selected="false" title="Đối chiếu tồn kho"><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 4l9 6v10H3z"/><path d="M8 20v-6h8v6M8 17h8"/></svg></span><span class="tl">Đối chiếu tồn kho<span class="kr">재고 대조</span></span></button>
+      <button role="tab" data-tab="ton" aria-selected="false" title="Nguyên liệu"><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 4l9 6v10H3z"/><path d="M8 20v-6h8v6M8 17h8"/></svg></span><span class="tl">Nguyên liệu<span class="kr">재고 대조</span></span></button>
       <button role="tab" data-tab="tk" aria-selected="false" title="Nhập liệu"><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span><span class="tl">Nhập liệu<span class="kr">입력</span></span></button>
       <button role="tab" data-tab="tks" aria-selected="false" title="Tồn kho thành phẩm"><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8L12 3.5 20.5 8v8L12 20.5 3.5 16z"/><path d="M3.5 8L12 12.5 20.5 8M12 12.5v8"/></svg></span><span class="tl">Tồn kho thành phẩm<span class="kr">완제품 재고</span></span></button>
       <button role="tab" data-tab="tkx" aria-selected="false" title="Báo cáo Inventory"><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8.5h5M9 12.5h7M9 16h7"/></svg></span><span class="tl">Báo cáo<span class="kr">보고서</span></span></button>
@@ -1579,10 +1579,11 @@ button,select,summary,label,.tab,.btn{touch-action:manipulation}
       <label class="chk"><input type="checkbox" id="t-diff"><span>Chỉ hiện có chênh lệch<span class="kr">차이 있는 항목만</span></span></label>
       <label class="chk" title="Chỉ hiện các mã chưa nhập số kiểm kê thực tế"><input type="checkbox" id="t-unc"><span>Chỉ hiện mã chưa kiểm kê <b id="t-unc-n" class="pill warn" style="margin-left:4px"></b><span class="kr">미실사 항목만</span></span></label>
       <span class="code" id="ton-save"></span>
+      <button class="btn" id="t-dprev" title="Đặt Tồn đầu kỳ của các mã bằng tồn cuối thực tế kỳ trước (NVL thô + quy đổi BTP), thay cho số đã điền tay">Lấy tồn đầu kỳ từ kỳ trước<span class="kr">전기 기말재고 가져오기</span></button>
       <button class="btn" id="t-add">Thêm mã<span class="kr">코드 추가</span></button>
 <div class="dd"><button type="button" class="btn primary dd-t" aria-haspopup="true" aria-expanded="false">Nhập file<span class="kr">가져오기</span></button><div class="ddm hidden"><button class="btn" id="t-imp">Chọn file Excel để nhập<span class="kr">파일 선택</span></button><button class="btn" id="t-tpl">Tải form mẫu<span class="kr">양식 다운로드</span></button></div></div><div class="dd"><button type="button" class="btn dd-t" aria-haspopup="true" aria-expanded="false">Xuất file<span class="kr">파일 내보내기</span></button><div class="ddm hidden"><button class="btn" id="t-exp">Excel (.xlsx)<span class="kr">엑셀</span></button><button class="btn" id="t-pdf">PDF<span class="kr">PDF</span></button></div></div>
     </div>
-    <details class="hint"><summary>Cách bảng này tính<span class="kr">설명</span></summary><div class="code">Tồn đầu kỳ + Nhập trong kỳ − Sử dụng (theo định mức và sản lượng) − Huỷ (từ tab Huỷ NVL & BTP, BTP đã quy ra NVL) = Tồn cuối sổ sách, đối chiếu với số kiểm kê thực tế cuối kỳ. <b>Số kiểm kê (NVL thô và bán thành phẩm BTP) được nhập ở tab Kiểm kê</b> và tự cập nhật sang bảng này; bảng này chỉ hiển thị, không sửa số kiểm kê. <b>Tổng tồn cuối thực tế = NVL thô + quy đổi từ BTP</b>, dùng để so với Tồn cuối sổ sách và làm Tồn đầu kỳ cho kỳ sau. Có thể sửa trực tiếp các ô Nhập trong kỳ (Tồn đầu kỳ tự lấy từ kỳ trước); thay đổi được tự lưu. Để "Tất cả bộ phận", bảng tự nhóm chênh lệch theo Bakery / Drink / Dùng chung.<span class="kr">실사 재고는 「재고 실사」 탭에서 입력하며 이 표에 자동 반영됩니다. 이 표에서는 실사 수량을 수정할 수 없습니다.</span> <button class="btn sm" data-goto="kk">Mở tab Kiểm kê<span class="kr">재고 실사 열기</span></button></div></details>
+    <details class="hint"><summary>Cách bảng này tính<span class="kr">설명</span></summary><div class="code">Tồn đầu kỳ + Nhập trong kỳ − Sử dụng (theo định mức và sản lượng) − Huỷ (từ tab Huỷ NVL & BTP, BTP đã quy ra NVL) = Tồn cuối sổ sách, đối chiếu với số kiểm kê thực tế cuối kỳ. <b>Số kiểm kê (NVL thô và bán thành phẩm BTP) được nhập ở tab Kiểm kê</b> và tự cập nhật sang bảng này; bảng này chỉ hiển thị, không sửa số kiểm kê. <b>Tổng tồn cuối thực tế = NVL thô + quy đổi từ BTP</b>, dùng để so với Tồn cuối sổ sách và làm Tồn đầu kỳ cho kỳ sau. Tồn đầu kỳ điền tay được; ô chưa sửa tay lấy theo tồn cuối thực tế kỳ trước, bấm <b>Lấy tồn đầu kỳ từ kỳ trước</b> để đưa các ô đã sửa tay về lại số kỳ trước. Thay đổi được tự lưu. Bakery và Bar xem riêng bằng ô <b>Bộ phận</b> ở đầu trang. Để "Tất cả bộ phận", bảng tự nhóm chênh lệch theo Bakery / Drink / Dùng chung.<span class="kr">실사 재고는 「재고 실사」 탭에서 입력하며 이 표에 자동 반영됩니다. 이 표에서는 실사 수량을 수정할 수 없습니다.</span> <button class="btn sm" data-goto="kk">Mở tab Kiểm kê<span class="kr">재고 실사 열기</span></button></div></details>
     <datalist id="ton-codes"></datalist>
     <div id="ton-note"></div>
     <div class="panel scroll" id="ton-list"></div>
@@ -1616,7 +1617,7 @@ button,select,summary,label,.tab,.btn{touch-action:manipulation}
       <button class="btn primary" id="h-add">Thêm dòng huỷ<span class="kr">폐기 추가</span></button>
       <button class="btn" id="h-exp">Xuất Excel<span class="kr">엑셀</span></button>
     </div>
-    <details class="hint"><summary>Cách bảng này tính<span class="kr">설명</span></summary><div class="code">Ghi nhận từng lần huỷ nguyên liệu (NVL) hoặc bán thành phẩm (BTP): ngày, mã, số lượng, lý do. <b>Huỷ BTP được tự quy ra NVL thô theo định mức của BTP</b> (cùng cách quy đổi như kiểm kê BTP). Tổng huỷ theo mã NVL tự chuyển sang cột <b>Huỷ</b> của tab Đối chiếu tồn kho: Tồn cuối sổ sách = Tồn đầu kỳ + Nhập − Sử dụng − Huỷ. Dữ liệu huỷ tính riêng theo kỳ đang xem và tự lưu khi nhập.<span class="kr">폐기 수량은 코드별로 합산되어 「재고 대조」의 폐기 열에 자동 반영됩니다.</span> <button class="btn sm" data-goto="ton">Mở tab Đối chiếu tồn kho<span class="kr">재고 대조 열기</span></button></div></details>
+    <details class="hint"><summary>Cách bảng này tính<span class="kr">설명</span></summary><div class="code">Ghi nhận từng lần huỷ nguyên liệu (NVL) hoặc bán thành phẩm (BTP): ngày, mã, số lượng, lý do. <b>Huỷ BTP được tự quy ra NVL thô theo định mức của BTP</b> (cùng cách quy đổi như kiểm kê BTP). Tổng huỷ theo mã NVL tự chuyển sang cột <b>Huỷ</b> của Báo cáo › Nguyên liệu: Tồn cuối sổ sách = Tồn đầu kỳ + Nhập − Sử dụng − Huỷ. Dữ liệu huỷ tính riêng theo kỳ đang xem và tự lưu khi nhập.<span class="kr">폐기 수량은 코드별로 합산되어 「재고 대조」의 폐기 열에 자동 반영됩니다.</span> <button class="btn sm" data-goto="ton">Mở Báo cáo › Nguyên liệu<span class="kr">재고 대조 열기</span></button></div></details>
     <datalist id="huy-codes"></datalist><datalist id="huy-btp"></datalist>
     <datalist id="huy-lydo"><option value="Hết hạn sử dụng"><option value="Hư hỏng / ôi thiu"><option value="Rơi vỡ / đổ"><option value="Kém chất lượng"><option value="Sản xuất thử / mẫu"><option value="Khác"></datalist>
     <div id="huy-sum"></div>
@@ -1625,6 +1626,7 @@ button,select,summary,label,.tab,.btn{touch-action:manipulation}
 
   <section id="v-kk" class="hidden">
     <div class="toolbar">
+      <div class="kk-vw" role="group" aria-label="Bảng kiểm kê"><button type="button" data-kkv="nvl" aria-pressed="true">Kiểm kê NVL<span class="kr">원재료 실사</span></button><button type="button" data-kkv="btp" aria-pressed="false">Kiểm kê BTP<span class="kr">반제품 실사</span></button></div>
       <input type="search" id="k-q" class="grow" placeholder="Tìm mã hoặc tên nguyên liệu / BTP">
       <select id="k-bp" aria-label="Bộ phận"><option value="">Tất cả bộ phận</option><option value="bakery">Bakery</option><option value="bar">Bar</option></select>
       <label class="chk"><input type="checkbox" id="k-unc"><span>Chỉ hiện mã chưa kiểm kê <b id="k-unc-n" class="pill warn" style="margin-left:4px"></b><span class="kr">미실사 항목만</span></span></label>
@@ -1632,7 +1634,7 @@ button,select,summary,label,.tab,.btn{touch-action:manipulation}
       <button class="btn" data-goto="ton">Xem đối chiếu →<span class="kr">대조 보기</span></button>
       <button class="btn" id="k-add">Thêm mã<span class="kr">코드 추가</span></button><button class="btn" id="k-kho">Quản lý kho<span class="kr">창고 관리</span></button><div class="dd"><button type="button" class="btn primary dd-t" aria-haspopup="true" aria-expanded="false">Nhập file<span class="kr">가져오기</span></button><div class="ddm hidden"><button class="btn" id="k-imp">Chọn file Excel để nhập<span class="kr">파일 선택</span></button><button class="btn" id="k-tpl">Tải form mẫu<span class="kr">양식 다운로드</span></button></div></div><div class="dd"><button type="button" class="btn dd-t" aria-haspopup="true" aria-expanded="false">Xuất file<span class="kr">파일 내보내기</span></button><div class="ddm hidden"><button class="btn" id="k-exp">Excel (.xlsx)<span class="kr">엑셀</span></button><button class="btn" id="k-pdf">PDF<span class="kr">PDF</span></button><button class="btn" id="k-form" title="Biên bản kiểm kê mẫu theo khu vực">Xem biên bản mẫu theo khu vực<span class="kr">실사 양식</span></button><button class="btn" id="k-fexp">Form biên bản mẫu (.xlsx)<span class="kr">실사 양식 엑셀</span></button><button class="btn" id="k-fpdf">Form biên bản mẫu (PDF)<span class="kr">실사 양식 PDF</span></button></div></div>
     </div>
-    <details class="hint"><summary>Cách bảng này tính<span class="kr">설명</span></summary><div class="code">Nhập số kiểm kê thực tế cuối kỳ cho NVL thô và bán thành phẩm (BTP; hệ thống tự quy đổi BTP ra NVL thô theo định mức BTP). Số liệu tự lưu và <b>tự cập nhật sang tab Đối chiếu tồn kho</b>, đồng thời làm Tồn đầu kỳ của kỳ sau. Ô để trống nghĩa là chưa kiểm kê.<span class="kr">실사 수량을 입력하면 자동 저장되며 「재고 대조」 탭과 다음 기간 기초재고에 자동 반영됩니다.</span></div></details>
+    <details class="hint"><summary>Cách bảng này tính<span class="kr">설명</span></summary><div class="code">Nhập số kiểm kê thực tế cuối kỳ cho NVL thô và bán thành phẩm (BTP; hệ thống tự quy đổi BTP ra NVL thô theo định mức BTP). Số liệu tự lưu và <b>tự cập nhật sang Báo cáo › Nguyên liệu</b>, đồng thời là số gợi ý cho Tồn đầu kỳ của kỳ sau. Chọn <b>Kiểm kê NVL</b> hoặc <b>Kiểm kê BTP</b> ở đầu bảng để xem từng bảng. Ô để trống nghĩa là chưa kiểm kê.<span class="kr">실사 수량을 입력하면 자동 저장되며 「재고 대조」 탭과 다음 기간 기초재고에 자동 반영됩니다.</span></div></details>
     <div class="panel scroll" id="kk-list"></div>
   </section>
 
@@ -11268,15 +11270,20 @@ function openBtpConv(ma){const dv=matDvt(ma),cur=btpContrib(D.ton,ma),prev=PREVT
   $("#bcv-b").innerHTML=h;$("#d-bcv").showModal()}
 document.addEventListener("click",e=>{const a=e.target.closest("[data-btpdet]");if(a){e.preventDefault();openBtpConv(a.dataset.btpdet)}});
 function btpCellHtml(r){return r.btpq>0?'<a role="button" style="cursor:pointer;text-decoration:underline" data-btpdet="'+esc(r.ma)+'" title="Xem chi tiết quy đổi từ BTP">'+f2.format(r.btpq)+'</a>':(r.dauAuto?'<a role="button" class="code" style="cursor:pointer" data-btpdet="'+esc(r.ma)+'" title="Xem BTP kỳ trước quy đổi">—</a>':'<span class="code">—</span>')}
-function tonDauOf(c,t,pcv){const p=PREVT.items&&PREVT.items[c],cv=(pcv&&pcv[c])||0,hasP=p&&p.kiemke!=null&&isFinite(p.kiemke);
-  if(PREVT.id&&(hasP||cv>0))return{v:(hasP?p.kiemke:0)+cv,auto:true,cv};
-  return{v:(t&&t.dau)||0,auto:false,cv:0}}
+/* 07/12/2026: Tồn đầu kỳ điền tay được. Mã đã sửa tay (dt=1) dùng số đã lưu; mã chưa sửa tay theo tồn cuối thực tế kỳ trước (NVL thô + quy đổi BTP).
+   Nút "Lấy tồn đầu kỳ từ kỳ trước" bỏ dấu sửa tay để các mã quay lại theo kỳ trước. */
+function tonPrevOf(c,pcv){const p=PREVT.items&&PREVT.items[c],cv=(pcv&&pcv[c])||0,hasP=p&&p.kiemke!=null&&isFinite(p.kiemke);
+  return PREVT.id&&(hasP||cv>0)?(hasP?p.kiemke:0)+cv:null}
+function tonDauOf(c,t,pcv){const pv=tonPrevOf(c,pcv);
+  if(t&&t.dt)return{v:+t.dau||0,auto:false,prev:pv};
+  if(pv!=null)return{v:pv,auto:true,prev:pv};
+  return{v:(t&&+t.dau)||0,auto:false,prev:null}}
 function tonNote(hasK){const el=$("#ton-note");if(!el)return;
   if(!hasK){el.innerHTML="";return}
   const p=PREVT.id&&D.ky[PREVT.id];
   if(p){const n=Object.keys(PREVT.items||{}).filter(c=>{const x=PREVT.items[c];return x&&x.kiemke!=null&&isFinite(x.kiemke)}).length;
-    el.innerHTML='<div class="code" style="margin:0 0 10px">Tồn đầu kỳ = tổng tồn cuối thực tế của kỳ trước (NVL thô + quy đổi BTP) (<b>'+esc(p.ten||PREVT.id)+'</b>, '+n+' mã đã kiểm kê), tự cập nhật. Mã chưa được kiểm kê ở kỳ trước thì nhập tay.<span class="kr">기초재고 = 전기 실사 재고(<b>'+esc(p.ten||PREVT.id)+'</b>)로 자동 반영됩니다. 전기 미실사 코드는 직접 입력하세요.</span></div>'}
-  else el.innerHTML='<div class="code" style="margin:0 0 10px">Chưa có kỳ trước, nhập tay Tồn đầu kỳ. Từ kỳ sau, Tồn đầu kỳ sẽ tự lấy từ kiểm kê thực tế của kỳ trước.<span class="kr">전기가 없어 기초재고를 직접 입력하세요. 다음 기간부터 전기 실사 재고가 자동 반영됩니다.</span></div>'}
+    el.innerHTML='<div class="code ton-dnote">Tồn đầu kỳ điền tay được. Ô chưa sửa tay lấy theo tồn cuối thực tế của kỳ trước (<b>'+esc(p.ten||PREVT.id)+'</b>, '+n+' mã đã kiểm kê). Bấm <b>Lấy tồn đầu kỳ từ kỳ trước</b> để đưa các ô đã sửa tay về lại số của kỳ trước.<span class="kr">기초재고는 직접 입력할 수 있습니다. 「전기 기말재고 가져오기」로 전기 실사 재고(<b>'+esc(p.ten||PREVT.id)+'</b>)를 다시 반영합니다.</span></div>'}
+  else el.innerHTML='<div class="code ton-dnote">Chưa có kỳ trước, nhập tay Tồn đầu kỳ.<span class="kr">전기가 없어 기초재고를 직접 입력하세요.</span></div>'}
 function huyByMa(){const m={};Object.keys(D.huy||{}).forEach(id=>{const x=D.huy[id]||{},c=String(x.ma||"").trim();if(!c)return;const q=+x.sl||0;if(!(q>0))return;
   if(x.loai==="btp"){const cv={};btpExpand(c,q,{},cv);Object.keys(cv).forEach(k=>{if(k&&k[0]!=="#")m[k]=(m[k]||0)+cv[k]})}else m[c]=(m[c]||0)+q});return m}
 function tonRows(k,raw){
@@ -11294,10 +11301,10 @@ function tonRows(k,raw){
   Object.keys(pcv).forEach(c=>{if(c&&c[0]!=="#")codes.add(c)});
   Object.keys(PREVT.items||{}).forEach(c=>{const p=PREVT.items[c];if(!isBk(c)&&PREVT.id&&p&&p.kiemke>0&&c)codes.add(c)});
   let rows=[...codes].filter(c=>!isBB(c)).map(c=>{
-    const u=U[c],sd=u?u.qty:0,t=D.ton[c]||{},dd=tonDauOf(c,t,pcv),dau=dd.v,dauAuto=dd.auto,nhap=t.nhap||0;
+    const u=U[c],sd=u?u.qty:0,t=D.ton[c]||{},dd=tonDauOf(c,t,pcv),dau=dd.v,dauAuto=dd.auto,dauPrev=dd.prev,nhap=t.nhap||0;
     const hasKk=t.kiemke!=null&&isFinite(t.kiemke),btpq=cv[c]||0,counted=hasKk||btpq>0;
     const huy=HY[c]||0,cuoiSS=dau+nhap-sd-huy,kiemke=hasKk?t.kiemke:null,tong=counted?(hasKk?kiemke:0)+btpq:null,cl=counted?tong-cuoiSS:null,pi=E.priceOf(c,D,CFG),clTien=cl!=null?cl*pi.p:null;
-    return{ma:c,ten:matName(c),dvt:matDvt(c),dau,dauAuto,nhap,sd,huy,cuoiSS,kiemke,btpq,tong,cl,clTien,pi,bp:bpMap[c]||""};
+    return{ma:c,ten:matName(c),dvt:matDvt(c),dau,dauAuto,dauPrev,nhap,sd,huy,cuoiSS,kiemke,btpq,tong,cl,clTien,pi,bp:bpMap[c]||""};
   });
   rows=rows.filter(r=>!q||r.ma.toLowerCase().includes(q)||(r.ten||"").toLowerCase().includes(q));
   if(bpF)rows=rows.filter(r=>!r.bp||r.bp===bpF||r.bp==="shared");
@@ -11307,15 +11314,16 @@ function tonRows(k,raw){
   return rows;
 }
 function dupMsg(ex){return "⚠ Mã đã tồn tại: "+ex+" ("+(matName(ex)||ex)+"). Không thêm trùng, hãy sửa trực tiếp ở dòng của mã đó hoặc đổi sang mã khác."}
-let _trg={rv:-1,k:null,id:null,v:null};
-const tonRowsG=k=>{if(_trg.rv===RV&&_trg.k===k&&_trg.id===activeKy&&_trg.v)return _trg.v;const v=tonRows(k,true).filter(r=>gbpHas(r.bp));_trg={rv:RV,k:k,id:activeKy,v:v};return v};
+let _trg={rv:-1,k:null,id:null,bp:"",v:null};
+const tonRowsG=k=>{if(_trg.rv===RV&&_trg.k===k&&_trg.id===activeKy&&_trg.bp===GBP&&_trg.v)return _trg.v;const v=tonRows(k,true).filter(r=>gbpHas(r.bp));_trg={rv:RV,k:k,id:activeKy,bp:GBP,v:v};return v};
 function tonExisting(){const m={};try{tonRows(curKy(),true).forEach(r=>{m[r.ma.toLowerCase()]=r.ma})}catch(e){}Object.keys(D.ton).forEach(c=>{if(!isBk(c))m[c.toLowerCase()]=c});return m}
 function readTon(){
   const items=clone(D.ton);let TEX=null;
   document.querySelectorAll("#ton-list tr[data-ma]").forEach(tr=>{
-    const ma=tr.dataset.ma,dEl0=tr.querySelector('[data-f="dau"]'),dau=dEl0.dataset.auto?+dEl0.dataset.v:E.numv(dEl0.value),old=D.ton[ma];
+    const ma=tr.dataset.ma,dEl0=tr.querySelector('[data-f="dau"]'),ed=!!dEl0.dataset.ed,old=D.ton[ma];
+    const dau=ed||!dEl0.dataset.auto?E.numv(dEl0.value):+dEl0.dataset.v;
     /* Nhập trong kỳ không sửa ở đây: giữ số (và dấu nmct) do Tổng hợp nhập ghi */
-    const rec={dau,nhap:old?(+old.nhap||0):0};if(old&&old.nmct)rec.nmct=1;
+    const rec={dau,nhap:old?(+old.nhap||0):0};if(old&&old.nmct)rec.nmct=1;if(ed||(old&&old.dt))rec.dt=1;
     if(old&&old.kiemke!=null&&isFinite(old.kiemke))rec.kiemke=old.kiemke;
     if(old&&old.kv)rec.kv=old.kv;
     if(old&&old.gchu)rec.gchu=old.gchu;
@@ -11335,7 +11343,7 @@ function readTon(){
     else{if(PENDTON[i])PENDTON[i].dup="";if(wEl)wEl.textContent=""}
     if(!ma)return;
     const dau=E.numv(tr.querySelector('[data-f="dau"]').value),old=D.ton[ma];
-    const rec={dau,nhap:old?(+old.nhap||0):0};if(old&&old.nmct)rec.nmct=1;
+    const rec={dau,nhap:old?(+old.nhap||0):0,dt:1};if(old&&old.nmct)rec.nmct=1;
     if(btpCodes()[ma])return;
     if(old&&old.kiemke!=null&&isFinite(old.kiemke))rec.kiemke=old.kiemke;
     if(old&&old.kv)rec.kv=old.kv;
@@ -11364,7 +11372,7 @@ function tonRowHtml(r,gk,lead,even){
   return '<tbody class="tonr">'+(lead||(even?'<tr class="tz" aria-hidden="true" style="display:none"></tr>':''))+'<tr'+(gk?' data-g="'+gk+'"':'')+(gk?gcls(gk):'')+' data-ma="'+esc(r.ma)+'" data-nhap="'+(r.nhap||0)+'" data-sd="'+r.sd+'" data-huy="'+(r.huy||0)+'" data-btp="'+(r.btpq||0)+'" data-kk="'+(r.kiemke!=null?r.kiemke:"")+'" data-price="'+(r.pi.p||0)+'">'+
     '<td>'+esc(r.ten||r.ma)+'<div class="code">'+esc(r.ma)+(r.bp?" · "+esc(BPLABEL[r.bp]):"")+' · ĐG '+(r.pi.p?mU(r.pi.p):"—")+srcHtml(r.pi)+'</div></td>'+
     '<td>'+esc(r.dvt)+'</td>'+
-    (r.dauAuto?'<td class="n"><input type="text" class="money" data-f="dau" data-auto="1" data-v="'+r.dau+'" readonly tabindex="-1" style="background:var(--bg2,#f1efe9);color:inherit" title="= kiểm kê thực tế kỳ trước" value="'+m0(r.dau)+'"><div class="code">= kiểm kê kỳ trước<span class="kr">전기 실사</span></div></td>':'<td class="n"><input type="text" inputmode="decimal" class="money" data-f="dau" value="'+m0(r.dau)+'"></td>')+
+    '<td class="n"><input type="text" inputmode="decimal" class="money" data-f="dau"'+(r.dauAuto?' data-auto="1" data-v="'+r.dau+'"':'')+' value="'+m0(r.dau)+'" title="Tồn đầu kỳ, điền tay được"><div class="code ton-dsrc">'+tonDauSrc(r)+'</div></td>'+
     '<td class="n" data-o="nhap">'+tonXLink(r,"n",r.nhap)+'</td>'+
     '<td class="n" data-o="sd">'+tonXLink(r,"s",r.sd)+'</td>'+
     '<td class="n" data-o="huy">'+(r.huy>0?'<a role="button" style="cursor:pointer;text-decoration:underline" data-goto="huy" title="Xem chi tiết ở tab Huỷ NVL & BTP">'+f2.format(r.huy)+'</a>':'<span class="code">—</span>')+'</td>'+
@@ -11377,6 +11385,9 @@ function tonRowHtml(r,gk,lead,even){
     '<td><button class="btn sm danger" data-tonrm="'+esc(r.ma)+'">Xóa<span class="kr">삭제</span></button></td></tr>'+
     (TONX.has("n:"+r.ma)?tonXRow(r.ma,"n",gk):"")+(TONX.has("s:"+r.ma)?tonXRow(r.ma,"s",gk):"")+'</tbody>';
 }
+function tonDauSrc(r){if(r.dauAuto)return'= tồn cuối kỳ trước<span class="kr">전기 기말</span>';
+  if(r.dauPrev!=null&&Math.abs(r.dauPrev-r.dau)>1e-9)return'Nhập tay · kỳ trước '+f2.format(r.dauPrev)+'<span class="kr">직접 입력</span>';
+  return'Nhập tay<span class="kr">직접 입력</span>'}
 function renderTon(k){
   PENDTON=PENDTON.filter(p=>p.dup||!(p.ma&&D.ton[p.ma]));
   $("#ton-codes").innerHTML=allMatCodes().sort(cmpVi).map(c=>'<option value="'+esc(c)+'">'+esc(matName(c))+'</option>').join("");
@@ -12067,7 +12078,7 @@ $("#huy-list").addEventListener("click",async e=>{
 $("#h-exp").onclick=()=>{
   if(typeof XLSX==="undefined"){toast("Không tải được thư viện Excel");return}
   const rows0=huyRows();if(!rows0.length){toast("Không có dữ liệu để xuất");return}
-  const k=curKy(),M="#,##0.00",rows=[["DANH SÁCH HUỶ NGUYÊN VẬT LIỆU VÀ BÁN THÀNH PHẨM"],["Kỳ: "+(k?k.ten:"Chưa chọn kỳ")+" · Huỷ BTP được quy ra NVL thô theo định mức BTP; tổng huỷ theo mã NVL được trừ vào Tồn cuối sổ sách ở Đối chiếu tồn kho"],[],["Ngày huỷ","Loại","Mã","Tên","ĐVT","Số lượng huỷ","Giá trị ước tính","Lý do","Cá nhân/Bộ phận chịu trách nhiệm"]];
+  const k=curKy(),M="#,##0.00",rows=[["DANH SÁCH HUỶ NGUYÊN VẬT LIỆU VÀ BÁN THÀNH PHẨM"],["Kỳ: "+(k?k.ten:"Chưa chọn kỳ")+" · Huỷ BTP được quy ra NVL thô theo định mức BTP; tổng huỷ theo mã NVL được trừ vào Tồn cuối sổ sách ở Nguyên liệu"],[],["Ngày huỷ","Loại","Mã","Tên","ĐVT","Số lượng huỷ","Giá trị ước tính","Lý do","Cá nhân/Bộ phận chịu trách nhiệm"]];
   let tot=0;const sorted=rows0.slice().sort((a,b)=>(a.ngay>b.ngay?1:a.ngay<b.ngay?-1:0)||cmpVi(a.ma,b.ma));
   sorted.forEach(r=>{tot+=r.gt;rows.push([fmtD(r.ngay),r.loai==="btp"?"BTP":"NVL",r.ma,r.ten,r.dvt,r2(r.sl),r2(r.gt),r.lydo,r.ghichu])});
   const kind={};kind[rows.length]="tot";rows.push(["TỔNG CỘNG","","","","","",r2(tot),"",""]);
@@ -12084,7 +12095,8 @@ $("#h-exp").onclick=()=>{
   saveBlob("Baocaosanxuat_HuyNVL_BTP_"+expStamp()+".xlsx",new Blob([brandWrite(wb)]))};
 document.addEventListener("input",e=>{
   const tr=e.target.closest("#ton-list tr[data-ma]");if(!tr||!e.target.matches("[data-f]"))return;
-  const dEl=tr.querySelector('[data-f="dau"]'),dau=dEl.dataset.auto?+dEl.dataset.v:E.numv(dEl.value),nhap=+tr.dataset.nhap||0;
+  const dEl=tr.querySelector('[data-f="dau"]');if(e.target===dEl&&!dEl.dataset.ed){dEl.dataset.ed="1";const sEl=tr.querySelector(".ton-dsrc");if(sEl)sEl.innerHTML='Nhập tay<span class="kr">직접 입력</span>'}
+  const dau=E.numv(dEl.value),nhap=+tr.dataset.nhap||0;
   const sd=+tr.dataset.sd||0,price=+tr.dataset.price||0,btpq=+tr.dataset.btp||0,huy=+tr.dataset.huy||0,cuoiSS=dau+nhap-sd-huy;
   const cEl=tr.querySelector('[data-o="cuoiss"]');if(cEl)cEl.textContent=f2.format(cuoiSS);
   const kkRaw=tr.dataset.kk!==undefined?tr.dataset.kk:"";
@@ -12173,6 +12185,16 @@ $("#ton-list").addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")re
 $("#ton-list").addEventListener("click",e=>{const g=e.target.closest(".gtog");if(!g||e.target.closest("button,input,a"))return;
   const k=g.dataset.gk,c=!TONC.has(k);c?TONC.add(k):TONC.delete(k);g.classList.toggle("gcl",c);
   g.closest("table").querySelectorAll('tr[data-g="'+k+'"]').forEach(r=>r.classList.toggle("gc",c))});
+/* lấy Tồn đầu kỳ của kỳ đang xem theo tồn cuối thực tế kỳ trước: bỏ dấu sửa tay của các mã có số kỳ trước */
+async function tonDauPull(){const k=curKy();if(!k){toast("Chưa chọn kỳ");return}
+  const pid=prevKyId(),pk=pid&&D.ky[pid];if(!pk){toast("Kỳ này chưa có kỳ trước để lấy số");return}
+  const pcv=btpConv(PREVT.items),items=clone(D.ton);let n=0,miss=0;
+  Object.keys(items).forEach(c=>{const t=items[c];if(isBk(c)||!t||!t.dt)return;const pv=tonPrevOf(c,pcv);if(pv==null){miss++;return}
+    const r=Object.assign({},t);delete r.dt;r.dau=pv;items[c]=r;n++});
+  if(!n){toast(miss?"Các mã điền tay chưa có số kiểm kê ở kỳ trước, giữ nguyên":"Tồn đầu kỳ đang theo đúng kỳ trước");return}
+  if(!await confirmBox("Đặt lại Tồn đầu kỳ của "+n+" mã đã điền tay theo tồn cuối thực tế của "+(pk.ten||pid)+"? Số đã điền tay của các mã này sẽ được thay."+(miss?" "+miss+" mã chưa kiểm kê ở kỳ trước được giữ số điền tay.":""),{title:"Lấy tồn đầu kỳ từ kỳ trước",ok:"Lấy số kỳ trước"}))return;
+  clearTimeout(tonT);try{await saveTon(items);toast("Đã lấy tồn đầu kỳ của "+n+" mã theo kỳ trước")}catch(e){failed(e)}}
+$("#t-dprev").onclick=tonDauPull;
 $("#t-add").onclick=()=>{PENDTON.unshift({ma:""});renderTon(curKy());const f=document.querySelector('#ton-list tr[data-pend="0"] [data-f="ma"]');if(f)f.focus()};
 ["#t-q"].forEach(s=>$(s).addEventListener("input",schedQ));$("#t-diff").addEventListener("change",()=>{if($("#t-diff").checked)$("#t-unc").checked=false;schedule()});
 $("#t-unc").addEventListener("change",()=>{if($("#t-unc").checked)$("#t-diff").checked=false;schedule()});
@@ -12180,7 +12202,13 @@ $("#k-imp").onclick=()=>openImport("kk");
 $("#t-imp").onclick=()=>openImport("ton");
 $("#t-tpl").onclick=tplTon;
 /* ---------- kiểm kê: nhập số kiểm kê thực tế (NVL thô + BTP), lưu chung tài liệu tồn kho nên tự cập nhật sang Đối chiếu tồn kho ---------- */
-let KPEND=[];
+let KPEND=[],KKV="nvl";
+try{if(localStorage.getItem("giavonbanh:kkv")==="btp")KKV="btp"}catch(e){}
+function kkSetView(v){KKV=v==="btp"?"btp":"nvl";try{localStorage.setItem("giavonbanh:kkv",KKV)}catch(e){}
+  document.querySelectorAll("#v-kk [data-kkv]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.kkv===KKV?"true":"false"));
+  const u=$("#k-unc");if(u)u.closest("label").classList.toggle("hidden",KKV==="btp");
+  const a=$("#k-add");if(a)a.classList.toggle("hidden",KKV==="btp")}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#v-kk [data-kkv]");if(!b)return;if(b.dataset.kkv===KKV)return;kkSetView(b.dataset.kkv);renderKk(curKy())});
 function kkRowHtml(r,gk){
   const L=kkShown(r.ma),l0=L[0];
   let h='<tr data-g="'+gk+'"'+gcls(gk)+' data-kma="'+esc(r.ma)+'" data-li="0" data-ss="'+r.cuoiSS+'" data-btp="'+(r.btpq||0)+'">'+
@@ -12212,7 +12240,7 @@ function kkHeadHtml(k,all){
     '<span class="pill '+(fin?"ok":"warn")+'">'+(fin?"Đã kiểm kê đủ":"Đang kiểm kê")+'</span></div>'+
     '<div class="kksum"><div><span class="code">Đã kiểm kê<span class="kr">실사 완료</span></span><b>'+done+' / '+tot+' mã</b><div class="kkbar"><i style="width:'+pc+'%"></i></div></div>'+
     '<div><span class="code">Chênh lệch tổng (giá trị)<span class="kr">차이 합계</span></span><b class="'+(dif>0.5?"dpos":dif<-0.5?"dneg":"")+'">'+(dif>0.5?"+":"")+m0(dif)+'</b><span class="code">'+diffN+' mã lệch</span></div>'+
-    '<div><span class="code">Tồn đầu kỳ<span class="kr">기초재고</span></span><b>'+(pk?'Lấy từ '+esc(pk.ten||pid):'Nhập tay (chưa có kỳ trước)')+'</b><span class="code">= kiểm kê thực tế kỳ trước</span></div></div></div>';
+    '<div><span class="code">Tồn đầu kỳ<span class="kr">기초재고</span></span><b>'+(pk?'Theo '+esc(pk.ten||pid):'Nhập tay (chưa có kỳ trước)')+'</b><span class="code">Sửa tay ở Báo cáo › Nguyên liệu</span></div></div></div>';
 }
 function renderKk(k){
   $("#ton-codes").innerHTML=allMatCodes().sort(cmpVi).map(c=>'<option value="'+esc(c)+'">'+esc(matName(c))+'</option>').join("");
@@ -12224,7 +12252,10 @@ function renderKk(k){
   if(bpF)rows=rows.filter(r=>!r.bp||r.bp===bpF||r.bp==="shared");
   if(onlyUnc)rows=rows.filter(r=>r.tong==null);
   rows.sort((a,b)=>cmpVi(a.ma,b.ma));
-  let h='<h3 style="margin:10px 12px 6px">Kiểm kê NVL thô<span class="kr">원재료 실사</span></h3><div class="kkfr"><table class="ed kkt"><thead><tr><th>Mã · Tên<span class="kr">코드·이름</span></th><th>ĐVT<span class="kr">단위</span></th><th class="n">Tồn đầu kỳ<span class="kr">기초재고</span></th><th class="n">Tồn cuối sổ sách<span class="kr">장부 기말재고</span></th><th class="n">Kiểm kê NVL thô<span class="kr">원재료 실사</span></th><th class="n">Quy đổi từ BTP<span class="kr">반제품 환산</span></th><th class="n">Tổng tồn cuối thực tế<span class="kr">실제 기말재고 합계</span></th><th class="n">Chênh lệch SL<span class="kr">수량 차이</span></th><th>Khu vực kiểm kê<span class="kr">실사 구역</span></th><th>Ghi chú<span class="kr">비고</span></th><th></th></tr></thead><tbody>';
+  kkSetView(KKV);
+  if(KKV==="btp"){const btpHtml=btpBlockHtml(bpF,q).replace(/^<div style="margin:0 0 12px">/,'');
+    $("#kk-list").style.opacity="";putHtml($("#kk-list"),kkHeadHtml(k,all)+(btpHtml?'<h3 class="kk-h">Kiểm kê bán thành phẩm (BTP)<span class="kr">반제품 실사</span></h3><div class="kkfr">'+btpHtml:'<div class="code kk-h">Chưa có bán thành phẩm (BTP) nào có định mức để kiểm kê.</div>'));return}
+  let h='<h3 class="kk-h">Kiểm kê NVL thô<span class="kr">원재료 실사</span></h3><div class="kkfr"><table class="ed kkt"><thead><tr><th>Mã · Tên<span class="kr">코드·이름</span></th><th>ĐVT<span class="kr">단위</span></th><th class="n">Tồn đầu kỳ<span class="kr">기초재고</span></th><th class="n">Tồn cuối sổ sách<span class="kr">장부 기말재고</span></th><th class="n">Kiểm kê NVL thô<span class="kr">원재료 실사</span></th><th class="n">Quy đổi từ BTP<span class="kr">반제품 환산</span></th><th class="n">Tổng tồn cuối thực tế<span class="kr">실제 기말재고 합계</span></th><th class="n">Chênh lệch SL<span class="kr">수량 차이</span></th><th>Khu vực kiểm kê<span class="kr">실사 구역</span></th><th>Ghi chú<span class="kr">비고</span></th><th></th></tr></thead><tbody>';
   KPEND.forEach((p,i)=>{
     h+='<tr data-kpend="'+i+'"><td colspan="2"><input type="text" class="code" data-list="ton-codes" data-f="ma" value="'+esc(p.ma||"")+'" placeholder="Mã NVL hoặc BTP"></td><td class="n">—</td><td class="n">—</td>'+
       '<td class="n"><input type="text" inputmode="decimal" class="money" data-empty-ok data-f="kiemke" value="" placeholder="Số kiểm kê"></td><td class="n"><span class="code">—</span></td><td class="n"><span class="code">—</span></td><td class="n"><span class="code">—</span></td>'+
@@ -12239,9 +12270,7 @@ function renderKk(k){
       h+='<tr class="grp gtog'+(TONC.has('k-'+key)?' gcl':'')+'" data-gk="k-'+key+'" style="border-top:2px solid var(--ink)"><td colspan="11"><span class="gar"></span><b>'+esc(label)+'</b> <span class="code">'+done+' / '+list.length+' mã đã kiểm kê</span></td></tr>';
       list.forEach(r=>h+=kkRowHtml(r,'k-'+key))})}
   h+='</tbody></table></div>';
-  const btpHtml=btpBlockHtml(bpF,q).replace(/^<div style="margin:0 0 12px">/,'');
-  const bq=btpHtml?'<h3 style="margin:14px 12px 6px">Kiểm kê bán thành phẩm (BTP)<span class="kr">반제품 실사</span></h3><div class="kkfr">'+btpHtml:'';
-  $("#kk-list").style.opacity="";putHtml($("#kk-list"),kkHeadHtml(k,all)+tonSumHtml(k)+(bq||'<div class="code" style="margin:8px 12px">Chưa có bán thành phẩm (BTP) nào có định mức để kiểm kê.</div>')+h);
+  $("#kk-list").style.opacity="";putHtml($("#kk-list"),kkHeadHtml(k,all)+tonSumHtml(k)+h);
 }
 function kkRead(){
   const items=clone(D.ton),bset=btpCodes(),G={},BG={};
@@ -12367,7 +12396,7 @@ function tplTon(){
   const ws=sheet(rows,[14,46,9,16]);styleTitle(ws,0,4);styleNote(ws,1);
   styleTable(ws,3,rows.length-1,[{},{},{align:"center"},{align:"right",fmt:"#,##0.00"}]);
   XLSX.utils.book_append_sheet(wb,ws,"Nhập tồn kho");
-  XLSX.utils.book_append_sheet(wb,guide(["1. Mỗi dòng là một mã NVL. Giữ nguyên dòng tiêu đề cột (dòng 4).","2. Tồn đầu kỳ: số tồn đầu kỳ (nếu kỳ trước đã kiểm kê thì đã điền sẵn). Dùng cùng ĐVT với mã (VD: gram). Nhập trong kỳ không nhập ở đây: số này lấy từ Tổng hợp nhập của tab Nhập mua NVL.","3. Để trống thì giữ nguyên số đang có trong hệ thống.","4. Có thể thêm mã mới ở các dòng trống cuối bảng.","5. Số kiểm kê thực tế nhập ở tab Kiểm kê, không nhập ở đây.","6. Nhập file: tab Đối chiếu tồn kho → Nhập file Excel. Dữ liệu áp dụng cho kỳ đang chọn."]),"Hướng dẫn");
+  XLSX.utils.book_append_sheet(wb,guide(["1. Mỗi dòng là một mã NVL. Giữ nguyên dòng tiêu đề cột (dòng 4).","2. Tồn đầu kỳ: số tồn đầu kỳ (nếu kỳ trước đã kiểm kê thì đã điền sẵn). Dùng cùng ĐVT với mã (VD: gram). Nhập trong kỳ không nhập ở đây: số này lấy từ Tổng hợp nhập của tab Nhập mua NVL.","3. Để trống thì giữ nguyên số đang có trong hệ thống.","4. Có thể thêm mã mới ở các dòng trống cuối bảng.","5. Số kiểm kê thực tế nhập ở tab Kiểm kê, không nhập ở đây.","6. Nhập file: Báo cáo › Nguyên liệu → Nhập file Excel. Dữ liệu áp dụng cho kỳ đang chọn."]),"Hướng dẫn");
   saveXlsx(wb,"Mau_nhap_ton_kho.xlsx");
 }
 $("#k-tpl").onclick=tplKk;
@@ -12714,7 +12743,7 @@ function renderChk(ch){
 }
 
 /* ---------- events ---------- */
-const TABNAME={cogsb:"Giá vốn Bar",sxb:"Quầy bar",nm:"Nhập mua NVL",hom:"Hôm nay",cogs:"Giá vốn",bom:"Định mức",nl:"Đơn giá NVL",dm:"Vật tư, hàng hoá, sản phẩm",th:"Tổng hợp nguyên liệu sử dụng theo định mức",kk:"Kiểm kê BTP & NVL",ton:"Đối chiếu tồn kho",tk:"Nhập liệu",tks:"Tồn kho thành phẩm",tkx:"Báo cáo",tkc:"Store - Warehouse - Kitchen",huy:"Huỷ NVL & BTP",kp:"Chi phí vận hành",pt:"Phân tích giữa các kỳ",chk:"Kiểm tra dữ liệu",ls:"Lịch sử chỉnh sửa"};
+const TABNAME={cogsb:"Giá vốn Bar",sxb:"Quầy bar",nm:"Nhập mua NVL",hom:"Hôm nay",cogs:"Giá vốn",bom:"Định mức",nl:"Đơn giá NVL",dm:"Vật tư, hàng hoá, sản phẩm",th:"Tổng hợp nguyên liệu sử dụng theo định mức",kk:"Kiểm kê BTP & NVL",ton:"Nguyên liệu",tk:"Nhập liệu",tks:"Tồn kho thành phẩm",tkx:"Báo cáo",tkc:"Store - Warehouse - Kitchen",huy:"Huỷ NVL & BTP",kp:"Chi phí vận hành",pt:"Phân tích giữa các kỳ",chk:"Kiểm tra dữ liệu",ls:"Lịch sử chỉnh sửa"};
 const TABHEAD={
   cogsb:["Giá vốn & sản xuất","원가·생산","Giá vốn từng món Bar theo kỳ, tính riêng theo định mức và chi phí của từng cửa hàng. Không cộng chung với Bakery."],
   sxb:["Inventory","재고","Quầy bar: số ly pha chế mỗi ngày cho từng cửa hàng, tự lấy từ Fabi và sửa tay được. Số này dùng để tính NVL và giá vốn Bar của từng cửa hàng."],
@@ -12726,8 +12755,8 @@ const TABHEAD={
   dm:["Danh mục","품목 목록","Nguyên liệu và thành phẩm theo Drink / Bakery, kèm thông tin sản phẩm: nhóm, loại, ĐVT, giá bán của kỳ, định mức, sản lượng. Nhập từ form mẫu danh mục hàng hoặc danh mục món FABI."],
   th:["Giá vốn & sản xuất","원가·생산","Tổng nguyên liệu đã dùng để sản xuất trong kỳ (định mức × sản lượng), theo bộ phận."],
   kk:["Kho & sản lượng","재고·생산량","Nhập số kiểm kê thực tế cuối kỳ (NVL thô và bán thành phẩm). Số liệu tự cập nhật sang Đối chiếu tồn kho."],
-  huy:["Kho & sản lượng","재고·생산량","Ghi nhận từng lần huỷ NVL hoặc BTP (BTP tự quy ra NVL theo định mức). Số huỷ theo mã NVL tự chuyển sang Đối chiếu tồn kho (Tồn cuối sổ sách = Tồn đầu + Nhập − Sử dụng − Huỷ)."],
-  ton:["Kho & sản lượng","재고·생산량","Tồn đầu kỳ + nhập − sử dụng − huỷ = tồn sổ sách, đối chiếu với kiểm kê thực tế cuối kỳ."],
+  huy:["Kho & sản lượng","재고·생산량","Ghi nhận từng lần huỷ NVL hoặc BTP (BTP tự quy ra NVL theo định mức). Số huỷ theo mã NVL tự chuyển sang Nguyên liệu (Tồn cuối sổ sách = Tồn đầu + Nhập − Sử dụng − Huỷ)."],
+  ton:["Nguyên liệu","원재료","Tồn đầu kỳ + nhập − sử dụng − huỷ = tồn sổ sách, đối chiếu với kiểm kê thực tế cuối kỳ. Bakery và Bar xem riêng."],
   tk:["Inventory (thành phẩm)","재고 추적","Nhập số liệu thành phẩm theo cửa hàng và ngày: nhận từ bếp, điều chuyển, bán, huỷ, B2B, kiểm kê. Nhập từ file Excel / CSV / PDF. Bếp sản xuất tự chuyển sang Giá vốn, kiểm kê và tồn tự chuyển sang Kiểm kê và Đối chiếu tồn kho."],
   tks:["Inventory (thành phẩm)","재고 추적","Tồn kho thành phẩm theo cửa hàng trong khoảng ngày đã chọn."],
   tkx:["Inventory (thành phẩm)","재고 추적","Báo cáo tổng hợp của Inventory, chia theo từng loại nhập xuất (nhận từ bếp, điều chuyển, xuất bán, huỷ, B2B, điều chỉnh), kiểm kê và đối chiếu. Số liệu lấy từ Nhập liệu, Đối chiếu, Tồn kho và B2B; xuất file ở tab này."],
@@ -12845,7 +12874,7 @@ setTimeout(tkLoad,0);
    - Các trang Inventory luôn là Bakery.
    - Sản lượng Bar theo cửa hàng, theo ngày: ky/<kỳ>/data/sxd {items:{"YYYY-MM-DD@@<idCH>":{mã:số ly,_m:{mã:1 nếu sửa tay}}}}; tự lấy từ Fabi.
    - Chi phí vận hành Bar nhập thẳng theo cửa hàng: ky/<kỳ>.cpCh=[{ten,v:{<idCH>:số tiền}}]. Có số thì thay cho cách cũ (% và chia theo sản lượng). */
-const BPT={cogs:1,bom:1,th:1,nl:1,kp:1,dm:1};
+const BPT={cogs:1,bom:1,th:1,nl:1,kp:1,dm:1,ton:1};
 let BPSEL="bakery";try{if(localStorage.getItem("giavonbanh:bpsel")==="bar")BPSEL="bar"}catch(e){}
 function bpWant(t){if(t==="cogsb"){BPSEL="bar";try{localStorage.setItem("giavonbanh:bpsel","bar")}catch(e){}return"bar"}if(t==="sxb")return"bar";if(BPT[t])return BPSEL;return"bakery"}
 function bpForTab(t){const w=bpWant(t);if(GBP!==w){GBP=w;try{localStorage.setItem("giavonbanh:gbp",w)}catch(e){}document.documentElement.setAttribute("data-gbp",w)}
@@ -13146,7 +13175,7 @@ async function saveKyNow(){clearTimeout(kyT);const n=readKy();if(!n)return;n.chi
 document.addEventListener("input",e=>{const tr=e.target.closest&&e.target.closest("#k-vol tr[data-p]");if(tr&&e.target.dataset.f==="ma"){const info=volInfo(e.target.value);tr.querySelector('[data-o="ten"]').textContent=info.ten||(e.target.value.trim()?"Không tìm thấy mã":"");tr.querySelector('[data-o="nhom"]').textContent=info.nhom;tr.querySelector('[data-o="dm"]').innerHTML=e.target.value.trim()?info.dm:""}});
 document.addEventListener("input",e=>{if(e.target.closest("#ky-body,#kp-body")&&e.target.matches("input")&&e.target.id!=="k-vq"){clearTimeout(kyT);kyT=setTimeout(saveKyNow,700)}});
 document.addEventListener("change",e=>{if(e.target.closest("#ky-body,#kp-body")&&e.target.matches("input[type=date]"))saveKyNow()});
-document.addEventListener("focusout",e=>{const el=e.target;if(el.matches&&el.matches('input.money[data-f="kiemke"],input.money[data-f="nhap"],input.money[data-f="dau"]')){const m=/^\s*([\d.,]+)\s*([^\d\s.,].*?)\s*$/.exec(el.value),tr=el.closest("tr"),code=tr&&(tr.dataset.kma||tr.dataset.ma);
+document.addEventListener("focusout",e=>{const el=e.target;if(el.matches&&el.matches('input.money[data-f="kiemke"],input.money[data-f="nhap"]')){const m=/^\s*([\d.,]+)\s*([^\d\s.,].*?)\s*$/.exec(el.value),tr=el.closest("tr"),code=tr&&(tr.dataset.kma||tr.dataset.ma);
   if(m&&code){const it=D.mh.items[code],qd=it&&it.qd,mul=qd?E.unitMul(code,D,m[2]):1,known=qd&&(String(qd.base).toLowerCase()===m[2].toLowerCase()||Object.keys(qd.u||{}).some(k=>k.toLowerCase()===m[2].toLowerCase()));
     if(known){const q=E.numv(m[1])*mul;el.value=String(Math.round(q*1e6)/1e6).replace(".",",");toast(m[1]+" "+m[2]+" = "+f2.format(q)+" "+(it.dvt||qd.base))}}}},true);
 document.addEventListener("focusout",e=>{if(e.target.matches&&e.target.matches("input.money")){if(e.target.hasAttribute("data-empty-ok")&&e.target.value.trim()==="")return;const v=E.numv(e.target.value);e.target.value=m0(v)}});
@@ -13482,7 +13511,7 @@ let IMP_MODE="";
 function openImport(scope,mode){IMP_SCOPE=typeof scope==="string"?scope:"";IMP_MODE=mode==="add"&&IMP_SCOPE==="ky"?"add":"";
   const impTitle=IMP_SCOPE==="sp"?"Nhập thông tin sản phẩm từ Excel":IMP_SCOPE==="bom"?"Nhập định mức từ Excel":IMP_SCOPE==="nl"?"Nhập đơn giá NVL từ Excel":IMP_SCOPE==="ky"?(IMP_MODE==="add"?"Nhập bổ sung sản lượng từ Excel":"Nhập sản lượng & chi phí từ Excel"):IMP_SCOPE==="kk"?"Nhập kiểm kê từ Excel":IMP_SCOPE==="ton"?"Nhập đối chiếu tồn kho từ Excel":IMP_SCOPE==="dm"?"Nhập danh mục hàng từ Excel":"Nhập dữ liệu từ file Excel";
   $("#imp-title").innerHTML=impTitle+kr(impTitle);
-  $("#imp-hint").innerHTML=IMP_SCOPE==="sp"?'Dùng file <b>danh mục món xuất từ FABI</b> (cột Mã món, Tên, Giá, Đơn vị, Tên nhóm, Tên loại) hoặc form mẫu của tab này. Ô để trống giữ nguyên giá trị cũ.':IMP_SCOPE==="bom"?'Dùng sheet <b>DATA</b> (Mã thành phẩm, Mã nguyên liệu, Định lượng/1sp…) hoặc sheet “DATA (nhập lại)” trong file xuất định mức, hoặc <b>form mẫu định mức</b> (tải ở tab Định mức). Form có 2 sheet: <b>DATA</b> (thành phẩm) và <b>DATA BTP</b> (bán thành phẩm, kèm sản lượng 1 mẻ); cả hai có cột Bộ phận Bakery/Drink.':IMP_SCOPE==="nl"?'Dùng <b>mẫu đơn giá chuẩn</b> hoặc <b>mẫu chi tiết mua hàng</b> (tải ở tab Đơn giá NVL), hoặc file “Chi tiết mua hàng” xuất từ MISA.':IMP_SCOPE==="ky"?(IMP_MODE==="add"?'Chọn file sản lượng cần <b>bổ sung vào kỳ đang chọn</b>: báo cáo nhập kho thành phẩm xuất từ IPOS hoặc <b>form mẫu sản lượng &amp; chi phí</b> (cột Mã, Số lượng). Sản lượng đang có không bị xoá; chọn cách gộp bên dưới sau khi đọc file.':'Dùng <b>form mẫu sản lượng &amp; chi phí</b> (tải ở tab này), hoặc báo cáo nhập kho thành phẩm xuất từ IPOS và sheet EXPENDS.'):IMP_SCOPE==="kk"?'Dùng <b>form mẫu kiểm kê</b> (tải ở tab Kiểm kê): cột Loại (NVL/BTP), Mã, Số kiểm kê thực tế cuối kỳ, Khu vực kiểm kê. Ô để trống giữ nguyên giá trị cũ.':IMP_SCOPE==="ton"?'Dùng <b>form mẫu nhập tồn kho</b> (tải ở tab Đối chiếu tồn kho): cột Mã NVL, Tồn đầu kỳ, Nhập trong kỳ. Ô để trống giữ nguyên giá trị cũ; số kiểm kê nhập ở tab Kiểm kê.':IMP_SCOPE==="dm"?'Dùng <b>form mẫu danh mục hàng</b> (Nhập file Excel → Tải form mẫu): một sheet chung cho nguyên liệu và thành phẩm, các cột Loại (NL/TP), Bộ phận, Mã, Tên, ĐVT, Nhóm, Loại món, Giá bán kỳ này, Bán thành phẩm. Cũng đọc được file <b>danh mục món xuất từ FABI</b> (Mã món, Tên, Giá, Đơn vị, Tên nhóm, Tên loại). Ô để trống giữ nguyên giá trị cũ, dữ liệu bạn đã nhập tay không bị xóa. Giá bán áp dụng cho kỳ đang chọn.':'Chọn file dạng như <b>COST BAKERY</b>, hoặc từng file xuất riêng: chi tiết mua hàng (MISA), danh mục món (FABI), báo cáo nhập kho thành phẩm (IPOS), bảng định mức (sheet DATA), chi phí sản xuất (sheet EXPENDS), hoặc các form mẫu của ứng dụng.';
+  $("#imp-hint").innerHTML=IMP_SCOPE==="sp"?'Dùng file <b>danh mục món xuất từ FABI</b> (cột Mã món, Tên, Giá, Đơn vị, Tên nhóm, Tên loại) hoặc form mẫu của tab này. Ô để trống giữ nguyên giá trị cũ.':IMP_SCOPE==="bom"?'Dùng sheet <b>DATA</b> (Mã thành phẩm, Mã nguyên liệu, Định lượng/1sp…) hoặc sheet “DATA (nhập lại)” trong file xuất định mức, hoặc <b>form mẫu định mức</b> (tải ở tab Định mức). Form có 2 sheet: <b>DATA</b> (thành phẩm) và <b>DATA BTP</b> (bán thành phẩm, kèm sản lượng 1 mẻ); cả hai có cột Bộ phận Bakery/Drink.':IMP_SCOPE==="nl"?'Dùng <b>mẫu đơn giá chuẩn</b> hoặc <b>mẫu chi tiết mua hàng</b> (tải ở tab Đơn giá NVL), hoặc file “Chi tiết mua hàng” xuất từ MISA.':IMP_SCOPE==="ky"?(IMP_MODE==="add"?'Chọn file sản lượng cần <b>bổ sung vào kỳ đang chọn</b>: báo cáo nhập kho thành phẩm xuất từ IPOS hoặc <b>form mẫu sản lượng &amp; chi phí</b> (cột Mã, Số lượng). Sản lượng đang có không bị xoá; chọn cách gộp bên dưới sau khi đọc file.':'Dùng <b>form mẫu sản lượng &amp; chi phí</b> (tải ở tab này), hoặc báo cáo nhập kho thành phẩm xuất từ IPOS và sheet EXPENDS.'):IMP_SCOPE==="kk"?'Dùng <b>form mẫu kiểm kê</b> (tải ở tab Kiểm kê): cột Loại (NVL/BTP), Mã, Số kiểm kê thực tế cuối kỳ, Khu vực kiểm kê. Ô để trống giữ nguyên giá trị cũ.':IMP_SCOPE==="ton"?'Dùng <b>form mẫu nhập tồn kho</b> (tải ở Báo cáo › Nguyên liệu): cột Mã NVL, Tồn đầu kỳ, Nhập trong kỳ. Ô để trống giữ nguyên giá trị cũ; số kiểm kê nhập ở tab Kiểm kê.':IMP_SCOPE==="dm"?'Dùng <b>form mẫu danh mục hàng</b> (Nhập file Excel → Tải form mẫu): một sheet chung cho nguyên liệu và thành phẩm, các cột Loại (NL/TP), Bộ phận, Mã, Tên, ĐVT, Nhóm, Loại món, Giá bán kỳ này, Bán thành phẩm. Cũng đọc được file <b>danh mục món xuất từ FABI</b> (Mã món, Tên, Giá, Đơn vị, Tên nhóm, Tên loại). Ô để trống giữ nguyên giá trị cũ, dữ liệu bạn đã nhập tay không bị xóa. Giá bán áp dụng cho kỳ đang chọn.':'Chọn file dạng như <b>COST BAKERY</b>, hoặc từng file xuất riêng: chi tiết mua hàng (MISA), danh mục món (FABI), báo cáo nhập kho thành phẩm (IPOS), bảng định mức (sheet DATA), chi phí sản xuất (sheet EXPENDS), hoặc các form mẫu của ứng dụng.';
   $("#imp-rep").closest("label").classList.toggle("hidden",IMP_MODE==="add"||IMP_SCOPE==="dm");
   IMP=null;$("#imp-file").value="";$("#imp-found").innerHTML="";$("#imp-msg").textContent="";$("#imp-prog").classList.add("hidden");$("#imp-go").disabled=true;
   if(typeof XLSX==="undefined"&&!window.XLSXRead)$("#imp-msg").textContent="Không tải được thư viện đọc Excel. Kiểm tra kết nối mạng rồi mở lại trang.";
@@ -13594,9 +13623,9 @@ $("#imp-go").onclick=async()=>{
         const nk=[...new Set([].concat(...Object.values(d.kk).map(x=>x.lines.map(l=>l.kv))).filter(v=>v&&(D.kho||[]).indexOf(v)<0))];if(nk.length)await saveKho((D.kho||[]).concat(nk))}step("Đã lưu kiểm kê")}
     if(on("ton")){const d=IMP.ton.d,mh=clone(D.mh);let addN=false;Object.keys(d.items).forEach(c=>{if(!mh.items[c]&&d.items[c].ten){mh.items[c]=d.items[c];addN=true}});
       if(addN)await setDoc("master/muahang",mh);
-      {const bs=btpCodes(),nt=clone(D.ton);Object.keys(d.ton).forEach(c=>{const x=d.ton[c];
+      {const bs=btpCodes(),nt=clone(D.ton),pcv=btpConv(PREVT.items);Object.keys(d.ton).forEach(c=>{const x=d.ton[c];
         if(bs[c]){if(x.kiemke!=null){const r=Object.assign({},nt[BK+c]||{});delete r.ks;r.kiemke=x.kiemke;nt[BK+c]=r}return}
-        const r=Object.assign({dau:0,nhap:0},nt[c]||{});if(x.dau!=null)r.dau=x.dau;if(x.kiemke!=null){r.kiemke=x.kiemke;delete r.ks}nt[c]=r});
+        const r=Object.assign({dau:0,nhap:0},nt[c]||{});if(x.dau!=null){const pv=tonPrevOf(c,pcv);r.dau=x.dau;if(r.dt||pv==null||Math.abs(pv-x.dau)>1e-6)r.dt=1}if(x.kiemke!=null){r.kiemke=x.kiemke;delete r.ks}nt[c]=r});
         await saveTon(nt)}step("Đã lưu đối chiếu tồn kho")}
     if(REP&&(on("bom")||on("bar")||on("btpb"))){
       const keep=new Set(bomList.map(b=>E.docId(b.ma))),stale=Object.keys(D.dm).filter(id=>{if(keep.has(id))return false;const d0=D.dm[id],isBar=(d0.bp||"bakery")==="bar";if(d0.btp)return on("btpb");return (on("bar")&&isBar)||(on("bom")&&!isBar)});
@@ -13939,7 +13968,7 @@ const ALLX_KR_STATIC={
 const ALLX_SECS=[
   ["dm","Vật tư, hàng hoá, sản phẩm","상품 목록"],["cogs","Giá vốn (COGS)","매출원가"],["bom","Định mức","소요량"],
   ["nl","Đơn giá NVL","원재료 단가"],["kp","Chi phí vận hành","운영비"],["th","Tổng hợp nguyên liệu sử dụng theo định mức","소요량 기준 원재료 사용 종합","Tổng hợp NVL theo định mức"],
-  ["huy","Huỷ NVL & BTP","폐기"],["kk","Kiểm kê","재고 실사"],["ton","Đối chiếu tồn kho","재고 대사"],["pt","Phân tích giữa các kỳ","기간별 분석"]];
+  ["huy","Huỷ NVL & BTP","폐기"],["kk","Kiểm kê","재고 실사"],["ton","Nguyên liệu","재고 대사"],["pt","Phân tích giữa các kỳ","기간별 분석"]];
 const HANGUL=/[ㄱ-ㆎ가-힣]/;
 function allxKrDict(){
   const m={};document.querySelectorAll(".kr").forEach(k=>{const p=k.parentElement;if(!p||p.querySelectorAll(":scope>.kr").length!==1)return;
@@ -15113,7 +15142,7 @@ function saveNGC(){try{localStorage.setItem("giavonbanh:ngclosed",JSON.stringify
 const NGCHEV='<span class="chev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>';
 /* Cửa hàng nằm trong trang Danh mục: menu chỉ có mục Danh mục, đang ở Cửa hàng thì vẫn sáng mục Danh mục */
 /* trang gộp: menu chỉ hiện một mục cho mỗi nhóm tab, các tab con chuyển bằng nút ở đầu trang */
-const SEGS=[{home:"tk",menu:"Số liệu hàng ngày",menuKr:"일일 데이터",tabs:[["tk","Thành phẩm theo cửa hàng","완제품"],["sxb","Quầy bar","바 카운터"],["huy","Xuất huỷ NVL & BTP","폐기"]]},{home:"tkx",menu:"Báo cáo",menuKr:"보고서",tabs:[["tkx","Thành phẩm","완제품"],["ton","Nguyên liệu: đối chiếu & chênh lệch","원재료 대조"]]}];
+const SEGS=[{home:"tk",menu:"Số liệu hàng ngày",menuKr:"일일 데이터",tabs:[["tk","Thành phẩm theo cửa hàng","완제품"],["sxb","Quầy bar","바 카운터"],["huy","Xuất huỷ NVL & BTP","폐기"]]},{home:"tkx",menu:"Báo cáo",menuKr:"보고서",tabs:[["tkx","Thành phẩm","완제품"],["ton","Nguyên liệu","원재료"]]}];
 const segOf=t=>SEGS.find(g=>g.tabs.some(x=>x[0]===t));
 const navTab=t=>{const g=segOf(t);return g?g.home:t};
 function segHtml(t){const g=segOf(t);if(!g)return"";return'<label class="segsel"><span class="sl">Mục</span><select data-dmsel aria-label="'+esc(g.menu)+'">'+g.tabs.map(x=>'<option value="'+x[0]+'"'+(x[0]===t?" selected":"")+'>'+esc(x[1])+'</option>').join("")+'</select></label>'}
@@ -15733,6 +15762,14 @@ html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#
 #v-nm .nm-vw button+button{border-left:1px solid #CBD2D6}
 #v-nm .nm-vw button[aria-pressed=true]{background:#0E7490;color:#fff}
 #v-nm .nm-vw button .kr{display:none}
+#v-kk .kk-vw{display:inline-flex;border:1px solid #CBD2D6;border-radius:6px;overflow:hidden;background:#fff;flex:0 0 auto}
+#v-kk .kk-vw button{border:0;background:transparent;padding:0 12px;min-height:30px;font:inherit;font-size:13px;color:#34393C;cursor:pointer;white-space:nowrap}
+#v-kk .kk-vw button+button{border-left:1px solid #CBD2D6}
+#v-kk .kk-vw button[aria-pressed=true]{background:#0E7490;color:#fff}
+#v-kk .kk-vw button .kr{display:none}
+#v-kk .kk-h{margin:10px 12px 6px}
+#v-ton .ton-dnote{margin:0 0 10px}
+#v-ton .ton-dsrc{font-size:11px;white-space:nowrap}
 #v-nm[data-v=ct] .nm-th,#v-nm[data-v=th] .nm-ct{display:none!important}
 #v-nm .nm-hist{display:inline-flex;gap:4px;flex:0 0 auto}
 #nm-sum{margin:0 0 8px;min-height:1em}
@@ -15882,7 +15919,7 @@ function fmt(n){return String(Math.round(n*1e6)/1e6).replace(".",",")}
 /* mỗi ô số được bọc trong span.qd-f có độ rộng cố định; ô chọn đơn vị (nếu mã có quy đổi) nằm gọn bên trong ô số như hậu tố, nút ⇄ đứng sau nên mọi dòng thẳng hàng */
 function wrap(inp){var f=document.createElement("span");f.className="qd-f";var had=document.activeElement===inp;inp.parentNode.insertBefore(f,inp);f.appendChild(inp);if(had)inp.focus();return f}
 function plus(f,title,fn){var pb=document.createElement("button");pb.type="button";pb.className="btn sm qd-plus";pb.title=title;pb.setAttribute("aria-label",title);pb.textContent="⇄";pb.onclick=fn;f.insertAdjacentElement("afterend",pb)}
-function add(root){root.querySelectorAll('input.money[data-f="kiemke"],input.money[data-f="nhap"],input.money[data-f="dau"]:not([readonly])').forEach(function(inp){
+function add(root){root.querySelectorAll('input.money[data-f="kiemke"],input.money[data-f="nhap"]').forEach(function(inp){
   if(inp.dataset.qds||inp.dataset.qdb)return;var tr=inp.closest("tr"),c=code(tr);if(!c)return;var u=units(c);
   if(!u){inp.dataset.qdb="1";plus(wrap(inp),"Thêm quy đổi đơn vị cho mã này",function(){window.__qdQuick(c,reset)});return}
   inp.dataset.qds="1";
@@ -16619,7 +16656,7 @@ var IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=
 var isMac=/Mac|iPhone|iPad/.test(navigator.platform||"");
 function side(){var nb=document.getElementById("navbox");if(!nb||document.getElementById("u-side"))return;var d=document.createElement("div");d.id="u-side";d.innerHTML='<div class="u-ws"><i>BF</i><span>BAKERY FOREMOST</span></div><button type="button" class="u-kbtn" id="u-k">'+IC+'<span>Tìm trang…</span><kbd>'+(isMac?"⌘":"Ctrl")+' K</kbd></button>';nb.insertBefore(d,nb.firstChild);d.querySelector("#u-k").addEventListener("click",function(e){e.stopPropagation();openPal()})}
 var SUB={tk:"Số liệu hàng ngày",sxb:"Số liệu hàng ngày",huy:"Số liệu hàng ngày",tkx:"Báo cáo",ton:"Báo cáo"};
-var SUBN=[["tk","Thành phẩm theo cửa hàng"],["sxb","Quầy bar"],["huy","Xuất huỷ NVL & BTP"],["tkx","Báo cáo thành phẩm"],["ton","Nguyên liệu: đối chiếu & chênh lệch"]];
+var SUBN=[["tk","Thành phẩm theo cửa hàng"],["sxb","Quầy bar"],["huy","Xuất huỷ NVL & BTP"],["tkx","Báo cáo thành phẩm"],["ton","Nguyên liệu"]];
 function items(){var out=[],seen={};document.querySelectorAll("#tabs-pop .ngwrap").forEach(function(w){var gn=(w.querySelector(".ngrp>span:not(.chev):not(.kr)")||{}).textContent||"";w.querySelectorAll("button[role=tab]").forEach(function(b){var t=b.getAttribute("data-tab"),n=b.getAttribute("title")||b.textContent.trim();if(!t||seen[t])return;seen[t]=1;if(SUB[t]){SUBN.forEach(function(s){if(SUB[s[0]]===n||SUB[s[0]]===SUB[t]){if(seen["s:"+s[0]])return;seen["s:"+s[0]]=1;out.push({t:s[0],n:s[1],g:SUB[s[0]]})}})}else out.push({t:t,n:n,g:gn})})});return out}
 function fold(s){return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D").toLowerCase()}
 var pal=null,sel=0,list=[];
