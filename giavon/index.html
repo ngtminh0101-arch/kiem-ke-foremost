@@ -17412,18 +17412,20 @@ dialog[data-dlrm] .dh :is(button,a,input,select,textarea,label,summary){cursor:p
       h.title=ax==="x"?"Kéo sang trái / phải để thu hẹp / mở rộng · Bấm đúp để về cỡ mặc định":ax==="y"?"Kéo lên / xuống để thu nhỏ / phóng to · Bấm đúp để về cỡ mặc định":"Kéo chéo để đổi cả chiều rộng và chiều cao · Bấm đúp để về cỡ mặc định";
       d.appendChild(h);bindH(d,h);return h});
     d.__dlr=hs;return hs}
-  function place(h,l,t,w,hh){var s=h.style;s.left=l+"px";s.top=t+"px";if(w!=null)s.width=w+"px";if(hh!=null)s.height=hh+"px";
-    /* Nếu hộp thoại đang có transform (hiệu ứng mở), toạ độ fixed tính theo hộp thoại: bù lại độ lệch */
-    var r=h.getBoundingClientRect(),dx=Math.round(r.left-l),dy=Math.round(r.top-t);if(dx||dy){s.left=(l-dx)+"px";s.top=(t-dy)+"px"}}
-  /* Tay kéo nằm sát mép trong của popup, tránh thanh cuộn của chính popup (popup có thể là khung chứa của phần tử fixed nên phần thò ra ngoài bị cắt) */
+  /* Đặt tay kéo theo toạ độ của khung chứa nó: hộp thoại có transform (hiệu ứng mở) thì là chính hộp thoại, không thì là màn hình.
+     Lấy gốc toạ độ bằng cách đặt tay kéo góc ở (0,0) rồi đo, sau đó đặt cả 3 tay kéo NẰM GỌN TRONG vùng nhìn thấy của popup (lùi 1px, làm tròn xuống).
+     Tay kéo thò ra ngoài dù chỉ nửa điểm ảnh sẽ làm popup hiện thanh cuộn, bảng xếp chữ lại, popup đổi cỡ, tay kéo đặt lại, thanh cuộn tắt… lặp mãi nên popup rung. */
+  function put(h,v){var s=h.style,k=["left","top","width","height"];k.forEach(function(n,i){var x=v[i]==null?"":v[i]+"px";if(s[n]!==x)s[n]=x})}
   function sync(d){if(!ok(d)){if(d.__dlr)d.__dlr.forEach(function(h){h.style.display="none"});return}
-    var hs=handles(d),r=d.getBoundingClientRect(),cs=getComputedStyle(d),c=hs[2].offsetWidth||18,bx=hs[0].offsetWidth||9,by=hs[1].offsetHeight||9;
+    var hs=handles(d),cs=getComputedStyle(d),c=hs[2].offsetWidth||18,bx=hs[0].offsetWidth||9,by=hs[1].offsetHeight||9;
     var bl=parseFloat(cs.borderLeftWidth)||0,br=parseFloat(cs.borderRightWidth)||0,bt=parseFloat(cs.borderTopWidth)||0,bb=parseFloat(cs.borderBottomWidth)||0;
-    var sx=Math.max(0,d.offsetWidth-d.clientWidth-bl-br),sy=Math.max(0,d.offsetHeight-d.clientHeight-bt-bb),R=r.right-br-sx,B=r.bottom-bb-sy;
-    hs.forEach(function(h){h.style.display=""});
-    place(hs[0],Math.round(R-bx),Math.round(r.top+12),null,Math.max(0,Math.round(B-r.top-12-c)));
-    place(hs[1],Math.round(r.left+12),Math.round(B-by),Math.max(0,Math.round(R-r.left-12-c)),null);
-    place(hs[2],Math.round(R-c),Math.round(B-c))}
+    var sx=Math.max(0,d.offsetWidth-d.clientWidth-bl-br),sy=Math.max(0,d.offsetHeight-d.clientHeight-bt-bb);
+    hs.forEach(function(h){if(h.style.display)h.style.display=""});
+    put(hs[2],[0,0]);var q=hs[2].getBoundingClientRect(),r=d.getBoundingClientRect();
+    var ox=r.left+bl-q.left,oy=r.top+bt-q.top,W=Math.floor(r.width-bl-br-sx)-1,H=Math.floor(r.height-bt-bb-sy)-1;
+    put(hs[0],[Math.floor(ox+W-bx),Math.ceil(oy+12),null,Math.max(0,Math.floor(H-12-c))]);
+    put(hs[1],[Math.ceil(ox+12),Math.floor(oy+H-by),Math.max(0,Math.floor(W-12-c)),null]);
+    put(hs[2],[Math.floor(ox+W-c),Math.floor(oy+H-c)])}
   function drag(d,e,ax,el){var de=document.documentElement;e.preventDefault();el.setPointerCapture(e.pointerId);
     var r0=pin(d),x0=e.clientX,y0=e.clientY,X=ax==="x"||ax==="xy",Y=ax==="y"||ax==="xy",M=ax==="m";
     if(!M)el.classList.add("on");de.classList.add("dlr-drag");de.setAttribute("data-ax",ax);
@@ -17447,10 +17449,14 @@ dialog[data-dlrm] .dh :is(button,a,input,select,textarea,label,summary){cursor:p
     d.addEventListener("pointerdown",function(e){if(e.button!==0||e.pointerType==="touch"||!ok(d))return;var hd=e.target.closest&&e.target.closest(".dh");
       if(!hd||hd.closest("dialog")!==d||e.target.closest("button,a,input,select,textarea,label,summary,[contenteditable]"))return;drag(d,e,"m",hd)});
     d.addEventListener("dblclick",function(e){var hd=e.target.closest&&e.target.closest(".dh");if(hd&&hd.closest("dialog")===d&&!e.target.closest("button,a,input,select,textarea")&&ok(d))reset(d)})}
-  var ro=window.ResizeObserver?new ResizeObserver(function(es){es.forEach(function(en){sync(en.target)})}):null;
+  /* Chỉ đặt lại tay kéo khi khung ngoài của popup đổi cỡ (thanh cuộn hiện / tắt không tính), để không có vòng lặp đổi cỡ */
+  var ro=window.ResizeObserver?new ResizeObserver(function(es){es.forEach(function(en){var b=en.borderBoxSize&&en.borderBoxSize[0],t=en.target,k=b?Math.round(b.inlineSize)+"x"+Math.round(b.blockSize):"";
+    if(k&&t.__dlrk===k)return;t.__dlrk=k;sync(t)})}):null;
   function opened(d){if(!ok(d)){if(d.dataset.dlro)restore(d);sync(d);return}
     bindMove(d);var s=SAVED[d.id];if(s&&!d.dataset.dlrs){size(d,Math.min(s.w,window.innerWidth-8),Math.min(s.h,window.innerHeight-8))}
-    if(ro&&!d.__dlro){d.__dlro=1;ro.observe(d);d.addEventListener("scroll",function(){if(d.__dlr)sync(d)},{passive:true})}sync(d);requestAnimationFrame(function(){sync(d)});setTimeout(function(){sync(d)},320)}
+    if(ro&&!d.__dlro){d.__dlro=1;ro.observe(d,{box:"border-box"});d.addEventListener("scroll",function(){if(d.__dlr)sync(d)},{passive:true});
+      /* Nội dung đổi làm thanh cuộn hiện / tắt mà khung ngoài giữ nguyên: đặt lại tay kéo khi chuột vào popup */
+      d.addEventListener("pointerenter",function(){if(d.__dlr)sync(d)})}sync(d);requestAnimationFrame(function(){sync(d)});setTimeout(function(){sync(d)},320)}
   function css(R){if(R.getElementById&&R.getElementById("dlr-css"))return;var s=document.getElementById("dlr-css");if(s)R.appendChild(s.cloneNode(true))}
   var mo=new MutationObserver(function(m){m.forEach(function(x){if(x.target.tagName==="DIALOG")opened(x.target)})});
   mo.observe(document.documentElement,{attributes:true,attributeFilter:["open"],subtree:true});
