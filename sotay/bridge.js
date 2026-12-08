@@ -215,7 +215,9 @@
   /* ---------- Gmail + Google Calendar: thay cho kết nối của claude.ai ---------- */
   var G_SCOPES = ['https://www.googleapis.com/auth/gmail.send', 'https://www.googleapis.com/auth/calendar.events'];
   var GTK = 'st_gtok', gtok = null;
-  try { var gc = JSON.parse(sessionStorage.getItem(GTK) || 'null'); if (gc && gc.u && gc.exp > Date.now() + 60000) gtok = gc; } catch (e) {}
+  /* giữ quyền trong localStorage để thoát app rồi mở lại (kể cả app ở màn hình chính iPhone) vẫn còn, cho đến khi Google hết hạn (khoảng 1 giờ) */
+  var GWAS = 'st_gwas';
+  try { sessionStorage.removeItem(GTK); var gc = JSON.parse(localStorage.getItem(GTK) || 'null'); if (gc && gc.u && gc.exp > Date.now() + 60000) gtok = gc; else localStorage.removeItem(GTK); } catch (e) {}
   function gErr(code, msg) { var e = new Error(msg || code); e.code = code; return e; }
   function tokOk() { var u = auth.currentUser; return !!(u && gtok && gtok.u === u.uid && gtok.exp > Date.now() + 60000); }
   /* Mở cửa sổ Google xin quyền: chỉ gọi khi người dùng vừa bấm nút, để trình duyệt không chặn. */
@@ -230,7 +232,7 @@
       var t = r && r.credential && r.credential.accessToken;
       if (!t) throw gErr('consent_required', 'Google không trả quyền.');
       gtok = { t: t, u: u.uid, exp: Date.now() + 55 * 60000 };
-      try { sessionStorage.setItem(GTK, JSON.stringify(gtok)); } catch (e) {}
+      try { localStorage.setItem(GTK, JSON.stringify(gtok)); localStorage.setItem(GWAS, u.uid); } catch (e) {}
       return t;
     }, function (e) {
       var c = e && e.code || '';
@@ -238,7 +240,7 @@
       throw gErr('consent_required', 'Chưa cấp quyền Google' + (c ? ' (' + c + ')' : '') + '.');
     });
   }
-  function dropToken() { gtok = null; try { sessionStorage.removeItem(GTK); } catch (e) {} }
+  function dropToken() { gtok = null; try { localStorage.removeItem(GTK); } catch (e) {} }
   function gFetch(url, opt) {
     if (!tokOk()) return Promise.reject(gErr('consent_required', 'Quyền Google đã hết hạn, bấm "Cho phép" để cấp lại.'));
     opt = opt || {};
@@ -310,7 +312,7 @@
     request: function () { return askToken().then(function () { return 'granted'; }, function () { return 'prompt'; }); }
   };
 
-  window.ST = { auth: auth, fs: fs, root: ROOT, roles: ROLES, enc: enc, dec: dec, ready: ready, isAdmin: function () { return st.admin; }, email: function () { return st.email || ''; }, signOut: function () { return auth.signOut(); } };
+  window.ST = { auth: auth, fs: fs, root: ROOT, roles: ROLES, enc: enc, dec: dec, ready: ready, isAdmin: function () { return st.admin; }, gExp: function () { return tokOk() ? gtok.exp : 0; }, gWas: function () { try { var u = auth.currentUser; return !!(u && localStorage.getItem(GWAS) === u.uid); } catch (e) { return false; } }, email: function () { return st.email || ''; }, signOut: function () { dropToken(); return auth.signOut(); } };
   window.claude = {
     use: function (name) {
       return ready.then(function () {
