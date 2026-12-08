@@ -32,7 +32,7 @@
       (document.body || document.documentElement).appendChild(g);
     }
     g.innerHTML = '<div style="background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);border:1px solid rgba(255,255,255,.7);box-shadow:0 0 0 1px #E3E6E8,0 18px 40px -22px rgba(31,41,51,.45);border-radius:18px;max-width:440px;width:100%;padding:22px">' +
-      '<div style="display:flex;align-items:center;gap:10px;margin:0 0 14px"><img src="logo.png" alt="" width="36" height="36" style="display:block"><b style="font-size:16px">Sổ tay kế toán</b></div>' +
+      '<div style="display:flex;align-items:center;gap:10px;margin:0 0 14px"><img src="logo.png?v=3" alt="" width="36" height="36" style="display:block"><b style="font-size:16px">Sổ tay kế toán</b></div>' +
       html + '</div>';
     return g;
   }
