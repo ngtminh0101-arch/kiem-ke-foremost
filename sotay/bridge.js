@@ -28,11 +28,11 @@
     if (!g) {
       g = document.createElement('div');
       g.id = 'st-gate';
-      g.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#EDEFF1;display:flex;align-items:center;justify-content:center;padding:16px;font:14px/1.5 "Be Vietnam Pro",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#161C20';
+      g.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#EDEFF1;display:flex;align-items:center;justify-content:center;padding:16px;font:14px/1.5 "Lexend",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#161C20';
       (document.body || document.documentElement).appendChild(g);
     }
     g.innerHTML = '<div style="background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);border:1px solid rgba(255,255,255,.7);box-shadow:0 0 0 1px #E3E6E8,0 18px 40px -22px rgba(31,41,51,.45);border-radius:18px;max-width:440px;width:100%;padding:22px">' +
-      '<div style="display:flex;align-items:center;gap:10px;margin:0 0 14px"><span style="width:34px;height:34px;border-radius:10px;background:#1F2933;display:inline-flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="#fff" d="M5 8h6v1.6H8.9V16H7.1V9.6H5zM12 8h1.9l1.6 4.6L17.1 8H19v8h-1.6v-5.1l-1.4 4h-1.1l-1.3-4V16H12z"/></svg></span><b style="font-size:16px">Sổ tay kế toán</b></div>' +
+      '<div style="display:flex;align-items:center;gap:10px;margin:0 0 14px"><img src="logo.png" alt="" width="36" height="36" style="display:block"><b style="font-size:16px">Sổ tay kế toán</b></div>' +
       html + '</div>';
     return g;
   }

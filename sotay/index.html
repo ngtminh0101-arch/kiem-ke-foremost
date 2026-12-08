@@ -12,9 +12,9 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
-<script src="bridge.js?v=1"></script>
+<script src="bridge.js?v=2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap">
 <style>
 /* Bố cục: dải đầu màu than, thanh bên xám nhạt phẳng, nội dung là các tấm trắng viền mảnh trên nền xám phẳng (theo app Foremost) */
 :root{
@@ -27,7 +27,7 @@
   --bad:#B42318; --bad-soft:rgba(180,35,24,.09);
   --in-soft:rgba(30,122,79,.07); --out-soft:rgba(214,140,20,.09);
   --scrim:rgba(14,18,21,.38);
-  --f:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f:"Lexend",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --ground:#1B2024; --side:#20262A; --panel:#262C31; --sunk:#2C3338; --edge:rgba(255,255,255,.09);
@@ -55,7 +55,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* Dải đầu */
 .band{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;background:var(--band);color:var(--band-ink);box-shadow:0 8px 24px -16px rgba(0,0,0,.6)}
 .bandin{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;min-height:48px;padding-block:6px;padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
-.logo{width:24px;height:24px;border-radius:6px;display:block;flex:none;background:#E2E6E9}.logo svg{display:block;width:24px;height:24px}
+.logo{width:28px;height:28px;display:block;flex:none}.logo img{display:block;width:28px;height:28px}
 .band h1{font-size:14px;font-weight:600;margin:0;white-space:nowrap}
 .band .co{font-size:11.5px;color:var(--band-mute);border-left:1px solid rgba(255,255,255,.22);padding-left:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:52ch}
 .spacer{flex:1}
@@ -357,7 +357,7 @@ tr:hover .xdel,.xdel:focus-visible,.xdel.arm{opacity:1}
 <body>
 <header class="band">
   <div class="bandin">
-    <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#1F2933" d="M5 8h6v1.6H8.9V16H7.1V9.6H5zM12 8h1.9l1.6 4.6L17.1 8H19v8h-1.6v-5.1l-1.4 4h-1.1l-1.3-4V16H12z"/></svg></span>
+    <span class="logo" aria-hidden="true"><img src="logo.png" alt=""></span>
     <h1>Sổ tay kế toán</h1>
     <span class="co" id="bandCo">Tất cả công ty</span>
     <span class="spacer"></span>
