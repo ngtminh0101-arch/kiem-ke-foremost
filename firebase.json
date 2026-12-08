@@ -9,7 +9,8 @@
         ".github/**",
         "**/.*",
         "bakery/**",
-        "giavon/**"
+        "giavon/**",
+        "sotay/**"
       ],
       "redirects": [
         {
@@ -74,6 +75,34 @@
     {
       "site": "giavon-foremost",
       "public": "giavon",
+      "ignore": [
+        "**/.*",
+        "firestore.rules.txt"
+      ],
+      "headers": [
+        {
+          "source": "**/*.@(html|js)",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "/",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "site": "tm01-account",
+      "public": "sotay",
       "ignore": [
         "**/.*",
         "firestore.rules.txt"

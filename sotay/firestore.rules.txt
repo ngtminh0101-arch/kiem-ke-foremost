@@ -1,0 +1,14 @@
+// Dán vào Firebase Console → Firestore → Rules, BÊN TRONG khối "match /databases/{database}/documents { ... }",
+// ngay sau phần "HẾT PHẦN GIÁ VỐN BÁNH". Dùng lại các hàm signedIn(), myEmail(), ownerEmail() đã có sẵn.
+
+    // ===== SỔ TAY KẾ TOÁN (app tm01-account.web.app) — danh sách tài khoản RIÊNG: st_roles/main =====
+    // Sổ có thông tin đăng nhập các công ty, nên chỉ chủ sở hữu và người có tên trong st_roles/main mới đọc được.
+    function stRolesPath() { return /databases/$(database)/documents/st_roles/main; }
+    function stRoles() { return exists(stRolesPath()) ? get(stRolesPath()).data : {}; }
+    function stAdmin() { return signedIn() && (myEmail() == ownerEmail() || myEmail() in stRoles().get('admins', [])); }
+    function stMember() { return stAdmin() || (signedIn() && myEmail() in stRoles().get('staff', [])); }
+    match /st_roles/{d} { allow read: if stMember(); allow write: if stAdmin(); }
+    match /st_users/{uid} { allow read: if stMember(); allow write: if stMember() && request.auth.uid == uid; allow delete: if stAdmin(); }
+    match /st_locks/{d} { allow read, write: if stMember(); }
+    match /st_root/{document=**} { allow read, write: if stMember(); }
+    // ===== HẾT PHẦN SỔ TAY KẾ TOÁN =====
