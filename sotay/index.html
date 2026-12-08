@@ -1110,6 +1110,7 @@ function newTodo(c){var T=TODAY(),dc=c?c.id:'';
 }
 function rStateHtml(){
   if(MAIL==='checking'||MAIL==='unavailable'||MAIL==='viewer')return '';
+  if(scriptOn())return RC.toEmail?'<div class="rstate"><span class="dt2 ok">Nhắc việc tự gửi bằng Apps Script'+(RC.calSync?', kể cả Google Calendar':'')+'. Không cần mở app hay gia hạn quyền.</span></div>':'<div class="rstate"><span class="dt2 bad">Chưa nhập email nhận nhắc</span> <button class="btn sm" type="button" data-rset>Nhập email</button></div>';
   if(!RC.toEmail)return '<div class="rstate"><span class="dt2 bad">Chưa nhập email nhận nhắc</span> <button class="btn sm" type="button" data-rset>Nhập email</button></div>';
   var needM=MAIL!=='ready',needC=RC.calSync&&CAL!=='ready'&&!CALMSG,was=!!(window.ST&&ST.gWas&&ST.gWas()),exp=window.ST&&ST.gExp?ST.gExp():0;
   if(needM||needC){var what=needM&&RC.calSync?'Gmail và Google Calendar':needM?'Gmail':'Google Calendar';
@@ -1202,11 +1203,12 @@ function refreshCal(){if(!MCP){CAL='unavailable';return Promise.resolve()}if(!OW
   return permState('Google Calendar').then(function(st){CAL=st==='granted'?'ready':st==='unavailable'?'none':'need';schedule()})}
 function grant(n){(PERM?PERM.request(['mcp:'+n]).catch(function(){}):Promise.resolve()).then(function(){return refreshMail().then(refreshCal)}).then(function(){
   var ok=n==='Gmail'?MAIL==='ready':CAL==='ready';if(!ok)toast('Chưa được cấp quyền. Anh bấm lại và chọn Cho phép trong cửa sổ Google.');else if(n!=='Gmail')calRun(true)})}
+function scriptOn(){var a=Date.parse(RC.scriptAt||'');return !!a&&Date.now()-a<15*6e4}
 function isRemindDue(t,now){if(!t||t.done||!t.remindAt)return false;if(!t.reminded)return t.remindAt<=now;if(!RC.repeatDaily)return false;
   var today=now.slice(0,10),last=t.lastRemindDate||(t.sentAt||t.remindAt).slice(0,10);return t.remindAt.slice(0,10)<today&&last<today&&now.slice(11)>=t.remindAt.slice(11,16)}
 var ticking=false;
 function tick(){
-  if(ticking||!DB||!READY||MAIL!=='ready'||!OWNER||RC.autoSend===false||!RC.toEmail)return;
+  if(ticking||!DB||!READY||scriptOn()||MAIL!=='ready'||!OWNER||RC.autoSend===false||!RC.toEmail)return;
   ticking=true;var now=ymdhm(new Date());
   var due=Object.keys(TODO).map(function(k){return TODO[k]}).filter(function(t){return isRemindDue(t,now)});
   var chain=Promise.resolve(),stop=false;
@@ -1250,7 +1252,7 @@ function calErr(e){var m={needs_reauth:'Kết nối Google Calendar đã hết h
 var calBusy=false,calDirty=false,calT=null,calFail={};
 function calSchedule(){calDirty=true;clearTimeout(calT);calT=setTimeout(function(){calRun()},1500)}
 function calRun(force){var res={n:0,err:null};
-  if(!DB||!MCP||!READY||!OWNER||!RC.calSync||CAL!=='ready')return Promise.resolve(res);
+  if(!DB||!MCP||!READY||!OWNER||!RC.calSync||CAL!=='ready'||scriptOn())return Promise.resolve(res);
   if(calBusy){calDirty=true;return Promise.resolve(res)}
   if(!force&&document.visibilityState==='hidden')return Promise.resolve(res);
   calBusy=true;calDirty=false;var stop=false,chain=Promise.resolve();
@@ -1277,7 +1279,7 @@ function remindSheet(){
    '<div class="f"><label for="rsDel">Tự xóa việc đã xong</label><select id="rsDel">'+[[-1,'Không tự xóa'],[0,'Ngay sau khi xong (khoảng 1 phút)'],[1,'Sau 1 ngày'],[7,'Sau 7 ngày'],[30,'Sau 30 ngày']].map(function(o){return '<option value="'+o[0]+'"'+(Number(RC.autoDeleteDays)===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></div></div>'+
    '<div class="sm-note" id="rsSt" aria-live="polite"></div>'+
    '<div class="actions"><button class="btn pri" type="submit">Lưu cài đặt</button><button class="btn" type="button" id="rsTest">Gửi email thử</button><button class="btn" type="button" id="rsDigNow">Gửi tổng hợp ngay</button><button class="btn" type="button" id="rsCalNow">Đồng bộ lại Calendar</button></div></form>',true);
-  function read(){return {toEmail:$('rsTo').value.trim(),autoSend:$('rsAuto').checked,repeatDaily:$('rsRep').checked,calSync:$('rsCal').checked,digestEnabled:$('rsDig').checked,digestTime:$('rsDT').value||'07:30',autoDeleteDays:Number($('rsDel').value),lastDigestDate:RC.lastDigestDate||''}}
+  function read(){return {scriptAt:RC.scriptAt||'',scriptBy:RC.scriptBy||'',toEmail:$('rsTo').value.trim(),autoSend:$('rsAuto').checked,repeatDaily:$('rsRep').checked,calSync:$('rsCal').checked,digestEnabled:$('rsDig').checked,digestTime:$('rsDT').value||'07:30',autoDeleteDays:Number($('rsDel').value),lastDigestDate:RC.lastDigestDate||''}}
   function store(){var o=read();Object.keys(o).forEach(function(k){RC[k]=o[k]});return save('meta','remind',o)}
   var st=$('rsSt');
   $('rsF').onsubmit=function(e){e.preventDefault();store().then(function(){closeSheet(true);toast('Đã lưu cài đặt nhắc việc');if(RC.calSync&&CAL==='need')grant(CALN);else calSchedule()})};
