@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sổ tay kế toán - Quản trị dữ liệu</title>
+<style>
+:root{--ink:#161C20;--mut:#616A70;--line:#DCE0E3;--bg:#EDEFF1;--acc:#0E7490;--bad:#B42318;--good:#1A7F37}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Be Vietnam Pro",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:18px;margin:0 0 12px}
+h2{font-size:15px;margin:0 0 8px}
+section{background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 12px}
+p{margin:0 0 8px}
+.mut{color:var(--mut)}
+button{border:0;border-radius:999px;background:var(--acc);color:#fff;font:600 14px inherit;padding:8px 14px;cursor:pointer}
+button.sec{background:#fff;color:var(--ink);border:1px solid #CBCFD1}
+button:disabled{opacity:.5;cursor:default}
+input[type=text],input[type=email],select{font:inherit;padding:7px 9px;border:1px solid #CBCFD1;border-radius:6px;min-width:0}
+input:focus,select:focus{outline:1px solid var(--acc);border-color:var(--acc)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+ul{margin:8px 0;padding:0;list-style:none}
+li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+#log{white-space:pre-wrap;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--mut);max-height:260px;overflow:auto}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;width:0;background:var(--acc)}
+a{color:var(--acc)}
+</style>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script src="bridge.js?v=1"></script>
+</head>
+<body>
+<main>
+  <h1>Sổ tay kế toán - Quản trị dữ liệu</h1>
+  <p class="mut"><a href="./">← Về app</a></p>
+
+  <section id="s-role" hidden>
+    <h2>Tài khoản được phép</h2>
+    <p class="mut">Chỉ email trong danh sách này mới mở được sổ tay. Sổ có thông tin đăng nhập các công ty, nên chỉ thêm người thật sự cần.</p>
+    <ul id="roles"></ul>
+    <div class="row">
+      <input type="email" id="newmail" placeholder="email@gmail.com" aria-label="Email cần thêm" style="flex:1 1 220px">
+      <select id="newrole" aria-label="Vai trò"><option value="staff">Nhân viên</option><option value="admins">Quản trị</option></select>
+      <button type="button" id="addrole">Thêm tài khoản</button>
+    </div>
+  </section>
+
+  <section id="s-imp" hidden>
+    <h2>Nhập dữ liệu từ file sao lưu</h2>
+    <p class="mut">Chọn file .json tải bằng nút <b>Sao lưu</b> trên dải đầu của sổ tay (bản artifact cũ hoặc bản web). Mục trùng sẽ bị thay bằng bản trong file. Mật khẩu vẫn ở dạng mã hoá, mở bằng đúng mã PIN cũ.</p>
+    <div class="row"><input type="file" id="file" accept=".json,application/json" aria-label="File sao lưu"><button type="button" id="go" disabled>Nhập vào Firebase</button></div>
+    <div class="bar"><i id="bar"></i></div>
+    <div id="log" role="status"></div>
+  </section>
+
+  <section id="s-exp" hidden>
+    <h2>Tải toàn bộ dữ liệu về máy</h2>
+    <p class="mut">Tải một file .json chứa toàn bộ sổ tay để lưu vào OneDrive làm bản sao lưu.</p>
+    <div class="row"><button type="button" id="exp" class="sec">Tải file sao lưu</button></div>
+    <div id="explog" class="mut" role="status"></div>
+  </section>
+</main>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function log(t){var l=$('log');l.textContent+=t+'\n';l.scrollTop=l.scrollHeight}
+  var roles={owner:'',admins:[],staff:[]};
+  function drawRoles(){
+    var h='';
+    if(roles.owner)h+='<li><span>'+esc(roles.owner)+' <span class="mut">(chủ sở hữu)</span></span></li>';
+    ['admins','staff'].forEach(function(k){(roles[k]||[]).forEach(function(m){
+      h+='<li><span>'+esc(m)+' <span class="mut">('+(k==='admins'?'quản trị':'nhân viên')+')</span></span><button type="button" class="sec" data-k="'+k+'" data-m="'+esc(m)+'">Gỡ</button></li>';
+    })});
+    $('roles').innerHTML=h||'<li class="mut">Chưa có tài khoản nào.</li>';
+  }
+  function saveRoles(){return ST.fs.doc(ST.roles).set(roles)}
+  window.claude.use('user').then(function(u){
+    if(!ST.isAdmin()){
+      document.querySelector('main').insertAdjacentHTML('beforeend','<section><p>Chỉ quản trị mới dùng được trang này.</p></section>');
+      return;
+    }
+    $('s-role').hidden=$('s-imp').hidden=$('s-exp').hidden=false;
+    return ST.fs.doc(ST.roles).get().then(function(s){
+      if(s.exists)roles=Object.assign({owner:'',admins:[],staff:[]},s.data());else roles.owner=ST.email();
+      drawRoles();
+    });
+  });
+  $('addrole').onclick=function(){
+    var m=$('newmail').value.trim().toLowerCase(),k=$('newrole').value;
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)){$('newmail').focus();return}
+    ['admins','staff'].forEach(function(x){roles[x]=(roles[x]||[]).filter(function(y){return String(y).toLowerCase()!==m})});
+    roles[k].push(m);
+    saveRoles().then(function(){$('newmail').value='';drawRoles()},function(e){alert('Không lưu được: '+(e.code||e.message))});
+  };
+  $('roles').onclick=function(e){
+    var b=e.target.closest('button[data-k]');if(!b)return;
+    var k=b.dataset.k,m=b.dataset.m;
+    roles[k]=(roles[k]||[]).filter(function(y){return y!==m});
+    saveRoles().then(drawRoles,function(e2){alert('Không lưu được: '+(e2.code||e2.message))});
+  };
+
+  var payload=null;
+  $('file').onchange=function(){
+    var f=this.files[0];payload=null;$('go').disabled=true;if(!f)return;
+    var r=new FileReader();
+    r.onload=function(){
+      try{var o=JSON.parse(r.result);if(!o||!Array.isArray(o.docs))throw new Error('thiếu mảng "docs"');
+        payload=o.docs;$('go').disabled=false;$('log').textContent='';log('Đã đọc '+payload.length+' tài liệu. Bấm "Nhập vào Firebase" để ghi.');
+      }catch(e){$('log').textContent='';log('File không đúng định dạng: '+e.message)}
+    };
+    r.readAsText(f);
+  };
+  $('go').onclick=function(){
+    if(!payload)return;
+    var b=$('go');b.disabled=true;$('file').disabled=true;
+    var i=0,n=payload.length,fail=0,done=0,MAXB=3000000;
+    function size(it){try{return JSON.stringify(it.d).length*2+200}catch(e){return 0}}
+    function one(it){
+      return ST.fs.doc(ST.root+it.p).set(ST.enc(it.d)).then(function(){done++},function(e){fail++;log('Lỗi tài liệu '+it.p+': '+(e.code||e.message))});
+    }
+    function next(){
+      if(i>=n){log('Xong: '+done+' tài liệu đã ghi, '+fail+' lỗi.');b.disabled=false;$('file').disabled=false;return}
+      var batch=ST.fs.batch(),items=[],bytes=0;
+      while(i<n&&items.length<200){
+        var it=payload[i];
+        if(!it||typeof it.p!=='string'||!it.d||typeof it.d!=='object'){i++;fail++;continue}
+        var sz=size(it);
+        if(items.length&&bytes+sz>MAXB)break;
+        i++;items.push(it);bytes+=sz;
+        batch.set(ST.fs.doc(ST.root+it.p),ST.enc(it.d));
+      }
+      if(!items.length){next();return}
+      batch.commit().then(function(){
+        done+=items.length;$('bar').style.width=Math.round(i/n*100)+'%';log('Đã ghi '+i+'/'+n);next();
+      },function(e){
+        log('Nhóm lỗi ('+(e.code||e.message)+'), ghi lại từng tài liệu…');
+        items.reduce(function(pr,it){return pr.then(function(){return one(it)})},Promise.resolve()).then(function(){
+          $('bar').style.width=Math.round(i/n*100)+'%';log('Đã xử lý '+i+'/'+n);next();
+        });
+      });
+    }
+    next();
+  };
+
+  var COLS=['companies','returns','accounts','links','todos','meta'];
+  $('exp').onclick=function(){
+    var b=$('exp'),L=$('explog');b.disabled=true;L.textContent='Đang đọc dữ liệu…';
+    var out=[],n=0;
+    function walk(path){
+      return ST.fs.collection(ST.root+path).get().then(function(qs){
+        var ps=[];
+        qs.docs.forEach(function(d){
+          out.push({p:path+'/'+d.id,d:ST.dec(d.data())});n++;
+        });
+        L.textContent='Đã đọc '+n+' tài liệu…';
+        return Promise.all(ps);
+      });
+    }
+    Promise.all(COLS.map(walk)).then(function(){
+      var blob=new Blob([JSON.stringify({app:'so-tay-ke-toan',docs:out,at:new Date().toISOString()})],{type:'application/json'});
+      var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+      a.download='so-tay-ke-toan-saoluu-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();
+      setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
+      L.textContent='Đã tải '+n+' tài liệu.';b.disabled=false;
+    },function(e){L.textContent='Lỗi: '+(e.code||e.message);b.disabled=false});
+  };
+})();
+</script>
+</body>
+</html>
