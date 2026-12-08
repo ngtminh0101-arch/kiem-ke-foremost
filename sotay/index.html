@@ -14,7 +14,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
-<script src="bridge.js?v=2"></script>
+<script src="bridge.js?v=3"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap">
 <style>
@@ -1062,6 +1062,7 @@ function vTodo(c,box){
   $('tNew').onclick=function(){newTodo(c)};
   if($('tSug'))$('tSug').onclick=function(){tSave({company:c.id,title:sug.title,due:sug.due,kind:'recurring',important:false,repeat:{type:'quarterly',interval:1,daysOfWeek:[]},steps:[],note:'Tạo từ sổ số liệu VAT',done:false,createdAt:new Date().toISOString()},uid('td_')).then(function(){toast('Đã thêm việc nộp tờ khai')})};
   box.querySelectorAll('[data-grant]').forEach(function(b){b.onclick=function(){grant(b.dataset.grant)}});
+  box.querySelectorAll('[data-rset]').forEach(function(b){b.onclick=remindSheet});
   if($('tScrim'))$('tScrim').onclick=function(){S.tsel=null;vTodo(c,box)};
   box.onfocusin=function(e){if(e.target.classList&&e.target.classList.contains('keep'))EDIT={todo:1}};
   box.onfocusout=function(e){if(e.target.classList&&e.target.classList.contains('keep'))endEdit()};
@@ -1109,11 +1110,12 @@ function newTodo(c){var T=TODAY(),dc=c?c.id:'';
 }
 function rStateHtml(){
   if(MAIL==='checking'||MAIL==='unavailable'||MAIL==='viewer')return '';
-  var p=[];
-  if(!RC.toEmail)p.push('<span class="dt2 bad">Chưa nhập email nhận nhắc</span>');
-  else p.push(MAIL==='ready'?'<span class="dt2 ok">Gmail sẵn sàng gửi nhắc</span>':MAIL==='need'?'<span class="dt2 bad">Chưa cho phép gửi qua Gmail</span> <button class="btn sm" type="button" data-grant="Gmail">Cho phép Gmail</button>':'<span class="dt2 bad">Chưa cấp quyền Gmail</span>');
-  if(RC.calSync)p.push(CALMSG?'<span class="dt2 bad">'+esc(CALMSG)+'</span>':CAL==='ready'?'<span class="dt2 ok">Đang đồng bộ Google Calendar</span>':CAL==='need'?'<span class="dt2 bad">Chưa cho phép Google Calendar</span> <button class="btn sm" type="button" data-grant="Google Calendar">Cho phép Calendar</button>':'<span class="dt2 bad">Chưa kết nối Google Calendar</span>');
-  return '<div class="rstate">'+p.join('')+'</div>'}
+  if(!RC.toEmail)return '<div class="rstate"><span class="dt2 bad">Chưa nhập email nhận nhắc</span> <button class="btn sm" type="button" data-rset>Nhập email</button></div>';
+  var needM=MAIL!=='ready',needC=RC.calSync&&CAL!=='ready'&&!CALMSG,was=!!(window.ST&&ST.gWas&&ST.gWas()),exp=window.ST&&ST.gExp?ST.gExp():0;
+  if(needM||needC){var what=needM&&RC.calSync?'Gmail và Google Calendar':needM?'Gmail':'Google Calendar';
+    return '<div class="rstate"><span class="dt2 bad">'+(was?'Quyền '+what+' đã hết hạn. Google chỉ cho trang web giữ quyền khoảng 1 giờ.':'Chưa cho phép gửi nhắc qua '+what+'.')+'</span> <button class="btn sm pri" type="button" data-grant="Gmail">'+(was?'Gia hạn':'Cho phép')+'</button></div>'}
+  var left=exp?Math.max(1,Math.round((exp-Date.now())/6e4)):0;
+  return '<div class="rstate"><span class="dt2 ok">'+(RC.calSync?'Gmail và Calendar':'Gmail')+' đang bật'+(left?', còn khoảng '+left+' phút':'')+'</span>'+(CALMSG?'<span class="dt2 bad">'+esc(CALMSG)+'</span>':'')+'</div>'}
 
 function fillDet(t){
   var el=$('tDet');if(!el||!t)return;var T=TODAY(),k=tKind(t),rp=t.repeat||{type:'none'},ds=rp.daysOfWeek||[];
@@ -1263,7 +1265,7 @@ function startRemind(){
   if(!window.claude||!window.claude.use){MAIL='unavailable';return}
   Promise.all(['mcp','permissions','user'].map(function(n){return window.claude.use(n).catch(function(){return null})})).then(function(a){MCP=a[0];PERM=a[1];
     return (a[2]?a[2].isOwner().catch(function(){return false}):Promise.resolve(false)).then(function(o){OWNER=!!o})})
-  .then(refreshMail).then(refreshCal).then(function(){setInterval(tick,30000);setTimeout(tick,4000);setInterval(cleanup,60000);setTimeout(cleanup,6000);calSchedule()})}
+  .then(refreshMail).then(refreshCal).then(function(){setInterval(function(){var ok=!!(window.ST&&ST.gExp&&ST.gExp()>Date.now()+60000);if((MAIL==='ready')!==ok||(RC.calSync&&(CAL==='ready')!==ok))refreshMail().then(refreshCal)},30000);setInterval(tick,30000);setTimeout(tick,4000);setInterval(cleanup,60000);setTimeout(cleanup,6000);calSchedule()})}
 function remindSheet(){
   openSheet('<div class="sheet-h"><div style="flex:1"><h2>Cài đặt nhắc việc</h2><p>Email nhắc gửi từ chính tài khoản Google anh đăng nhập sổ tay, không cần mật khẩu. Quyền Gmail và Calendar giữ khoảng 1 giờ, hết thì bấm Cho phép lại. Sổ tự gửi khi đến giờ nhắc lúc trang đang mở.</p></div><button class="btn" type="button" data-close>Đóng</button></div>'+
    '<form id="rsF" class="stack" style="gap:12px"><div class="f"><label for="rsTo">Email nhận nhắc (nhiều địa chỉ cách nhau dấu phẩy)</label><input id="rsTo" value="'+esc(RC.toEmail||'')+'" placeholder="ten@gmail.com" autocomplete="email"></div>'+
