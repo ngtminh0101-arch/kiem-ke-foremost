@@ -6,10 +6,10 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#1F2933">
 <title>Sổ tay kế toán</title>
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
-<link rel="icon" type="image/png" sizes="96x96" href="favicon-96.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=3">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=3">
+<link rel="icon" type="image/png" sizes="96x96" href="favicon-96.png?v=3">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -389,7 +389,7 @@ tr:hover .xdel,.xdel:focus-visible,.xdel.arm{opacity:1}
 <body>
 <header class="band">
   <div class="bandin">
-    <span class="logo" aria-hidden="true"><img src="logo.png" alt=""></span>
+    <span class="logo" aria-hidden="true"><img src="logo.png?v=3" alt=""></span>
     <h1>Sổ tay kế toán</h1>
     <span class="co" id="bandCo">Tất cả công ty</span>
     <span class="spacer"></span>
@@ -559,7 +559,7 @@ function renderOffline(){if(!READY){$('view').innerHTML='<div class="panel empty
 function vHome(){
   if(!READY){$('view').innerHTML='<div class="panel empty">Đang tải sổ tay…</div>';return}
   var cs=companies(),T=TODAY();
-  var h='<div class="head"><div><h2>Tổng quan</h2><p>'+cs.length+' công ty · việc cần làm và tình trạng tờ khai GTGT của từng công ty</p></div><span class="spacer"></span><button class="btn" type="button" id="hAddCo">Thêm công ty</button></div>';
+  var h='<div class="head"><div><h2>Tổng quan</h2><p>'+cs.length+' công ty và mục Cá nhân · bấm vào thẻ để mở</p></div><span class="spacer"></span><button class="btn" type="button" id="hAddCo">Thêm công ty</button></div>';
   if(!cs.length){h+='<div class="panel empty"><b>Sổ tay chưa có công ty nào</b><span>Thêm công ty đầu tiên, sau đó ghi tài khoản đăng nhập, số liệu VAT và việc cần làm cho công ty đó.</span><button class="btn pri" type="button" id="hAddCo2">Thêm công ty</button></div>';$('view').innerHTML=h;$('hAddCo').onclick=$('hAddCo2').onclick=function(){coSheet(null)};return}
   h+='<div class="cards">'+cs.map(function(c){
     var td=byCo(TODO,c.id).filter(function(t){return !t.done}),late=td.filter(function(t){return t.due&&t.due<T}).length,soon=td.filter(function(t){return t.due&&t.due>=T&&days(T,t.due)<=7}).length;
@@ -568,10 +568,7 @@ function vHome(){
      '<dl><dt>Việc chưa xong</dt><dd>'+td.length+'</dd><dt>Quá hạn</dt><dd'+(late?' style="color:var(--bad)"':'')+'>'+late+'</dd><dt>Đến hạn trong 7 ngày</dt><dd'+(soon?' style="color:var(--warn)"':'')+'>'+soon+'</dd>'+
      '<dt>Tờ khai gần nhất</dt><dd>'+(p?'Q'+p.period+'/'+p.year+' · '+lanLbl(p.last.amend):'Chưa có')+'</dd>'+(k?'<dt>'+(k[40]?'Phải nộp [40]':'Còn khấu trừ [43]')+'</dt><dd class="'+(k[40]?'pay':'credit')+'">'+money0(k[40]||k[43])+'</dd>':'')+'</dl></div>'}).join('')+(function(){var td=byCo(TODO,'me').filter(function(t){return !t.done}),late=td.filter(function(t){return t.due&&t.due<T}).length,soon=td.filter(function(t){return t.due&&t.due>=T&&days(T,t.due)<=7}).length,na=byCo(ACC,'me').length+byCo(LNK,'me').length;
     return '<div class="panel cocard me" tabindex="0" data-co="me"><div><b class="n">Cá nhân</b><div class="mst">Việc riêng của anh</div></div><dl><dt>Việc chưa xong</dt><dd>'+td.length+'</dd><dt>Quá hạn</dt><dd'+(late?' style="color:var(--bad)"':'')+'>'+late+'</dd><dt>Đến hạn trong 7 ngày</dt><dd'+(soon?' style="color:var(--warn)"':'')+'>'+soon+'</dd><dt>Tài khoản & link</dt><dd>'+na+'</dd></dl></div>'})()+'</div>';
-  var open=tSort(scopeTodos(null).filter(function(t){return !t.done&&t.due&&days(T,t.due)<=14})).sort(function(a,b){return a.due<b.due?-1:a.due>b.due?1:0});
-  h+='<section class="panel"><h3>Việc quá hạn và đến hạn trong 14 ngày <span class="spacer"></span><button class="btn sm" type="button" data-todos>Mở Việc cần làm</button></h3><div id="hTodo">'+(open.length?open.map(function(t){return tRow(t,true)}).join(''):'<div class="empty">Không có việc nào đến hạn trong 14 ngày tới.</div>')+'</div></section>';
   $('view').innerHTML=h;$('hAddCo').onclick=function(){coSheet(null)};
-  bindRows($('hTodo'),function(id){S.view='todos';S.tf='all';S.tq='';S.tsel=id;remember();render()});
   document.querySelectorAll('.cocard').forEach(function(el){el.onkeydown=function(e){if(e.key==='Enter'){S.view='co';S.co=el.dataset.co;remember();render()}}});
 }
 
