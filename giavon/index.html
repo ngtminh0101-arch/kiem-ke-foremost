@@ -1875,6 +1875,12 @@ td.nm .cd{margin-left:6px}
 td{font-family:var(--font);}
 
 td.nm .n{font-weight:500}
+/* nhãn "Chưa định mức" / "Định mức trống" cạnh tên món ở Số liệu hàng ngày (chữ nằm trong data-t để không lẫn vào tên khi đọc/xuất) */
+.dmt{display:inline-block;vertical-align:1px;margin-right:6px;padding:0 6px;border:1px solid;border-radius:999px;font-size:10.5px;font-weight:600;line-height:15px;letter-spacing:0;white-space:nowrap;cursor:help}
+.dmt::before{content:attr(data-t)}
+.dmt-none{background:#FCEBE8;color:#A3261C;border-color:#EDB9B1}
+.dmt-empty{background:#FFF4D6;color:#7A5200;border-color:#E8C25A}
+@media print{.dmt{display:none}}
 td.nm .cd,.cd{font-family:var(--mono);letter-spacing:0}
 td .z,td.z,.z{font-weight:400}
 
@@ -3329,6 +3335,11 @@ function entryColsAll0(store){
     {k:'bh',h:'Xuất bán',in:1,g:'o'},{k:'to',h:'Xuất ĐC',in:1,g:'o'},{k:'hu',h:'Xuất huỷ sếp',in:1,g:'o'},{k:'hh',h:'Xuất huỷ hết hạn',in:1,g:'o'},{k:'tc',h:'Xuất tái chế',t:'Hàng đem tái chế (làm lại thành sản phẩm khác). Trừ vào tồn, cộng vào Tổng xuất',in:1,g:'o'},{k:'xa',h:'Xuất điều chỉnh',t:'Đổi mã: số xuất khỏi mã này khi chuyển sang mã khác. Cộng vào Tổng xuất',in:1,g:'o'},{k:'tout',h:'Tổng xuất',g:'o'},
     {k:'close',h:'Tồn sổ sách',strong:1},{k:'kk',h:'Kiểm kê thực tế',in:1,g:'k'},{k:'diff',h:'Chênh lệch'}]);
 }
+/* Nhãn định mức cạnh tên sản phẩm: lấy từ báo cáo giá vốn (định mức của kỳ đang chọn). Báo cáo chưa tải định mức thì không gắn gì */
+function tkDmMap(){try{const A=parent.__rpApi;return A&&A.dmSt?A.dmSt():null}catch(e){return null}}
+function tkDmTag(M,c){if(!M)return'';const st=M.st(c);if(st==='ok')return'';const ky=M.ky?' ('+M.ky+')':'';
+  const t=st==='none'?'Chưa định mức':'Định mức trống',tip=st==='none'?'Mã này chưa có định mức'+ky+': báo cáo giá vốn chưa tính nguyên liệu cho mã này. Thêm ở trang Định mức.':'Định mức của mã này'+ky+' chưa có dòng nguyên liệu nào có định lượng, nên giá NVL đang bằng 0.';
+  return `<span class="dmt dmt-${st==='none'?'none':'empty'}" data-t="${t}" title="${esc(tip)}" role="img" aria-label="${t}"></span>`;}
 function renderEntry(){
   if(S.store==='B2B'){
     if(S.b2bv!=='grid')return renderB2B();
@@ -3353,10 +3364,10 @@ function renderEntry(){
     host.innerHTML=store==='BEP'&&S.onlyOver?'<div class="empty">Không có mã nào chia vượt sản lượng bếp.</div>':S.onlyNeg&&store!=='BEP'?'<div class="empty">Không có sản phẩm nào tồn sổ sách âm.</div>':'<div class="empty">Chưa có sản phẩm nào có số trong ngày này.<br>Bật “Hiện cả sản phẩm” hoặc gõ tên bánh vào ô tìm để nhập số mới.</div>';
     entrySum();return;
   }
-  const C=hcKeep(entryColsAll(store),store);
+  const C=hcKeep(entryColsAll(store),store),DMS=tkDmMap();
   const head=['<th class="nm">Sản phẩm</th>'].concat(C.map(c=>`<th class="${c.g?'g'+c.g:''}"${c.t?` title="${c.t}"`:''}>${c.h}</th>`));
   const xg=c=>(c.g==='i'||c.g==='o')?' data-g="'+c.g+((c.k==='tin'||c.k==='tout')?'t':'')+'"':'';
-  const rowHtml=p=>`<tr data-c="${esc(p.c)}"><td class="nm"><div class="n">${esc(p.n)}</div><div class="cd">${esc(p.c)}</div></td>${C.map(c=>(c.in?entryInput(store,p.c,c.k):`<td class="cv${c.strong?' strong':''}" data-k="${c.k}"></td>`).replace('<td ','<td'+xg(c)+' ')).join('')}</tr>`;
+  const rowHtml=p=>`<tr data-c="${esc(p.c)}"><td class="nm"><div class="n">${tkDmTag(DMS,p.c)}${esc(p.n)}</div><div class="cd">${esc(p.c)}</div></td>${C.map(c=>(c.in?entryInput(store,p.c,c.k):`<td class="cv${c.strong?' strong':''}" data-k="${c.k}"></td>`).replace('<td ','<td'+xg(c)+' ')).join('')}</tr>`;
   /* Tiêu đề hai tầng: nhóm Nhập / Xuất ở trên, cột con ở dưới; các cột còn lại gộp dọc hai hàng */
   const hsub=t=>{t=String(t).replace(/^(Xuất|Nhập)\s+/,'');return t.charAt(0).toUpperCase()+t.slice(1)};
   let hr1='<th class="nm" rowspan="2">Sản phẩm</th>',hr2='';
@@ -3470,10 +3481,10 @@ function renderEntryTl(){
     :c.t==='in'
     ?`<td class="in${j===0?' d0':''}${c.g?' g'+c.g:''}"><input type="number" inputmode="decimal" min="0" step="any" placeholder=" " data-f="${c.k}" data-d="${d}"${dis} aria-label="${esc(c.h)} ${esc(p.c)} ${d}"></td>`
     :`<td class="cv${j===0?' d0':''}${c.g?' g'+c.g:''}"></td>`).join('')).join('');
-  let h='<table><thead'+(solo?' class="no-r2"':'')+'>'+r1+r2+r3+'</thead><tbody>',lastG=null;
+  let h='<table><thead'+(solo?' class="no-r2"':'')+'>'+r1+r2+r3+'</thead><tbody>',lastG=null;const DMS=tkDmMap();
   const rowH=p=>{let s='';
     if(p.g!==lastG){lastG=p.g;s+=`<tr class="grp"><td class="nm gn">${esc(p.g)}</td><td colspan="${TL.days.length*nc}"></td></tr>`;}
-    return s+`<tr data-c="${esc(p.c)}"><td class="nm"><div class="n">${esc(p.n)}</div><div class="cd">${esc(p.c)}</div></td>${cells(p)}</tr>`;};
+    return s+`<tr data-c="${esc(p.c)}"><td class="nm"><div class="n">${tkDmTag(DMS,p.c)}${esc(p.n)}</div><div class="cd">${esc(p.c)}</div></td>${cells(p)}</tr>`;};
   /* 17/11: nhiều ngày thì chỉ dựng ngay 16 dòng đầu, các dòng sau dựng dần theo từng khung hình (dựng hết 30 nghìn ô một lượt mất vài giây) */
   tlStop();
   const FIRSTN=(list.length*TL.days.length*nc>2500)?16:list.length;
@@ -9666,6 +9677,10 @@ const realDm=()=>CHV?CHV.dm:D.dm;
 function realKy(){return CHV?CHV.ky:curKy()}
 function kyReal(){return CHV&&D.ky[CHV.kid]!==CHV.ky?Object.assign({},D.ky,{[CHV.kid]:CHV.ky}):D.ky}
 const isBarMa=ma=>{const b=realDm()[E.docId(ma)];return !!b&&b.bp==="bar"};
+/* Tình trạng định mức của một mã, theo đúng bộ định mức báo cáo giá vốn dùng: "ok" có định mức có NVL, "empty" có định mức nhưng chưa có dòng NVL nào có định lượng, "none" chưa có định mức (báo cáo không tính NVL cho mã này) */
+function dmSt(dm,m){const b=dm&&dm[E.docId(m)];if(!b||b.ma!==m)return"none";return(b.dong||[]).some(l=>l&&(Number(l.dl)||0)>0)?"ok":"empty"}
+const DMT_TXT={none:"Chưa định mức",empty:"Định mức trống"};
+function dmTagHtml(st,tip,txt){return st&&st!=="ok"?'<span class="dmt dmt-'+(st==="none"?"none":"empty")+'" data-t="'+esc(txt||DMT_TXT[st]||"")+'" title="'+esc(tip)+'" role="img" aria-label="'+esc(txt||DMT_TXT[st]||"")+'"></span>':""}
 function chDm(ch){
   const real=realDm();if(!ch||ch==="all")return real;
   let o=null;
@@ -10368,7 +10383,14 @@ function stripBB(){
     if(D.huy)for(const id in D.huy){const x=D.huy[id];if(x&&x.loai!=="btp"&&bb(x.ma))delete D.huy[id]}
   }catch(e){console.error(e)}
 }
-function render(){try{invOverlay()}catch(e){}try{stripBB()}catch(e){}try{applyCatNames()}catch(e){}return viewed(render0)}
+function render(){try{invOverlay()}catch(e){}try{stripBB()}catch(e){}try{applyCatNames()}catch(e){}try{dmTkSync()}catch(e){}return viewed(render0)}
+/* Bảng Số liệu hàng ngày của Inventory gắn nhãn "Chưa định mức": khi định mức (hoặc kỳ) đổi thì vẽ lại bảng đó một lần; đang gõ dở thì để lần sau */
+let DMTK_SIG="";
+function dmTkSync(){const A=window.__tkApi;if(!A||!A.refresh||!A.getTab)return;const dm=D.dm||{},ids=Object.keys(dm);if(!ids.length)return;
+  const sig=CFG.kyId+"|"+ids.map(id=>{const b=dm[id];return b&&b.ma?b.ma+(dmSt(dm,b.ma)==="ok"?"+":"-"):""}).join(",");
+  if(sig===DMTK_SIG)return;
+  const w=$("#tk-wrap"),fe=w&&w.shadowRoot&&w.shadowRoot.activeElement;if(fe&&/^(INPUT|SELECT|TEXTAREA)$/.test(fe.tagName))return;
+  DMTK_SIG=sig;if(A.getTab()==="entry")A.refresh()}
 function render0(){
   try{syncPrevTon()}catch(e){console.error(e)}
   applyCatNames();
@@ -12796,6 +12818,8 @@ window.addEventListener("tk:tab",function(e){
 /* khoảng ngày của kỳ đang chọn: Inventory dùng cho nút "Theo kỳ" */
 window.__rpApi={curKy:function(){var k=curKy();return k?{id:CFG.kyId,ten:k.ten||"",tu:k.tu||"",den:k.den||""}:null},
   /* Giá vốn / SP (NVL + CPSX phân bổ) của kỳ đang chọn, theo mã món: Inventory dùng để tính giá trị huỷ */
+  /* Định mức Bakery của kỳ đang chọn (định mức mẫu, như báo cáo giá vốn Bakery): Inventory dùng để gắn nhãn "Chưa định mức" ở bảng Số liệu hàng ngày */
+  dmSt:function(){var dm=realDm();if(!dm||!Object.keys(dm).length)return null;var k=curKy(),t=k?(k.ten||CFG.kyId||""):"";return {st:function(c){return dmSt(dm,c)},ky:t}},
   cogs:function(){try{var k=curKy(),R=curReport(k),m={};(R&&R.rows||[]).forEach(function(r){if(r&&r.ma&&r.cogs>0)m[r.ma]=r.cogs});return {map:m,ky:k?(k.ten||""):""}}catch(e){return null}}};
 /* Sản lượng Bếp sản xuất cho Giá vốn lấy từ cùng dữ liệu Inventory đang mở (không đọc lần hai từ kho lưu) */
 function tkFeed(){var A=window.__tkApi;if(!A||!A.bepDays)return;INVD=A.bepDays();try{invOverlay()}catch(e){}schedule()}
@@ -13046,6 +13070,13 @@ function renderSxb(k){
   const info=m=>{const sp=D.sp[m]||{},b=realDm()[E.docId(m)]||{};return{ten:sp.ten||b.ten||BFT[m]||BFN[m]||m,nhom:sp.nhom||b.nhom||"Khác"}};
   let list=[...codes].map(m=>Object.assign({m},info(m)));
   list.sort((a,b)=>cmpVi(a.nhom,b.nhom)||cmpVi(a.ten,b.ten));
+  /* nhãn định mức: xét định mức của từng cửa hàng đang hiện (định mức riêng cửa hàng nếu có, không thì định mức mẫu), đúng như báo cáo giá vốn Drink */
+  const dmCs=SXM==="ky"&&ch!=="all"?L.filter(c=>c.id===ch):L,dmBy=dmCs.map(c=>chDm(c.id)),kyT=D.ky[activeKy]&&D.ky[activeKy].ten||"";
+  const dmB=m=>{const st=dmBy.map(dm=>dmSt(dm,m)),bad=dmCs.filter((c,i)=>st[i]!=="ok");if(!bad.length)return"";
+    const nm=bad.map(c=>c.ten.replace(/^Foremost\s*/i,"")).join(", "),ky=kyT?" ("+kyT+")":"";
+    if(bad.length<dmCs.length)return dmTagHtml("empty","Thiếu định mức"+ky+" ở: "+nm+". Các cửa hàng này chưa có định mức riêng hoặc định mức chưa có nguyên liệu, nên báo cáo giá vốn chưa tính NVL cho món này ở đó.","Thiếu ở "+bad.length+" cửa hàng");
+    if(st.every(x=>x==="empty"))return dmTagHtml("empty","Định mức của món này"+ky+" chưa có dòng nguyên liệu nào có định lượng, nên giá NVL đang bằng 0.");
+    return dmTagHtml("none","Món này chưa có định mức"+(dmCs.length>1?" ở cửa hàng nào":"")+ky+": báo cáo giá vốn chưa tính nguyên liệu cho món này. Thêm ở trang Định mức.")};
   const val=(d,c,m)=>{const v=SXD.items[d+"@@"+c];return v&&v[m]!=null?Number(v[m])||0:null};
   const isM=(d,c,m)=>{const v=SXD.items[d+"@@"+c];return !!(v&&v._m&&v._m[m])};
   const sumSt=(c,m)=>days.reduce((s,d)=>s+(val(d,c,m)||0),0);
@@ -13062,7 +13093,7 @@ function renderSxb(k){
     const d=SXDAY,th='<tr><th>Món</th>'+L.map(c=>'<th class="n sxs">'+sn(c)+'</th>').join("")+'<th class="n">Tổng ngày</th></tr>';
     const tot=L.map(()=>0);let gt=0,rows="",grp=null;
     list.forEach(x=>{if(x.nhom!==grp){grp=x.nhom;rows+='<tr class="grp"><td colspan="'+(L.length+2)+'">'+esc(grp)+'</td></tr>'}
-      let s=0;rows+='<tr><td>'+esc(x.ten)+' <span class="code">'+esc(x.m)+'</span></td>'+L.map((c,i)=>{const v=val(d,c.id,x.m);s+=v||0;tot[i]+=v||0;return'<td class="n sxc'+(isM(d,c.id,x.m)?" man":"")+'"><input type="text" inputmode="decimal" data-sx="'+d+'|'+esc(x.m)+'|'+esc(c.id)+'" value="'+(v==null?"":String(v).replace(".",","))+'" aria-label="'+esc(x.ten)+' · '+sn(c)+'"></td>'}).join("")+'<td class="n"><b>'+f0.format(s)+'</b></td></tr>';gt+=s});
+      let s=0;rows+='<tr><td>'+dmB(x.m)+esc(x.ten)+' <span class="code">'+esc(x.m)+'</span></td>'+L.map((c,i)=>{const v=val(d,c.id,x.m);s+=v||0;tot[i]+=v||0;return'<td class="n sxc'+(isM(d,c.id,x.m)?" man":"")+'"><input type="text" inputmode="decimal" data-sx="'+d+'|'+esc(x.m)+'|'+esc(c.id)+'" value="'+(v==null?"":String(v).replace(".",","))+'" aria-label="'+esc(x.ten)+' · '+sn(c)+'"></td>'}).join("")+'<td class="n"><b>'+f0.format(s)+'</b></td></tr>';gt+=s});
     rows+='<tr class="tot"><td>Tổng số ly</td>'+tot.map(v=>'<td class="n">'+f0.format(v)+'</td>').join("")+'<td class="n">'+f0.format(gt)+'</td></tr>';
     box.innerHTML=h+'<p class="sxb-note code">Quầy bar pha chế cho '+L.length+' cửa hàng, ngày '+dmyS(d)+' ('+esc(D.ky[activeKy]&&D.ky[activeKy].ten||"")+'). Số lấy từ Fabi: bấm nút Fabi để xem trước rồi Ghi (Ghi ở nút Fabi bên Bakery cũng ghi luôn Quầy bar); ô sửa tay có viền vàng và không bị Fabi ghi đè.</p><div class="panel scroll"><table class="sxb-t sxb-dt"><thead>'+th+'</thead><tbody>'+rows+'</tbody></table></div>';
     return}
@@ -13071,14 +13102,14 @@ function renderSxb(k){
     th='<tr><th>Món</th>'+L.map(c=>'<th class="n">'+esc(c.ten.replace(/^Foremost\s*/i,""))+'</th>').join("")+'<th class="n">Tổng</th></tr>';
     const tot=L.map(()=>0);let gt=0;
     list.forEach(x=>{if(x.nhom!==grp){grp=x.nhom;rows+='<tr class="grp"><td colspan="'+(L.length+2)+'">'+esc(grp)+'</td></tr>'}
-      let s=0;rows+='<tr><td>'+esc(x.ten)+' <span class="code">'+esc(x.m)+'</span></td>'+L.map((c,i)=>{const v=sumSt(c.id,x.m);s+=v;tot[i]+=v;return'<td class="n">'+(v?f0.format(v):'<span class="code">·</span>')+'</td>'}).join("")+'<td class="n"><b>'+f0.format(s)+'</b></td></tr>';gt+=s});
+      let s=0;rows+='<tr><td>'+dmB(x.m)+esc(x.ten)+' <span class="code">'+esc(x.m)+'</span></td>'+L.map((c,i)=>{const v=sumSt(c.id,x.m);s+=v;tot[i]+=v;return'<td class="n">'+(v?f0.format(v):'<span class="code">·</span>')+'</td>'}).join("")+'<td class="n"><b>'+f0.format(s)+'</b></td></tr>';gt+=s});
     rows+='<tr class="tot"><td>Tổng số ly</td>'+tot.map(v=>'<td class="n">'+f0.format(v)+'</td>').join("")+'<td class="n">'+f0.format(gt)+'</td></tr>';
     h+='<div class="notice">Đang xem tổng cả kỳ của từng cửa hàng ('+days.length+' ngày đến '+dmyS(last)+'). Chọn một cửa hàng ở ô “Cửa hàng” để xem và sửa theo ngày.</div>';
   }else{
     th='<tr><th>Món</th>'+days.map(d=>'<th class="n sxd">'+d.slice(8,10)+'/'+d.slice(5,7)+'</th>').join("")+'<th class="n">Cả kỳ</th></tr>';
     const tot=days.map(()=>0);let gt=0;
     list.forEach(x=>{if(x.nhom!==grp){grp=x.nhom;rows+='<tr class="grp"><td colspan="'+(days.length+2)+'">'+esc(grp)+'</td></tr>'}
-      let s=0;rows+='<tr><td>'+esc(x.ten)+' <span class="code">'+esc(x.m)+'</span></td>'+days.map((d,i)=>{const v=val(d,ch,x.m);s+=v||0;tot[i]+=v||0;return'<td class="n sxc'+(isM(d,ch,x.m)?" man":"")+'"><input type="text" inputmode="decimal" data-sx="'+d+'|'+esc(x.m)+'" value="'+(v==null?"":String(v).replace(".",","))+'" aria-label="'+esc(x.ten)+' ngày '+d+'"></td>'}).join("")+'<td class="n"><b>'+f0.format(s)+'</b></td></tr>';gt+=s});
+      let s=0;rows+='<tr><td>'+dmB(x.m)+esc(x.ten)+' <span class="code">'+esc(x.m)+'</span></td>'+days.map((d,i)=>{const v=val(d,ch,x.m);s+=v||0;tot[i]+=v||0;return'<td class="n sxc'+(isM(d,ch,x.m)?" man":"")+'"><input type="text" inputmode="decimal" data-sx="'+d+'|'+esc(x.m)+'" value="'+(v==null?"":String(v).replace(".",","))+'" aria-label="'+esc(x.ten)+' ngày '+d+'"></td>'}).join("")+'<td class="n"><b>'+f0.format(s)+'</b></td></tr>';gt+=s});
     rows+='<tr class="tot"><td>Tổng số ly</td>'+tot.map(v=>'<td class="n">'+f0.format(v)+'</td>').join("")+'<td class="n">'+f0.format(gt)+'</td></tr>';
   }
   box.innerHTML=h+'<div class="panel scroll"><table class="sxb-t"><thead>'+th+'</thead><tbody>'+rows+'</tbody></table></div>';
@@ -16848,6 +16879,12 @@ html[data-ui]:not(#_#_#_#_#_#_#_#_#_#_#_#_) .content:not(.pdfkr)>section#v-kk ta
 .sxb-t td.sxc{padding:2px 3px}
 .sxb-t td.sxc input{width:52px;text-align:right;padding:2px 5px;font-variant-numeric:tabular-nums}
 .sxb-t td.sxc.man input{box-shadow:inset 0 0 0 2px #E8C25A;background:#FFF9E8}
+/* nhãn "Chưa định mức" / "Định mức trống" cạnh tên món ở Số liệu hàng ngày (chữ nằm trong data-t để không lẫn vào tên khi đọc/xuất) */
+.dmt{display:inline-block;vertical-align:1px;margin-right:6px;padding:0 6px;border:1px solid;border-radius:999px;font-size:10.5px;font-weight:600;line-height:15px;letter-spacing:0;white-space:nowrap;cursor:help}
+.dmt::before{content:attr(data-t)}
+.dmt-none{background:#FCEBE8;color:#A3261C;border-color:#EDB9B1}
+.dmt-empty{background:#FFF4D6;color:#7A5200;border-color:#E8C25A}
+@media print{.dmt{display:none}}
 .sxb-t th.sxd{min-width:58px}
 .sxb-tb{align-items:center}
 .sxb-mode{display:inline-flex;gap:0}
