@@ -13992,7 +13992,7 @@ function gvgData(){
     if(isBtp(c)){const s=D.dm[E.docId(c)],y=s.me>0?s.me:E.estYield(s);
       dgRows.push({c:[c,s.ten||matName(c)||c,s.dvt||matDvt(c)||"",{f:"=IFERROR(SUMIFS("+DM+"!$L:$L;"+DM+"!$B:$B;A"+n+")/Q"+n+";0)"},gvgSrc(pi)+(y>0?"":" · chưa có sản lượng mẻ, tính cả mẻ")].concat(E12.slice(0,11),[y>0?y:1])});return}
     const L=pi.src==="nk"?nmOf(CFG.gkKy||activeKy,c):pi.src==="nkt"?nmOf(pi.ky,c):[];
-    if(!L.length){dgRows.push({c:[c,matName(c)||c,matDvt(c)||"",pi.p||0,gvgSrc(pi)].concat(E12)});return}
+    if(!L.length){dgRows.push({kind:"code",c:[c,matName(c)||c,matDvt(c)||"",pi.p||0,gvgSrc(pi)].concat(E12)});return}
     const a=n+1,b=n+L.length,nccs=[];L.forEach(l=>{const t=String(l.ncc||"").trim()||"(không ghi NCC)";if(nccs.indexOf(t)<0)nccs.push(t)});
     dgRows.push({kind:"code",c:[c,matName(c)||c,matDvt(c)||"",{f:"=IFERROR(SUM(M"+a+":M"+b+")/SUM(O"+a+":O"+b+");0)"},gvgSrc(pi)+" · "+L.length+" dòng, "+nccs.length+" NCC",
       fmtD(L[L.length-1].ngay)||"",null,nccs.join("; "),null,null,null,null,{f:"=SUM(M"+a+":M"+b+")"},null,{f:"=SUM(O"+a+":O"+b+")"},null,null]});
@@ -14087,7 +14087,7 @@ const GVG_NF={t:null,q:{type:"NUMBER",pattern:"#,##0.00;[Red]-#,##0.00"},m:{type
 const gvgC=h=>{const n=parseInt(h.slice(1),16),q=x=>Math.round(x/255*1000)/1000;return{red:q((n>>16)&255),green:q((n>>8)&255),blue:q(n&255)}};
 const GVG_FONT="Lexend";   /* cùng font với app (chốt 08/12/2026), đủ chữ có dấu tiếng Việt */
 /* Bảng màu theo giao diện app: xanh than (thanh bên, đầu trang) + cyan (nút chính, nhấn); không dùng tông tím */
-const GVG_C={navy:gvgC("#1F2933"),navyD:gvgC("#242F37"),cyan:gvgC("#22A6C7"),cyanD:gvgC("#0E7490"),cyanL:gvgC("#DDF2F8"),grp:gvgC("#DDF2F8"),tot:gvgC("#E9EDF0"),code:gvgC("#EEF8FB"),band:gvgC("#F6FBFD"),
+const GVG_C={navy:gvgC("#1F2933"),navyD:gvgC("#242F37"),cyan:gvgC("#22A6C7"),cyanD:gvgC("#0E7490"),cyanL:gvgC("#DDF2F8"),grp:gvgC("#DDF2F8"),tot:gvgC("#E9EDF0"),code:gvgC("#EEF8FB"),dgCode:gvgC("#F7FCFD"),band:gvgC("#F6FBFD"),
   white:gvgC("#FFFFFF"),ink:gvgC("#161B1F"),muted:gvgC("#616A70"),line:gvgC("#E2E6E9")};
 const GVG_TAB={cogs:gvgC("#1F2933"),cp:gvgC("#3E4C57"),dm:gvgC("#0E7490"),dg:gvgC("#22A6C7"),sd:gvgC("#34BEDE"),gap:gvgC("#242F37")};
 const GVG_BAND={cogs:1,dm:1,gap:1};   /* sheet có dòng kẻ xen màu; Đơn giá NVL, Định lượng SD, Chi phí vận hành không dùng vì đã phân dòng mã / dòng chi tiết */
@@ -14145,7 +14145,7 @@ function gvgWrite(G,ids,stamp){
     let i=0;while(i<nr){const k=S.rows[i].kind;let j=i+1;while(j<nr&&S.rows[j].kind===k)j++;
       if(k==="grp"){fill(4+i,4+j,GVG_C.grp,tf({bold:true,foregroundColorStyle:{rgbColor:GVG_C.cyanD}}));out.push({updateBorders:{range:rg(4+i,4+j,0,nc),top:bd(GVG_C.cyanD),innerHorizontal:bd(GVG_C.cyanD)}})}
       else if(k==="tot"){fill(4+i,4+j,GVG_C.tot,tf({bold:true}));out.push({updateBorders:{range:rg(4+i,4+j,0,nc),top:bd(GVG_C.navy,"SOLID_MEDIUM"),bottom:bd(GVG_C.navy),innerHorizontal:bd(GVG_C.navy,"SOLID_MEDIUM")}})}
-      else if(k==="code")fill(4+i,4+j,GVG_C.code,tf({bold:true}));
+      else if(k==="code")fill(4+i,4+j,key==="dg"?GVG_C.dgCode:GVG_C.code,tf({bold:true}));   /* Đơn giá NVL: dòng mã có hoá đơn và dòng giá chuẩn cùng một màu, nhạt hơn 50% */
       else if(k==="det")out.push({repeatCell:{range:rg(4+i,4+j,0,nc),cell:{userEnteredFormat:{textFormat:tf({fontSize:9,foregroundColorStyle:{rgbColor:GVG_C.muted}})}},fields:"userEnteredFormat.textFormat"}});
       if(key==="gap"&&k==="tot")out.push({repeatCell:{range:rg(4+i,4+j,11,12),cell:{userEnteredFormat:{numberFormat:{type:"NUMBER",pattern:'#,##0" mã lệch"'}}},fields:"userEnteredFormat.numberFormat"}});
       i=j}
