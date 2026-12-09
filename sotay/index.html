@@ -665,9 +665,9 @@ function render(){
       meN=byCo(TODO,'me').filter(function(t){return !t.done}).length,coOn=S.view==='cos'||(S.view==='co'&&S.co!=='me');
   function nb(attr,on,ic,b,s,n){return '<button type="button" '+attr+' class="'+(on?'on':'')+'"'+(on?' aria-current="page"':'')+'>'+ic+'<span class="t"><b>'+b+'</b>'+(s?'<span class="s">'+s+'</span>':'')+'</span>'+(n?'<span class="cnt">'+n+'</span>':'')+'</button>'}
   $('navTop').innerHTML=nb('data-home',S.view==='home',IC_NAV.home,'Tổng quan','')+
-   nb('data-todos',S.view==='todos',IC_NAV.todos,'Việc cần làm',tdn?tdn+' việc hôm nay':'Tất cả công ty',overdue)+
-   nb('data-co="me"',S.view==='co'&&S.co==='me',IC_NAV.me,'Cá nhân',meN?meN+' việc chưa xong':'Việc riêng, tài khoản riêng',mo)+
-   nb('data-cos',S.view==='cos',IC_NAV.cos,'Công ty',cs.length+' công ty, xếp như tập hồ sơ');
+   nb('data-todos',S.view==='todos',IC_NAV.todos,'Việc cần làm',tdn?tdn+' việc hôm nay':'',overdue)+
+   nb('data-co="me"',S.view==='co'&&S.co==='me',IC_NAV.me,'Cá nhân',meN?meN+' việc chưa xong':'',mo)+
+   nb('data-cos',S.view==='cos',IC_NAV.cos,'Công ty','');
   $('coList').innerHTML=cs.length?cs.map(function(c){
     return nb('data-co="'+esc(c.id)+'"',S.view==='co'&&S.co===c.id,'<span class="av sm" style="background:'+coBg(c)+'">'+esc(nick(c).charAt(0).toUpperCase())+'</span>',esc(nick(c)),c.mst?'MST '+esc(c.mst):'Chưa có MST',lateOf(c.id))}).join(''):'<p class="mute" style="margin:4px 10px;font-size:12px">Chưa có công ty nào.</p>';
   var tabs=[['home','data-home',S.view==='home','Tổng quan',0],['todos','data-todos',S.view==='todos','Việc',overdue],['me','data-co="me"',S.view==='co'&&S.co==='me','Cá nhân',mo],['cos','data-cos',coOn,'Công ty',0]];
@@ -1110,7 +1110,7 @@ function newTodo(c){var T=TODAY(),dc=c?c.id:'';
 }
 function rStateHtml(){
   if(MAIL==='checking'||MAIL==='unavailable'||MAIL==='viewer')return '';
-  if(scriptOn())return RC.toEmail?'<div class="rstate"><span class="dt2 ok">Nhắc việc tự gửi bằng Apps Script'+(RC.calSync?', kể cả Google Calendar':'')+'. Không cần mở app hay gia hạn quyền.</span></div>':'<div class="rstate"><span class="dt2 bad">Chưa nhập email nhận nhắc</span> <button class="btn sm" type="button" data-rset>Nhập email</button></div>';
+  if(scriptOn())return RC.toEmail?'':'<div class="rstate"><span class="dt2 bad">Chưa nhập email nhận nhắc</span> <button class="btn sm" type="button" data-rset>Nhập email</button></div>';
   if(!RC.toEmail)return '<div class="rstate"><span class="dt2 bad">Chưa nhập email nhận nhắc</span> <button class="btn sm" type="button" data-rset>Nhập email</button></div>';
   var needM=MAIL!=='ready',needC=RC.calSync&&CAL!=='ready'&&!CALMSG,was=!!(window.ST&&ST.gWas&&ST.gWas()),exp=window.ST&&ST.gExp?ST.gExp():0;
   if(needM||needC){var what=needM&&RC.calSync?'Gmail và Google Calendar':needM?'Gmail':'Google Calendar';
