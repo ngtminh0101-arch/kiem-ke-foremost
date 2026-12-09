@@ -6956,9 +6956,9 @@ async function ipPlan(data,part){
   }
   if(!FB)for(const id in led.v){const x=led.v[id];if(win.has(x.td)&&!seenNdc[id])delete led.v[id];}
   /* ô do nguồn này quản lý: chỉ cửa hàng có phát sinh loại phiếu đó trong khoảng ngày đã lấy (cửa hàng/loại chưa có trên iPOS giữ số nhập tay) */
-  /* ngày lấy dở (hôm nay, chỉ có phiếu nhập điều chuyển): chỉ quản lý cột Nhập điều chuyển */
-  const only={};(data.days||[]).forEach(x=>{if(Array.isArray(x.only))only[x.date]=x.only;});
-  win.forEach(d=>{for(const f in ms){if(only[d]&&f!=='ti')continue;ms[f].forEach(s=>{const k=d+'|'+s+'|'+f;full[k]=full[k]||{};});}});
+  /* ngày lấy dở (hôm nay): máy văn phòng chỉ gửi một số loại phiếu (day.only, vd NDC + NK = Nhập điều chuyển + Bếp sản xuất); chỉ quản lý các cột ứng với các loại đó */
+  const OF={NDC:'ti',NK:'sl',XHH:'hh',XK:'hu'},only={};(data.days||[]).forEach(x=>{if(Array.isArray(x.only))only[x.date]=new Set(x.only.map(k=>OF[k]).filter(Boolean));});
+  win.forEach(d=>{for(const f in ms){if(only[d]&&!only[d].has(f))continue;ms[f].forEach(s=>{const k=d+'|'+s+'|'+f;full[k]=full[k]||{};});}});
   /* Nhập điều chuyển = tổng các phiếu trong sổ có cùng ngày theo PO */
   const sumOf=L=>{const r={};for(const id in L){const x=L[id],k=x.d+'|'+x.s+'|ti',o=r[k]||(r[k]={});for(const c in x.it)o[c]=rnd((o[c]||0)+num(x.it[c]));}return r;};
   if(FB)led.v=led0.v;
