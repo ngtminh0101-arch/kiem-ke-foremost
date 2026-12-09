@@ -14000,7 +14000,7 @@ function gvgData(){
       dgRows.push({kind:"det",c:[null,null,null,null,null,fmtD(l.ngay)||"",l.shd||"",String(l.ncc||"").trim()||"(không ghi NCC)",l.ten||"",l.dvt||"",+l.sl||0,+l.dg||0,+l.tt||0,nmHs(l),
         {f:"=K"+m+"*N"+m},{f:"=IFERROR(M"+m+"/O"+m+";0)"},null]})})});
   /* Chi phí vận hành của bộ phận đang xem: cùng cách tính với E.report (nhân công 100%; chi phí chung × % Bakery hoặc % Drink) */
-  const isBar=GBP==="bar",cpR=[],pc0=x=>isBar?(x.tyLeBar==null?0:(+x.tyLeBar||0)/100):(x.tyLe==null?1:(+x.tyLe||0)/100);
+  const isBar=GBP==="bar",cpR=[],pc0=x=>Math.round((isBar?(x.tyLeBar==null?0:(+x.tyLeBar||0)):(x.tyLe==null?100:(+x.tyLe||0)))*1e6)/1e8;
   const ncL=(k.nhanCong||[]).map(x=>({ten:x.ten||"Nhân công",v:+(isBar?x.bar:x.bakery)||0})).filter(x=>x.v),cpL=(k.chiPhi||[]).filter(x=>+x.soTien).map(x=>({ten:x.ten||"Chi phí",v:+x.soTien||0,pc:pc0(x)}));
   const cpSec=(title,list,sub)=>{cpR.push({kind:"grp",c:[title,null,null,null]});const a=xr(cpR.length);
     if(!list.length)cpR.push({c:["(chưa nhập khoản nào trong kỳ)",0,null,0]});
