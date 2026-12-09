@@ -13942,7 +13942,7 @@ $("#c-exp").onclick=async()=>{
 /* ---------- Google Sheet báo cáo giá vốn (09/12/2026) ----------
    Một file Google Sheet riêng cho mỗi bộ phận (Bakery / Drink), link cố định lưu ở meta/gsheet-giavon. Mỗi lần bấm: ghi lại toàn bộ theo kỳ đang xem.
    Các sheet nối với nhau bằng công thức:
-     Đơn giá NVL: đơn giá theo app (E.priceOf); giá BTP = tổng Thành tiền của BTP ở sheet Định mức ÷ sản lượng mẻ.
+     Đơn giá NVL: mã có nhập mua ghi từng dòng hoá đơn (ngày, số HĐ, NCC, đơn giá) ngay dưới, đơn giá mã = tổng Thành tiền ÷ tổng SL quy đổi các dòng đó (= E.priceOf); giá BTP = tổng Thành tiền của BTP ở sheet Định mức ÷ sản lượng mẻ.
      Định mức: Đơn giá = tra từ Đơn giá NVL; Thành tiền = Định lượng × Quy đổi ĐVT × Đơn giá; Sử dụng trong kỳ = Định lượng × Quy đổi × Sản lượng ở COGS.
      COGS: NVL/1 SP = tổng Thành tiền của mã ở Định mức; COGS = NVL + CP vận hành; tổng = Sản lượng × đơn vị; %M/P, %C/P = chia giá bán.
      Định lượng SD: cộng Sử dụng trong kỳ ở Định mức theo mã NVL; Giá trị = SL × Đơn giá NVL.
@@ -13980,11 +13980,24 @@ function gvgData(){
       dmRows.push({c:[sp.nhom||b.nhom||"",b.ma,sp.ten||b.ten||"",b.dvt||"",x.kind==="TP"?"Thành phẩm":"BTP",ma,l.tenKT||l.ten||matName(ma)||"",l.dvt||"",+l.dl||0,E.unitMul(ma,D,l.dvt),
         {f:"=IFERROR(VLOOKUP(F"+n+";"+DG+"!$A:$D;4;FALSE);0)"},{f:"=I"+n+"*J"+n+"*K"+n},
         x.kind==="TP"?{f:"=I"+n+"*J"+n+"*IFERROR(VLOOKUP(B"+n+";"+CG+"!$B:$D;3;FALSE);0)"}:null]})})});
-  /* Đơn giá NVL */
-  const dgRows=Object.keys(codes).sort(cmpVi).map((c,i)=>{const n=xr(i),pi=E.priceOf(c,D,CFG);
+  /* Đơn giá NVL: mã có nhập mua (kỳ này hoặc kỳ trước) ghi kèm từng dòng hoá đơn ngay dưới, đơn giá = tổng Thành tiền ÷ tổng SL quy đổi của các dòng đó */
+  const CL=nmCatLow(),nmRaw=x=>x===activeKy?(D.nmct||{}):(NMPH[x]?NMPH[x].items:null),nmByKy={};
+  const nmOf=(kyId,c)=>{if(!kyId)return[];if(!nmByKy[kyId]){const it=nmRaw(kyId)||{},m={};
+      Object.keys(it).forEach(id=>{const l=it[id];if(!l||!l.ma||nmIsDv(l))return;const key=CL[String(l.ma).trim().toLowerCase()];if(key)(m[key]=m[key]||[]).push(l)});
+      Object.values(m).forEach(L=>L.sort((a,b)=>(a.ngay||"").localeCompare(b.ngay||"")||(a.o||0)-(b.o||0)));nmByKy[kyId]=m}
+    return nmByKy[kyId][c]||[]};
+  const dgRows=[];
+  Object.keys(codes).sort(cmpVi).forEach(c=>{const n=xr(dgRows.length),pi=E.priceOf(c,D,CFG),E12=Array(12).fill(null);
     if(isBtp(c)){const s=D.dm[E.docId(c)],y=s.me>0?s.me:E.estYield(s);
-      return{c:[c,s.ten||matName(c)||c,s.dvt||matDvt(c)||"",{f:"=IFERROR(SUMIFS("+DM+"!$L:$L;"+DM+"!$B:$B;A"+n+")/F"+n+";0)"},gvgSrc(pi)+(y>0?"":" · chưa có sản lượng mẻ, tính cả mẻ"),y>0?y:1],v:pi.p}}
-    return{c:[c,matName(c)||c,matDvt(c)||"",pi.p||0,gvgSrc(pi),null],v:pi.p}});
+      dgRows.push({c:[c,s.ten||matName(c)||c,s.dvt||matDvt(c)||"",{f:"=IFERROR(SUMIFS("+DM+"!$L:$L;"+DM+"!$B:$B;A"+n+")/Q"+n+";0)"},gvgSrc(pi)+(y>0?"":" · chưa có sản lượng mẻ, tính cả mẻ")].concat(E12.slice(0,11),[y>0?y:1])});return}
+    const L=pi.src==="nk"?nmOf(CFG.gkKy||activeKy,c):pi.src==="nkt"?nmOf(pi.ky,c):[];
+    if(!L.length){dgRows.push({c:[c,matName(c)||c,matDvt(c)||"",pi.p||0,gvgSrc(pi)].concat(E12)});return}
+    const a=n+1,b=n+L.length,nccs=[];L.forEach(l=>{const t=String(l.ncc||"").trim()||"(không ghi NCC)";if(nccs.indexOf(t)<0)nccs.push(t)});
+    dgRows.push({kind:"code",c:[c,matName(c)||c,matDvt(c)||"",{f:"=IFERROR(SUM(M"+a+":M"+b+")/SUM(O"+a+":O"+b+");0)"},gvgSrc(pi)+" · "+L.length+" dòng, "+nccs.length+" NCC",
+      fmtD(L[L.length-1].ngay)||"",null,nccs.join("; "),null,null,null,null,{f:"=SUM(M"+a+":M"+b+")"},null,{f:"=SUM(O"+a+":O"+b+")"},null,null]});
+    L.forEach(l=>{const m=xr(dgRows.length);
+      dgRows.push({kind:"det",c:[null,null,null,null,null,fmtD(l.ngay)||"",l.shd||"",String(l.ncc||"").trim()||"(không ghi NCC)",l.ten||"",l.dvt||"",+l.sl||0,+l.dg||0,+l.tt||0,nmHs(l),
+        {f:"=K"+m+"*N"+m},{f:"=IFERROR(M"+m+"/O"+m+";0)"},null]})})});
   /* COGS */
   const vat=CFG.truVat?Math.round((+CFG.vat||0)*100):0,net=n=>vat?"(E"+n+"/(1+"+vat+"/10000))":"E"+n;
   const cg=[],subs=[],prodRanges=[];let nMis=0;
@@ -14023,8 +14036,9 @@ function gvgData(){
       dm:{head:["Nhóm","Mã TP / BTP","Tên thành phẩm / BTP","ĐVT","Loại","Mã NVL","Tên nguyên liệu","ĐVT NVL","Định lượng / 1 SP (BTP: / mẻ)","Quy đổi ĐVT","Đơn giá","Thành tiền","Sử dụng trong kỳ"],
         fmt:["t","t","t","t","t","t","t","t","q","q","p","m","q"],w:[120,90,220,50,80,90,240,60,100,70,90,100,110],fc:0,filter:true,
         t:"ĐỊNH MỨC NGUYÊN VẬT LIỆU",n:kyT+" · Đơn giá tra từ sheet Đơn giá NVL · Thành tiền = Định lượng × Quy đổi ĐVT × Đơn giá · Sử dụng trong kỳ = Định lượng × Quy đổi ĐVT × Sản lượng ở COGS (dòng BTP để trống, BTP được tính như một nguyên liệu của thành phẩm)",rows:dmRows},
-      dg:{head:["Mã","Tên nguyên liệu / BTP","ĐVT","Đơn giá","Nguồn giá","Sản lượng mẻ (BTP)"],fmt:["t","t","t","p","t","q"],w:[100,280,60,100,240,110],fc:0,
-        t:"ĐƠN GIÁ NGUYÊN VẬT LIỆU",n:kyT+" · "+methGia()+" · Giá BTP = tổng Thành tiền của BTP ở sheet Định mức ÷ Sản lượng mẻ",rows:dgRows},
+      dg:{head:["Mã","Tên nguyên liệu / BTP","ĐVT","Đơn giá","Nguồn giá","Ngày nhập (dòng mã: gần nhất)","Số hoá đơn","Nhà cung cấp","Tên hàng trên hoá đơn","ĐVT hoá đơn","Số lượng hoá đơn","Đơn giá hoá đơn","Thành tiền","Quy đổi ra ĐVT mã","SL quy đổi","Đơn giá quy đổi","Sản lượng mẻ (BTP)"],
+        fmt:["t","t","t","p","t","t","t","t","t","t","q","m","m","q","q","p","q"],w:[90,230,55,95,230,95,110,200,230,60,85,95,110,75,90,95,90],fc:2,
+        t:"ĐƠN GIÁ NGUYÊN VẬT LIỆU",n:kyT+" · "+methGia()+" · Dòng in đậm là mã NVL, các dòng ngay dưới là từng hoá đơn nhập mua dùng để tính giá (kỳ này; kỳ này không nhập thì kỳ trước gần nhất có nhập) · Đơn giá mã = tổng Thành tiền ÷ tổng SL quy đổi · SL quy đổi = Số lượng hoá đơn × Quy đổi · Giá BTP = tổng Thành tiền của BTP ở sheet Định mức ÷ Sản lượng mẻ",rows:dgRows},
       sd:{head:["Mã NVL","Tên nguyên liệu","ĐVT","Định lượng sử dụng trong kỳ","Đơn giá","Giá trị","Số SP dùng"],fmt:["t","t","t","q","p","m","n"],w:[100,280,60,130,100,120,80],fc:0,
         t:"ĐỊNH LƯỢNG SỬ DỤNG TRONG KỲ",n:kyT+" · Định lượng = cộng cột Sử dụng trong kỳ ở sheet Định mức theo mã NVL · Giá trị = Định lượng × Đơn giá (sheet Đơn giá NVL)",rows:sd},
       gap:{head:["Mã NVL","Tên nguyên liệu","ĐVT","Tồn đầu kỳ","Nhập trong kỳ","Sử dụng trong kỳ","Huỷ trong kỳ","Tồn cuối sổ sách","Kiểm kê NVL thô","Quy đổi từ BTP","Tổng tồn cuối thực tế","Chênh lệch SL","Đơn giá","Chênh lệch giá trị"],
@@ -14073,7 +14087,10 @@ function gvgWrite(G,ids,stamp){
     S.rows.forEach((r,i)=>{const vals=r.c.map(gvgCell),L=JSON.stringify(vals).length;if(cur.length&&sz+L>300000){push();start=4+i}cur.push({values:vals});sz+=L});
     push();
     /* dòng nhóm / tổng */
-    S.rows.forEach((r,i)=>{if(!r.kind)return;out.push({repeatCell:{range:rg(4+i,5+i,0,nc),cell:{userEnteredFormat:{backgroundColorStyle:{rgbColor:r.kind==="grp"?GVG_C.grp:GVG_C.tot},textFormat:{fontFamily:"Arial",fontSize:10,bold:true,foregroundColorStyle:{rgbColor:GVG_C.ink}}}},fields:"userEnteredFormat.backgroundColorStyle,userEnteredFormat.textFormat"}});
+    S.rows.forEach((r,i)=>{if(!r.kind)return;
+      if(r.kind==="code"){out.push({repeatCell:{range:rg(4+i,5+i,0,nc),cell:{userEnteredFormat:{textFormat:{fontFamily:"Arial",fontSize:10,bold:true,foregroundColorStyle:{rgbColor:GVG_C.ink}}}},fields:"userEnteredFormat.textFormat"}});return}
+      if(r.kind==="det"){out.push({repeatCell:{range:rg(4+i,5+i,0,nc),cell:{userEnteredFormat:{textFormat:{fontFamily:"Arial",fontSize:9,foregroundColorStyle:{rgbColor:GVG_C.muted}}}},fields:"userEnteredFormat.textFormat"}});return}
+      out.push({repeatCell:{range:rg(4+i,5+i,0,nc),cell:{userEnteredFormat:{backgroundColorStyle:{rgbColor:r.kind==="grp"?GVG_C.grp:GVG_C.tot},textFormat:{fontFamily:"Arial",fontSize:10,bold:true,foregroundColorStyle:{rgbColor:GVG_C.ink}}}},fields:"userEnteredFormat.backgroundColorStyle,userEnteredFormat.textFormat"}});
       if(key==="gap"&&r.kind==="tot")out.push({repeatCell:{range:rg(4+i,5+i,11,12),cell:{userEnteredFormat:{numberFormat:{type:"NUMBER",pattern:'#,##0" mã lệch"'}}},fields:"userEnteredFormat.numberFormat"}})});
     if(S.filter&&nr)out.push({setBasicFilter:{filter:{range:rg(3,end,0,nc)}}});
   });
