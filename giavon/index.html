@@ -8642,6 +8642,7 @@ window.__tkBoot=(function(boot){return function(root,host){
   <div class="code" style="margin-top:8px">Mọi nơi dùng mã gốc (định mức, huỷ, giá, mua hàng, tồn kho) ở tất cả các kỳ sẽ chuyển sang mã giữ lại. Tồn đầu, nhập và kiểm kê của hai mã được cộng lại. Thông tin danh mục và giá chuẩn của mã giữ lại được ưu tiên.</div>
   <div class="code" id="mg-msg" style="margin-top:8px;color:var(--bad)"></div><div id="mg-hist"></div></div>
   <div class="df"><span class="sp"></span><button class="btn" data-close>Hủy<span class="kr">취소</span></button><button class="btn primary" id="mg-go">Gộp mã<span class="kr">병합</span></button></div></dialog>
+<dialog id="d-bfb"><div class="dh"><h2>Bán hàng Fabi · Quầy bar<span class="kr">FABI 판매 · 바</span></h2><button class="btn sm" data-close aria-label="Đóng">Đóng<span class="kr">닫기</span></button></div><div class="db" id="bfb-b"></div><div class="df" id="bfb-f"></div></dialog>
 <dialog id="d-ch"><div class="dh"><h2>Cửa hàng Drink<span class="kr">드링크 매장</span></h2><button class="btn sm" data-close>Đóng<span class="kr">닫기</span></button></div>
   <div class="db">
     <div class="code" style="margin-bottom:8px">Mỗi cửa hàng có sản lượng và định mức riêng (nếu khác định mức mẫu); giá vốn tính riêng từng cửa hàng. Chi phí vận hành Drink được chia cho các cửa hàng theo tỷ lệ sản lượng. Tồn kho và kiểm kê tính chung cho cả Drink.</div>
@@ -12897,22 +12898,119 @@ function sxStoreKey(n){const s=String(n||"").toLowerCase().normalize("NFD").repl
   if(/my dinh/.test(s))return"MD";if(/huynh thuc khang/.test(s))return"HTK";if(/aeon/.test(s))return"AE";if(/lotte|plus/.test(s))return"XPLUS";return null}
 function chOfKey(k){const L=chList();let c=L.find(x=>x.k===k);if(c)return c.id;const re={MD:/my dinh|mỹ đình/i,HTK:/huynh thuc khang|huỳnh thúc kháng/i,AE:/aeon/i,XPLUS:/lotte/i}[k];c=re&&L.find(x=>re.test(x.ten));return c?c.id:null}
 function kyOfDate(d){for(const id in D.ky){const k=D.ky[id];if(k&&k.tu&&k.den&&d>=k.tu&&d<=k.den)return id}return null}
-/* ghi số ly Bar từ Fabi (gọi sau khi bấm Ghi ở nút Fabi, hoặc bấm "Lấy lại từ Fabi" ở trang Sản lượng Bar). Ô đã sửa tay được giữ nguyên. */
-async function barFabi(P){
-  if(!db||!P||!Array.isArray(P.days))return 0;const per={};let n=0,miss={};
-  P.days.forEach(day=>{const d=day.date;if(!d||!day.pos)return;const kid=kyOfDate(d);if(!kid)return;
-    for(const wh in day.pos){const sk=sxStoreKey(wh),ch=sk&&chOfKey(sk);if(!ch){if(sk)miss[sk]=1;continue}const o={};
-      (day.pos[wh]||[]).forEach(r=>{const c=sxCode(r[0]),q=Number(r[1])||0;if(!c||!q||!isBarSale(c))return;o[c]=Math.round(((o[c]||0)+q)*1e6)/1e6});
-      (per[kid]=per[kid]||{})[d+"@@"+ch]=o}});
-  for(const kid in per){const path=pdoc("sxd",kid);let cur={};try{const s=await db.doc(path).get();if(s.exists)cur=clone((s.data()||{}).items||{})}catch(e){}
-    for(const key in per[kid]){const old=cur[key]||{},man=old._m||{},nv=Object.assign({},per[kid][key]);
-      for(const m in man){if(old[m]!=null)nv[m]=old[m];else delete nv[m]}if(Object.keys(man).length)nv._m=clone(man);
-      for(const m in nv)if(m.charAt(0)!=="_")n+=nv[m];cur[key]=nv}
-    await db.doc(path).set(stamp({items:cur}));if(kid===SXD.kid){SXD.items=cur}}
-  schedule();if(Object.keys(miss).length)toast("Chưa gán cửa hàng Bar cho: "+Object.keys(miss).join(", "));return n}
-window.__barFabi=async function(P){try{const n=await barFabi(P);if(n)toast("Đã ghi "+f0.format(n)+" ly Bar từ Fabi vào Quầy bar");return n}catch(e){console.error(e);return 0}};
-async function barFabiPull(){if(!db)return;try{const s=await db.doc("tonkho/v1/ipos/pending").get();if(!s.exists){toast("Chưa có số Fabi nào được gửi lên");return}
-  const n=await barFabi(s.data());toast(n?"Đã lấy "+f0.format(n)+" ly Bar từ Fabi (giữ nguyên ô sửa tay)":"Không có số Bar mới trong lần lấy Fabi gần nhất")}catch(e){failed(e)}}
+/* 09/12/2026: lấy số Fabi cho Quầy bar giống Bakery. Máy văn phòng gửi số bán Fabi (5 ngày gần nhất) vào tonkho/v1/ipos/pending lúc 16:00 hoặc khi bấm "Lấy số ngay".
+   Nút Fabi ở trang Quầy bar xem trước từng ngày × cửa hàng (tổng cũ → mới, từng món) rồi mới Ghi; ô đã sửa tay được giữ, tick để lấy lại số Fabi.
+   Món Bar = có định mức Bar hoặc là thành phẩm Bar trong danh mục hàng. Mã Fabi chưa có định mức ở bộ phận nào thì hỏi có tính vào Bar không,
+   lựa chọn được nhớ ở master/barfabi để lần sau tự tính. Ngày Fabi chưa lấy được (máy chỉ có số POS của kho iPOS) thì không ghi, tránh xoá số ly đúng. */
+const BF_PEND="tonkho/v1/ipos/pending",BF_REQ="tonkho/v1/ipos/request",BF_MA="master/barfabi";
+let BFP=null,BFR=null,BFM={},BFSUB=false,BFX=null,BFPICK={},BFST="";
+function bfSub(){if(BFSUB||!db)return;BFSUB=true;
+  try{db.doc(BF_PEND).onSnapshot(s=>{BFP=s&&s.exists?s.data():null;bfSync()},()=>{})}catch(e){}
+  try{db.doc(BF_REQ).onSnapshot(s=>{const was=BFR&&BFR.status;BFR=s&&s.exists?s.data():null;const now=BFR&&BFR.status;
+    if(was&&was!==now&&bfShown()){if(now==="done")toast("Đã lấy xong số. Bấm Fabi để xem và Ghi.");else if(now==="error")toast("Lấy số bị lỗi: "+bfReqErr(BFR))}
+    bfSync()},()=>{})}catch(e){}
+  try{db.doc(BF_MA).onSnapshot(s=>{BFM=(s&&s.exists&&(s.data()||{}).items)||{}},()=>{})}catch(e){}}
+const bfShown=()=>{const v=$("#v-sxb");return !!(v&&!v.classList.contains("hidden"))};
+const bfDm=d=>d?d.slice(8,10)+"/"+d.slice(5,7):"";
+const bfNew=()=>!!(BFP&&BFP.run_at&&BFP.applied_bar!==BFP.run_at);
+function bfIsBakery(c){const b=realDm()[E.docId(c)];if(b)return b.bp!=="bar";const h=D.dmh&&D.dmh.items&&D.dmh.items[c];return !!(h&&h.bp&&h.bp!=="bar")}
+/* mã chưa rõ bộ phận: theo lựa chọn đã nhớ; chưa chọn bao giờ thì tính vào Bar nếu đã có trong số ly Bar (kỳ đang mở hoặc kỳ của ngày lấy), hoặc mã đồ uống (TPN, BTPN) */
+function bfDefault(c,cur){if(BFM[c]!=null)return !!BFM[c];const L=[SXD.items||{}];for(const kid in cur||{})L.push(cur[kid]||{});
+  for(const I of L)for(const k in I){const v=I[k];if(v&&v[c]!=null)return true}return /^B?TPN/i.test(c)}
+const bfName=c=>{const sp=D.sp[c],b=realDm()[E.docId(c)],h=D.dmh&&D.dmh.items&&D.dmh.items[c];return (sp&&sp.ten)||(b&&b.ten)||(h&&h.ten)||""};
+function bfReqErr(r){const m=String((r&&r.msg)||"").trim();return(!m||/^ok$/i.test(m))?"máy văn phòng dừng giữa chừng, chưa gửi được số mới":m}
+function bfReqState(){const r=BFR;if(!r||!r.at)return"";const t0=new Date(r.status==="running"?(r.start_at||r.at):r.at),age=(Date.now()-t0)/6e4;
+  if(r.status==="running"&&age<15)return"run";if(r.status==="pending"&&age<10)return"wait";return""}
+function bfBtns(){const nw=bfNew(),st=bfReqState(),r=BFR||{};
+  let lbl="Lấy số ngay",ti="Nhờ máy tính văn phòng lấy số bán Fabi ngay (máy phải đang bật). Số mới hiện ở nút Fabi.";
+  if(st){const s=Math.max(0,Math.floor((Date.now()-new Date(st==="run"?(r.start_at||r.at):r.at))/1000));lbl=(st==="run"?"Đang lấy số… ":"Đang chờ máy… ")+Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+  else if(r.status==="error")ti="Lần lấy gần nhất bị lỗi: "+bfReqErr(r)+". "+ti;
+  else if(r.status==="pending")ti="Yêu cầu trước chưa được máy văn phòng nhận (máy tắt hoặc chưa chạy trình nhận lệnh). "+ti;
+  return'<button type="button" class="btn'+(nw?" primary":"")+'" id="bf-fabi" data-act="bffabi" title="Số bán Fabi của Quầy bar lấy tự động mỗi ngày: xem trước rồi ghi">Fabi'+(nw?": có số mới":"")+'</button>'
+    +'<button type="button" class="btn" id="bf-req" data-act="bfreq"'+(st?" disabled":"")+' title="'+esc(ti)+'">'+lbl+'</button>'}
+function bfSync(){try{if(!bfShown())return;const t=document.createElement("template");t.innerHTML=bfBtns();
+  Array.from(t.content.children).forEach(n=>{const o=document.getElementById(n.id);if(o&&o.outerHTML!==n.outerHTML)o.replaceWith(n)})}catch(e){}}
+setInterval(()=>{const st=bfReqState();if(!st&&!BFST)return;BFST=st;bfSync()},1000);
+async function bfReq(){if(!db){toast("Chưa kết nối được kho lưu dữ liệu.");return}bfSub();if(bfReqState()){toast("Máy văn phòng đang lấy số, vui lòng chờ.");return}
+  try{await db.doc(BF_REQ).set({at:new Date().toISOString(),by:LSUN||"",status:"pending"});toast("Đã gửi yêu cầu. Máy văn phòng sẽ lấy số trong khoảng 1–2 phút.")}catch(e){failed(e)}}
+/* số Fabi theo kỳ → "ngày@@cửa hàng" → mã: số ly (chỉ mã Bar và mã chưa rõ bộ phận) */
+function bfRaw(P){const raw={},unk={},skip=[],miss={},win=[];let outKy=0;
+  (P&&Array.isArray(P.days)?P.days:[]).forEach(day=>{const d=day.date;if(!d||Array.isArray(day.only))return;
+    const src=day.pos_source||P.pos_source;if(src&&src!=="fabi"){skip.push(d);return}
+    const kid=kyOfDate(d);if(!kid){outKy++;return}win.push(d);
+    for(const wh in day.pos||{}){const sk=sxStoreKey(wh),ch=sk&&chOfKey(sk);if(!ch){if(sk)miss[sk]=1;continue}
+      const o=((raw[kid]=raw[kid]||{})[d+"@@"+ch]=raw[kid][d+"@@"+ch]||{});
+      (day.pos[wh]||[]).forEach(r=>{const c=sxCode(r[0]),q=Number(r[1])||0;if(!c||!q)return;
+        if(!isBarSale(c)){if(bfIsBakery(c))return;unk[c]=Math.round(((unk[c]||0)+q)*1e6)/1e6}
+        o[c]=Math.round(((o[c]||0)+q)*1e6)/1e6})}});
+  return{raw,unk,skip,miss,outKy,win:win.sort()}}
+/* so với số đang có: cells = ô sẽ đổi, keep = ô đã sửa tay khác số Fabi (giữ, trừ khi tick) */
+function bfDiff(R,cur,pick){const cells=[],keep=[],use=c=>isBarSale(c)||!!pick[c];
+  for(const kid in R.raw){const C=cur[kid]||{};for(const key in R.raw[kid]){const old=C[key]||{},man=old._m||{},nw={};
+    for(const c in R.raw[kid][key])if(use(c))nw[c]=R.raw[kid][key][c];
+    const codes=new Set(Object.keys(nw));for(const m in old)if(m.charAt(0)!=="_")codes.add(m);
+    const ch=[];let o0=0,n0=0;
+    codes.forEach(m=>{const ov=old[m]!=null?Number(old[m])||0:null,nv=nw[m]!=null?nw[m]:null;o0+=ov||0;
+      if((ov||0)===(nv||0)){n0+=ov||0;return}
+      if(man[m]){keep.push({kid,key,m,ov,nv});n0+=ov||0;return}
+      n0+=nv||0;ch.push({m,ov,nv})});
+    if(ch.length)cells.push({kid,key,d:key.slice(0,10),ch:key.slice(12),list:ch,o0,n0})}}
+  const ord=(a,b)=>a.key<b.key?-1:a.key>b.key?1:0;cells.sort(ord);keep.sort((a,b)=>ord(a,b)||(a.m<b.m?-1:1));return{cells,keep}}
+async function bfCur(kids){const cur={};for(const kid of kids){try{const s=await db.doc(pdoc("sxd",kid)).get();cur[kid]=s.exists?clone((s.data()||{}).items||{}):{}}catch(e){cur[kid]=kid===SXD.kid?clone(SXD.items||{}):{}}}return cur}
+/* ghi: đọc lại tài liệu ngay trước khi ghi, chỉ thay đúng các mã thay đổi của từng ô */
+async function bfWrite(cells,keepPick){const by={};let n=0;
+  cells.forEach(c=>(by[c.kid]=by[c.kid]||[]).push(...c.list.map(x=>({key:c.key,m:x.m,nv:x.nv,man:false}))));
+  keepPick.forEach(x=>(by[x.kid]=by[x.kid]||[]).push({key:x.key,m:x.m,nv:x.nv,man:true}));
+  for(const kid in by){const path=pdoc("sxd",kid);let cur={};const s=await db.doc(path).get();if(s.exists)cur=clone((s.data()||{}).items||{});
+    by[kid].forEach(x=>{const o=cur[x.key]=Object.assign({},cur[x.key]||{});if(x.nv==null)delete o[x.m];else o[x.m]=x.nv;
+      if(x.man&&o._m){const mm=Object.assign({},o._m);delete mm[x.m];if(Object.keys(mm).length)o._m=mm;else delete o._m}n++});
+    await db.doc(path).set(stamp({items:cur}));if(kid===SXD.kid)SXD.items=cur}
+  return n}
+async function bfMark(P){if(!P||!P.run_at)return;try{await db.doc(BF_PEND).update({applied_bar:P.run_at})}catch(e){}if(BFP&&BFP.run_at===P.run_at)BFP.applied_bar=P.run_at}
+async function bfRemember(pick){const ch={};let any=false;for(const c in pick){if(BFM[c]==null||!!BFM[c]!==!!pick[c]){ch[c]=pick[c]?1:0;any=true}}if(!any)return;
+  try{const s=await db.doc(BF_MA).get(),it=Object.assign({},(s.exists&&(s.data()||{}).items)||{},ch);await db.doc(BF_MA).set(stamp({items:it}));BFM=it}catch(e){console.error(e)}}
+/* bấm Ghi ở nút Fabi bên Bakery cũng ghi luôn Quầy bar (không đè ô sửa tay, mã chưa rõ bộ phận theo lựa chọn đã nhớ) */
+window.__barFabi=async function(P){try{if(!db||!P)return 0;bfSub();const R=bfRaw(P),cur=await bfCur(Object.keys(R.raw)),pick={};for(const c in R.unk)pick[c]=bfDefault(c,cur);
+  const X=bfDiff(R,cur,pick),n=await bfWrite(X.cells,[]);await bfMark(P);schedule();if(n)toast("Đã ghi "+f0.format(n)+" số Quầy bar từ Fabi");return n}catch(e){console.error(e);return 0}};
+async function bfOpen(){if(!db){toast("Chưa kết nối được kho lưu dữ liệu.");return}bfSub();
+  const dlg=$("#d-bfb");$("#bfb-b").innerHTML='<p class="code">Đang đọc…</p>';$("#bfb-f").innerHTML="";if(!dlg.open)dlg.showModal();
+  try{const s=await db.doc(BF_PEND).get();BFP=s.exists?s.data():null}catch(e){}
+  BFX=null;BFPICK={};if(BFP){const R=bfRaw(BFP),cur=await bfCur(Object.keys(R.raw));for(const c in R.unk)BFPICK[c]=bfDefault(c,cur);BFX={P:BFP,R,cur}}
+  bfRender()}
+function bfRender(){const b=$("#bfb-b"),f=$("#bfb-f");if(!b)return;
+  if(!BFX){b.innerHTML='<p>Chưa có số Fabi nào được gửi lên. Máy tính văn phòng tự gửi mỗi ngày lúc 16:00, hoặc bấm <b>Lấy số ngay</b>.</p>';f.innerHTML='<span class="sp"></span><button type="button" class="btn" data-close>Đóng</button>';return}
+  const {P,R,cur}=BFX,{cells,keep}=bfDiff(R,cur,BFPICK),done=P.applied_bar===P.run_at,nCh=cells.reduce((a,c)=>a+c.list.length,0),L=chList();
+  const sn=id=>{const c=L.find(x=>x.id===id);return esc(c?c.ten.replace(/^Foremost\s*/i,""):id)},nm=m=>{const t=bfName(m);return esc(t?t+" ("+m+")":m)},v=x=>x==null?"–":f2.format(x);
+  let h=P.status&&P.status!=="OK"?'<div class="notice">Lần lấy gần nhất báo: <b>'+esc(P.status)+'</b>'+(/FABI|HET HAN/i.test(P.status)?'. Cần đăng nhập lại Fabi trên máy văn phòng (chạy login-fabi.ps1).':'')+'</div>':"";
+  h+='<p class="bfb-hd">Lấy lúc <b>'+esc(String(P.run_at||"").replace("T"," ").slice(0,16))+'</b> · ngày '+(R.win.length?R.win.map(bfDm).join(", "):"–")+(done?' · <span class="bfb-ok">đã ghi</span>':"")+'</p>';
+  if(R.skip.length)h+='<div class="notice">Ngày '+R.skip.map(bfDm).join(", ")+': Fabi chưa lấy được (máy chỉ có số POS của kho iPOS, thiếu đồ uống) nên không ghi vào Quầy bar. Đăng nhập lại Fabi trên máy văn phòng rồi bấm Lấy số ngay.</div>';
+  if(!cells.length)h+='<p>'+(keep.length?"Ngoài các ô đã sửa tay bên dưới, s":"S")+'ố ly Quầy bar đã khớp Fabi, không có gì cần ghi.</p>';
+  else{h+='<div class="panel scroll bfb-sc"><table class="bfb-t"><thead><tr><th>Ngày</th><th>Cửa hàng</th><th class="n">Số món đổi</th><th class="n">Tổng cũ</th><th class="n">Tổng mới</th></tr></thead><tbody>';
+    cells.forEach((c,i)=>{h+='<tr><td>'+bfDm(c.d)+'</td><td>'+sn(c.ch)+'</td><td class="n"><button type="button" class="btn sm" data-bfd="'+i+'" aria-expanded="false">'+c.list.length+' ▾</button></td><td class="n">'+f0.format(c.o0)+'</td><td class="n"><b>'+f0.format(c.n0)+'</b></td></tr>'
+      +'<tr class="bfb-dt" data-bfr="'+i+'" hidden><td colspan="5">'+c.list.map(x=>'<span>'+nm(x.m)+' <i>'+v(x.ov)+' → '+(x.nv==null?"xoá":v(x.nv))+'</i></span>').join("")+'</td></tr>'});
+    h+='</tbody></table></div>'}
+  const uk=Object.keys(R.unk).sort();
+  if(uk.length)h+='<div class="bfb-sec"><p><b>Mã Fabi chưa có định mức ('+uk.length+')</b>: chưa biết thuộc Bar hay Bakery. Tick mã nào là đồ uống để tính vào Quầy bar; lựa chọn được nhớ cho các lần sau.</p><div class="panel scroll bfb-sc"><table class="bfb-t"><thead><tr><th>Bar</th><th>Mã</th><th>Tên</th><th class="n">Số lượng</th></tr></thead><tbody>'
+    +uk.map(c=>'<tr><td><input type="checkbox" data-bfu="'+esc(c)+'"'+(BFPICK[c]?" checked":"")+' aria-label="Tính '+esc(c)+' vào Bar"></td><td>'+esc(c)+'</td><td>'+esc(bfName(c)||"–")+'</td><td class="n">'+f2.format(R.unk[c])+'</td></tr>').join("")+'</tbody></table></div></div>';
+  if(keep.length)h+='<div class="bfb-sec"><p><b>Giữ số đã sửa tay ('+keep.length+')</b>: các ô này bạn đã sửa tay nên không bị ghi đè. Tick ô nào muốn lấy lại số Fabi.</p><div class="panel scroll bfb-sc"><table class="bfb-t"><thead><tr><th><input type="checkbox" id="bfk-all" aria-label="Chọn tất cả"></th><th>Ngày</th><th>Cửa hàng</th><th>Món</th><th class="n">Số tay</th><th class="n">Fabi</th></tr></thead><tbody>'
+    +keep.map((x,i)=>'<tr><td><input type="checkbox" data-bfk="'+i+'"></td><td>'+bfDm(x.key.slice(0,10))+'</td><td>'+sn(x.key.slice(12))+'</td><td>'+nm(x.m)+'</td><td class="n"><b>'+v(x.ov)+'</b></td><td class="n">'+v(x.nv)+'</td></tr>').join("")+'</tbody></table></div></div>';
+  if(Object.keys(R.miss).length)h+='<div class="notice">Chưa gán cửa hàng Bar cho: '+Object.keys(R.miss).map(esc).join(", ")+'. Bấm “Cửa hàng Bar” để thêm.</div>';
+  if(R.outKy)h+='<p class="code">'+R.outKy+' ngày chưa thuộc kỳ nào, bỏ qua.</p>';
+  b.innerHTML=h;BFX.cells=cells;BFX.keep=keep;
+  f.innerHTML='<span class="sp"></span><button type="button" class="btn" data-close>Để sau</button>'+(cells.length?'<button type="button" class="btn primary" data-bf="go" data-n="'+nCh+'">Ghi '+nCh+' số vào Quầy bar</button>':'<button type="button" class="btn primary" data-bf="go" data-n="0" hidden>Ghi</button>'+(done?"":'<button type="button" class="btn primary" data-bf="ok">Đánh dấu đã xem</button>'))}
+async function bfApply(btn){if(!BFX||!BFX.cells)return;const dlg=$("#d-bfb"),pick=[...dlg.querySelectorAll("[data-bfk]:checked")].map(e=>BFX.keep[+e.dataset.bfk]).filter(Boolean);
+  if(btn)btn.disabled=true;
+  try{const n=await bfWrite(BFX.cells,pick);await bfMark(BFX.P);await bfRemember(BFPICK);dlg.close();schedule();bfSync();toast(n?"Đã ghi "+f0.format(n)+" số Quầy bar từ Fabi":"Đã lưu lựa chọn")}
+  catch(e){if(btn)btn.disabled=false;failed(e)}}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest('[data-act="bffabi"],[data-act="bfreq"],#d-bfb [data-bf],#d-bfb [data-bfd]');if(!t)return;
+  if(t.dataset.act==="bffabi"){bfOpen();return}if(t.dataset.act==="bfreq"){bfReq();return}
+  if(t.dataset.bfd!=null){const r=$('#d-bfb [data-bfr="'+t.dataset.bfd+'"]');if(r){r.hidden=!r.hidden;t.setAttribute("aria-expanded",String(!r.hidden))}return}
+  if(t.dataset.bf==="go"){bfApply(t);return}
+  if(t.dataset.bf==="ok"){bfMark(BFX&&BFX.P).then(()=>{bfRemember(BFPICK);$("#d-bfb").close();bfSync()});return}});
+document.addEventListener("change",e=>{const x=e.target;if(!x||!x.closest||!x.closest("#d-bfb"))return;
+  if(x.dataset.bfu!=null){BFPICK[x.dataset.bfu]=x.checked;const sc=$("#bfb-b").scrollTop;bfRender();$("#bfb-b").scrollTop=sc;return}
+  if(x.id==="bfk-all"){$("#d-bfb").querySelectorAll("[data-bfk]").forEach(c=>c.checked=x.checked);const g=$('#d-bfb [data-bf="go"]');if(g)g.hidden=!x.checked&&!(+g.dataset.n);return}
+  if(x.dataset.bfk!=null){const g=$('#d-bfb [data-bf="go"]');if(g)g.hidden=!+g.dataset.n&&!$("#d-bfb").querySelector("[data-bfk]:checked")}});
 async function saveSxCell(d,ch,m,v){const kid=activeKy;if(!kid)throw new Error("Chưa chọn kỳ");const key=d+"@@"+ch,items=clone(SXD.items||{}),o=Object.assign({},items[key]||{}),man=Object.assign({},o._m||{});
   if(v==null)delete o[m];else o[m]=v;man[m]=1;o._m=man;items[key]=o;SXD.items=items;
   if(db)await db.doc(pdoc("sxd",kid)).set(stamp({items}));schedule()}
@@ -12928,7 +13026,7 @@ window.__barToday=function(){try{const t0=isoToday(),L=chList();if(!L.length)ret
   L.forEach(c=>{const v=SXD.items[t0+"@@"+c.id]||{};let n=0;for(const m in v)if(m.charAt(0)!=="_")n+=Number(v[m])||0;tot+=n;d.push([c.ten.replace(/^Foremost\s*/i,""),f0.format(n)+" ly"])});
   return{tot,d}}catch(e){return null}};
 function renderSxb(k){
-  const box=$("#sxb-body");if(!box)return;if(box.contains(document.activeElement)&&document.activeElement.tagName==="INPUT")return;
+  const box=$("#sxb-body");if(!box)return;bfSub();if(box.contains(document.activeElement)&&document.activeElement.tagName==="INPUT")return;
   if(!k){box.innerHTML='<div class="panel empty"><p>Chưa có kỳ.</p></div>';return}
   const kr=k.__r||k,L=chList(),t0=isoToday(),last=kr.den<t0?kr.den:t0,days=[];
   const ch=SXM==="ky"?chCur():"all";
@@ -12948,7 +13046,7 @@ function renderSxb(k){
   const wd=["CN","T2","T3","T4","T5","T6","T7"][new Date(SXDAY+"T00:00:00Z").getUTCDay()];
   let h='<div class="toolbar sxb-tb"><div class="sxb-mode" role="group" aria-label="Cách xem"><button type="button" class="btn sm'+(SXM!=="ky"?" on":"")+'"'+(SXM!=="ky"?SXON:"")+' data-sxm="ngay" aria-pressed="'+(SXM!=="ky")+'">Theo ngày</button><button type="button" class="btn sm'+(SXM==="ky"?" on":"")+'"'+(SXM==="ky"?SXON:"")+' data-sxm="ky" aria-pressed="'+(SXM==="ky")+'">Cả kỳ</button></div>';
   if(SXM!=="ky")h+='<div class="sxb-day"><button type="button" class="btn sm" data-sxd="-1" aria-label="Ngày trước">◂</button><input type="date" id="sxb-d" value="'+SXDAY+'" aria-label="Ngày"><button type="button" class="btn sm" data-sxd="1" aria-label="Ngày sau">▸</button><span class="code">'+wd+'</span>'+(SXDAY!==t0?'<button type="button" class="btn sm" data-sxd="0">Hôm nay</button>':'')+'</div>';
-  h+='<button type="button" class="btn xf-clr" data-xfclr="sxb" hidden>Bỏ lọc</button><span class="grow"></span><button class="btn" data-act="sxbfabi" title="Ghi lại số ly Bar theo lần lấy Fabi gần nhất (5 ngày gần nhất). Ô đã sửa tay giữ nguyên.">Lấy lại từ Fabi</button></div>';
+  h+='<button type="button" class="btn xf-clr" data-xfclr="sxb" hidden>Bỏ lọc</button><span class="grow"></span><span class="sxb-fb">'+bfBtns()+'</span></div>';
   if(!L.length){box.innerHTML=h+'<div class="panel empty"><p>Chưa có cửa hàng Bar. Bấm “Cửa hàng Bar” để thêm.</p></div>';return}
   if(!list.length){box.innerHTML=h+'<div class="panel empty"><p>Chưa có món Bar nào có định mức trong kỳ này.</p></div>';return}
   if(SXM!=="ky"){
@@ -12959,7 +13057,7 @@ function renderSxb(k){
     list.forEach(x=>{if(x.nhom!==grp){grp=x.nhom;rows+='<tr class="grp"><td colspan="'+(L.length+2)+'">'+esc(grp)+'</td></tr>'}
       let s=0;rows+='<tr><td>'+esc(x.ten)+' <span class="code">'+esc(x.m)+'</span></td>'+L.map((c,i)=>{const v=val(d,c.id,x.m);s+=v||0;tot[i]+=v||0;return'<td class="n sxc'+(isM(d,c.id,x.m)?" man":"")+'"><input type="text" inputmode="decimal" data-sx="'+d+'|'+esc(x.m)+'|'+esc(c.id)+'" value="'+(v==null?"":String(v).replace(".",","))+'" aria-label="'+esc(x.ten)+' · '+sn(c)+'"></td>'}).join("")+'<td class="n"><b>'+f0.format(s)+'</b></td></tr>';gt+=s});
     rows+='<tr class="tot"><td>Tổng số ly</td>'+tot.map(v=>'<td class="n">'+f0.format(v)+'</td>').join("")+'<td class="n">'+f0.format(gt)+'</td></tr>';
-    box.innerHTML=h+'<p class="sxb-note code">Quầy bar pha chế cho '+L.length+' cửa hàng, ngày '+dmyS(d)+' ('+esc(D.ky[activeKy]&&D.ky[activeKy].ten||"")+'). Số tự lấy từ Fabi khi bấm Ghi ở nút Fabi; ô sửa tay có viền vàng và không bị Fabi ghi đè.</p><div class="panel scroll"><table class="sxb-t sxb-dt"><thead>'+th+'</thead><tbody>'+rows+'</tbody></table></div>';
+    box.innerHTML=h+'<p class="sxb-note code">Quầy bar pha chế cho '+L.length+' cửa hàng, ngày '+dmyS(d)+' ('+esc(D.ky[activeKy]&&D.ky[activeKy].ten||"")+'). Số lấy từ Fabi: bấm nút Fabi để xem trước rồi Ghi (Ghi ở nút Fabi bên Bakery cũng ghi luôn Quầy bar); ô sửa tay có viền vàng và không bị Fabi ghi đè.</p><div class="panel scroll"><table class="sxb-t sxb-dt"><thead>'+th+'</thead><tbody>'+rows+'</tbody></table></div>';
     return}
   let th,rows="",grp=null;
   if(ch==="all"){
@@ -12990,7 +13088,6 @@ document.addEventListener("change",async e=>{const x=e.target;if(!x||!x.matches|
   const raw=x.value.trim(),v=raw===""?null:E.numv(raw);
   try{await saveSxCell(d,ch,m,v);x.closest("td").classList.add("man");toast("Đã lưu "+(v==null?"(trống)":f0.format(v))+" ly · Giá vốn Bar đã cập nhật")}catch(er){failed(er)}});
 document.addEventListener("keydown",e=>{const x=e.target;if(e.key==="Enter"&&x&&x.matches&&x.matches("#sxb-body input[data-sx]")){e.preventDefault();x.blur()}});
-document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('[data-act="sxbfabi"]');if(b)barFabiPull()});
 
 /* ---- chi phí vận hành Bar theo cửa hàng (nhập thẳng) ---- */
 function cpRows(k){const kr=(k&&k.__r)||k||{};return Array.isArray(kr.cpCh)?kr.cpCh:[]}
@@ -16752,6 +16849,20 @@ html[data-ui]:not(#_#_#_#_#_#_#_#_#_#_#_#_) .content:not(.pdfkr)>section#v-kk ta
 .sxb-mode .btn:last-child{margin-left:-1px}
 
 .sxb-day{display:inline-flex;align-items:center;gap:6px}
+.sxb-fb{display:inline-flex;gap:6px;flex-wrap:wrap}
+#d-bfb{width:min(760px,96vw)}
+#d-bfb .bfb-hd{margin:0 0 8px}
+#d-bfb .bfb-ok{color:#0F766E;font-weight:700}
+#d-bfb .bfb-sc{max-height:42vh;overflow:auto;margin:0 0 10px}
+#d-bfb .bfb-sec>p{margin:12px 0 6px}
+#d-bfb .bfb-t{width:100%;border-collapse:collapse}
+#d-bfb .bfb-t th{position:sticky;top:0;z-index:1}
+#d-bfb .bfb-t :is(th,td){padding:4px 8px;text-align:left;vertical-align:middle}
+#d-bfb .bfb-t .n{text-align:right;font-variant-numeric:tabular-nums}
+#d-bfb .bfb-dt td{padding:6px 10px 10px;font-size:12.5px;line-height:1.5}
+#d-bfb .bfb-dt span{display:inline-block;margin:0 14px 2px 0}
+#d-bfb .bfb-dt i{font-style:normal;color:#4A5560;margin-left:4px;font-variant-numeric:tabular-nums}
+#d-bfb .notice{margin:0 0 10px}
 .sxb-day input[type=date]{font-weight:700;width:auto}
 .sxb-note{margin:0 0 8px}
 .sxb-t.sxb-dt td.sxc input{width:72px}
