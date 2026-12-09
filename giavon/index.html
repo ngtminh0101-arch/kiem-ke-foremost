@@ -12903,13 +12903,14 @@ function kyOfDate(d){for(const id in D.ky){const k=D.ky[id];if(k&&k.tu&&k.den&&d
    Món Bar = có định mức Bar hoặc là thành phẩm Bar trong danh mục hàng. Mã Fabi chưa có định mức ở bộ phận nào thì hỏi có tính vào Bar không,
    lựa chọn được nhớ ở master/barfabi để lần sau tự tính. Ngày Fabi chưa lấy được (máy chỉ có số POS của kho iPOS) thì không ghi, tránh xoá số ly đúng. */
 const BF_PEND="tonkho/v1/ipos/pending",BF_REQ="tonkho/v1/ipos/request",BF_MA="master/barfabi";
-let BFP=null,BFR=null,BFM={},BFSUB=false,BFX=null,BFPICK={},BFST="";
+let BFP=null,BFR=null,BFM={},BFT={},BFN={},BFSUB=false,BFX=null,BFPICK={},BFST="";
 function bfSub(){if(BFSUB||!db)return;BFSUB=true;
-  try{db.doc(BF_PEND).onSnapshot(s=>{BFP=s&&s.exists?s.data():null;bfSync()},()=>{})}catch(e){}
+  try{db.doc(BF_PEND).onSnapshot(s=>{BFP=s&&s.exists?s.data():null;if(bfHarvest(BFP)&&bfShown())schedule();bfSync()},()=>{})}catch(e){}
   try{db.doc(BF_REQ).onSnapshot(s=>{const was=BFR&&BFR.status;BFR=s&&s.exists?s.data():null;const now=BFR&&BFR.status;
     if(was&&was!==now&&bfShown()){if(now==="done")toast("Đã lấy xong số. Bấm Fabi để xem và Ghi.");else if(now==="error")toast("Lấy số bị lỗi: "+bfReqErr(BFR))}
     bfSync()},()=>{})}catch(e){}
-  try{db.doc(BF_MA).onSnapshot(s=>{BFM=(s&&s.exists&&(s.data()||{}).items)||{}},()=>{})}catch(e){}}
+  try{db.doc(BF_MA).onSnapshot(s=>{const x=(s&&s.exists&&s.data())||{};BFM=x.items||{};BFT=x.ten||{};if(bfShown())schedule()},()=>{})}catch(e){}}
+function bfHarvest(P){let n=0;(P&&Array.isArray(P.days)?P.days:[]).forEach(d=>{for(const wh in d.pos||{})(d.pos[wh]||[]).forEach(r=>{const c=String(r&&r[0]||"").trim();if(c&&r[3]&&!BFN[c]){BFN[c]=String(r[3]).trim();n++}})});return n}
 const bfShown=()=>{const v=$("#v-sxb");return !!(v&&!v.classList.contains("hidden"))};
 const bfDm=d=>d?d.slice(8,10)+"/"+d.slice(5,7):"";
 const bfNew=()=>!!(BFP&&BFP.run_at&&BFP.applied_bar!==BFP.run_at);
@@ -12917,7 +12918,9 @@ function bfIsBakery(c){const b=realDm()[E.docId(c)];if(b)return b.bp!=="bar";con
 /* mã chưa rõ bộ phận: theo lựa chọn đã nhớ; chưa chọn bao giờ thì tính vào Bar nếu đã có trong số ly Bar (kỳ đang mở hoặc kỳ của ngày lấy), hoặc mã đồ uống (TPN, BTPN) */
 function bfDefault(c,cur){if(BFM[c]!=null)return !!BFM[c];const L=[SXD.items||{}];for(const kid in cur||{})L.push(cur[kid]||{});
   for(const I of L)for(const k in I){const v=I[k];if(v&&v[c]!=null)return true}return /^B?TPN/i.test(c)}
-const bfName=c=>{const sp=D.sp[c],b=realDm()[E.docId(c)],h=D.dmh&&D.dmh.items&&D.dmh.items[c];return (sp&&sp.ten)||(b&&b.ten)||(h&&h.ten)||""};
+/* tên món: danh mục của app trước; mã chưa có trong danh mục thì dùng tên Fabi (máy văn phòng gửi kèm từ 09/12/2026, nhớ ở master/barfabi.ten) */
+const bfCatName=c=>{const sp=D.sp[c],b=realDm()[E.docId(c)],h=D.dmh&&D.dmh.items&&D.dmh.items[c];return (sp&&sp.ten)||(b&&b.ten)||(h&&h.ten)||""};
+const bfName=c=>bfCatName(c)||BFN[c]||BFT[c]||"";
 function bfReqErr(r){const m=String((r&&r.msg)||"").trim();return(!m||/^ok$/i.test(m))?"máy văn phòng dừng giữa chừng, chưa gửi được số mới":m}
 function bfReqState(){const r=BFR;if(!r||!r.at)return"";const t0=new Date(r.status==="running"?(r.start_at||r.at):r.at),age=(Date.now()-t0)/6e4;
   if(r.status==="running"&&age<15)return"run";if(r.status==="pending"&&age<10)return"wait";return""}
@@ -12941,6 +12944,7 @@ function bfRaw(P){const raw={},unk={},skip=[],miss={},win=[];let outKy=0;
     for(const wh in day.pos||{}){const sk=sxStoreKey(wh),ch=sk&&chOfKey(sk);if(!ch){if(sk)miss[sk]=1;continue}
       const o=((raw[kid]=raw[kid]||{})[d+"@@"+ch]=raw[kid][d+"@@"+ch]||{});
       (day.pos[wh]||[]).forEach(r=>{const c=sxCode(r[0]),q=Number(r[1])||0;if(!c||!q)return;
+        if(r[3]&&c===String(r[0]).trim()&&!BFN[c])BFN[c]=String(r[3]).trim();
         if(!isBarSale(c)){if(bfIsBakery(c))return;unk[c]=Math.round(((unk[c]||0)+q)*1e6)/1e6}
         o[c]=Math.round(((o[c]||0)+q)*1e6)/1e6})}});
   return{raw,unk,skip,miss,outKy,win:win.sort()}}
@@ -12967,11 +12971,14 @@ async function bfWrite(cells,keepPick){const by={};let n=0;
     await db.doc(path).set(stamp({items:cur}));if(kid===SXD.kid)SXD.items=cur}
   return n}
 async function bfMark(P){if(!P||!P.run_at)return;try{await db.doc(BF_PEND).update({applied_bar:P.run_at})}catch(e){}if(BFP&&BFP.run_at===P.run_at)BFP.applied_bar=P.run_at}
-async function bfRemember(pick){const ch={};let any=false;for(const c in pick){if(BFM[c]==null||!!BFM[c]!==!!pick[c]){ch[c]=pick[c]?1:0;any=true}}if(!any)return;
-  try{const s=await db.doc(BF_MA).get(),it=Object.assign({},(s.exists&&(s.data()||{}).items)||{},ch);await db.doc(BF_MA).set(stamp({items:it}));BFM=it}catch(e){console.error(e)}}
+/* nhớ lựa chọn Bar của mã chưa rõ bộ phận, và tên Fabi của các mã chưa có trong danh mục (để trang Quầy bar hiện tên) */
+async function bfRemember(pick){const ch={},tn={};let any=false;for(const c in pick||{}){if(BFM[c]==null||!!BFM[c]!==!!pick[c]){ch[c]=pick[c]?1:0;any=true}}
+  for(const c in BFN){if(BFN[c]&&!bfCatName(c)&&BFT[c]!==BFN[c]){tn[c]=BFN[c];any=true}}if(!any)return;
+  try{const s=await db.doc(BF_MA).get(),x=(s.exists&&s.data())||{},it=Object.assign({},x.items||{},ch),te=Object.assign({},x.ten||{},tn);
+    await db.doc(BF_MA).set(stamp({items:it,ten:te}));BFM=it;BFT=te}catch(e){console.error(e)}}
 /* bấm Ghi ở nút Fabi bên Bakery cũng ghi luôn Quầy bar (không đè ô sửa tay, mã chưa rõ bộ phận theo lựa chọn đã nhớ) */
 window.__barFabi=async function(P){try{if(!db||!P)return 0;bfSub();const R=bfRaw(P),cur=await bfCur(Object.keys(R.raw)),pick={};for(const c in R.unk)pick[c]=bfDefault(c,cur);
-  const X=bfDiff(R,cur,pick),n=await bfWrite(X.cells,[]);await bfMark(P);schedule();if(n)toast("Đã ghi "+f0.format(n)+" số Quầy bar từ Fabi");return n}catch(e){console.error(e);return 0}};
+  const X=bfDiff(R,cur,pick),n=await bfWrite(X.cells,[]);await bfMark(P);await bfRemember({});schedule();if(n)toast("Đã ghi "+f0.format(n)+" số Quầy bar từ Fabi");return n}catch(e){console.error(e);return 0}};
 async function bfOpen(){if(!db){toast("Chưa kết nối được kho lưu dữ liệu.");return}bfSub();
   const dlg=$("#d-bfb");$("#bfb-b").innerHTML='<p class="code">Đang đọc…</p>';$("#bfb-f").innerHTML="";if(!dlg.open)dlg.showModal();
   try{const s=await db.doc(BF_PEND).get();BFP=s.exists?s.data():null}catch(e){}
@@ -13036,7 +13043,7 @@ function renderSxb(k){
   if(!inKy&&!pend&&SXM!=="ky"&&sxKyOf(SXDAY))SXDAY=kr.tu<=t0&&t0<=kr.den?t0:(kr.den<t0?kr.den:kr.tu);
   const codes=new Set();Object.keys(realDm()).forEach(id=>{const b=realDm()[id];if(b&&b.bp==="bar"&&!b.btp&&!(b.me>0))codes.add(b.ma)});
   for(const key in SXD.items){const v=SXD.items[key]||{};for(const m in v)if(m.charAt(0)!=="_")codes.add(m)}
-  const info=m=>{const sp=D.sp[m]||{},b=realDm()[E.docId(m)]||{};return{ten:sp.ten||b.ten||m,nhom:sp.nhom||b.nhom||"Khác"}};
+  const info=m=>{const sp=D.sp[m]||{},b=realDm()[E.docId(m)]||{};return{ten:sp.ten||b.ten||BFT[m]||BFN[m]||m,nhom:sp.nhom||b.nhom||"Khác"}};
   let list=[...codes].map(m=>Object.assign({m},info(m)));
   list.sort((a,b)=>cmpVi(a.nhom,b.nhom)||cmpVi(a.ten,b.ten));
   const val=(d,c,m)=>{const v=SXD.items[d+"@@"+c];return v&&v[m]!=null?Number(v[m])||0:null};
