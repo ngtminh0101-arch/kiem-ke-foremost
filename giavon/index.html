@@ -14049,50 +14049,69 @@ function gvgData(){
 const GVG_NF={t:null,q:{type:"NUMBER",pattern:"#,##0.00;[Red]-#,##0.00"},m:{type:"NUMBER",pattern:"#,##0;[Red]-#,##0"},p:{type:"NUMBER",pattern:"#,##0.00;[Red]-#,##0.00"},pc:{type:"PERCENT",pattern:"0.00%"},n:{type:"NUMBER",pattern:"#,##0"},qd:{type:"NUMBER",pattern:"#,##0.00;[Red]-#,##0.00"}};
 const gvgC=h=>{const n=parseInt(h.slice(1),16),q=x=>Math.round(x/255*1000)/1000;return{red:q((n>>16)&255),green:q((n>>8)&255),blue:q(n&255)}};
 const GVG_FONT="Lexend";   /* cùng font với app (chốt 08/12/2026), đủ chữ có dấu tiếng Việt */
-const GVG_C={band:gvgC("#3A3F45"),white:gvgC("#FFFFFF"),ink:gvgC("#161B1F"),muted:gvgC("#6A7379"),grp:gvgC("#EDEFF1"),tot:gvgC("#F9EDCF"),line:gvgC("#D5D9DC"),tab:gvgC("#22A6C7")};
+/* Bảng màu theo tông petrol + hổ phách của app (không dùng tông tím) */
+const GVG_C={petrol:gvgC("#1F5A66"),petrolD:gvgC("#163F48"),petrolL:gvgC("#E8F1F3"),grp:gvgC("#DCEBEE"),tot:gvgC("#F6EBD3"),amber:gvgC("#B7791F"),code:gvgC("#F1F6F7"),band:gvgC("#F7FAFB"),
+  white:gvgC("#FFFFFF"),ink:gvgC("#1B2A30"),muted:gvgC("#5F6E74"),line:gvgC("#E1E7E9")};
+const GVG_TAB={cogs:gvgC("#1F5A66"),dm:gvgC("#2F7D8C"),dg:gvgC("#3E8E9C"),sd:gvgC("#5AA3AE"),gap:gvgC("#B7791F")};
+const GVG_BAND={cogs:1,dm:1,sd:1,gap:1};   /* sheet có dòng kẻ xen màu; Đơn giá NVL không dùng vì đã phân dòng mã / dòng hoá đơn */
 function gvgCell(v){if(v==null||v==="")return{};if(typeof v==="object"&&v.f)return{userEnteredValue:{formulaValue:v.f}};if(typeof v==="number")return{userEnteredValue:{numberValue:isFinite(v)?v:0}};return{userEnteredValue:{stringValue:String(v)}}}
 function gvgPrep(info,G){
-  const ex={};(info.sheets||[]).forEach(s=>{const p=s.properties||{};ex[p.title]={id:p.sheetId,cols:(p.gridProperties||{}).columnCount||0,bf:!!s.basicFilter,cf:(s.conditionalFormats||[]).length,mg:(s.merges||[]).length}});
+  const ex={};(info.sheets||[]).forEach(s=>{const p=s.properties||{};ex[p.title]={id:p.sheetId,cols:(p.gridProperties||{}).columnCount||0,bf:!!s.basicFilter,cf:(s.conditionalFormats||[]).length,mg:(s.merges||[]).length,bd:(s.bandedRanges||[]).map(b=>b.bandedRangeId)}});
   const used=new Set(Object.values(ex).map(x=>x.id)),req=[{updateSpreadsheetProperties:{properties:{locale:"vi_VN",title:G.title},fields:"locale,title"}}],ids={};
   GVG_ORD.forEach((key,i)=>{const S=G.sheets[key],t=GVG_T[key],o=ex[t],nr=S.rows.length+8,nc=S.head.length;
-    const gp={rowCount:nr,columnCount:nc,frozenRowCount:4,frozenColumnCount:S.fc};
+    const gp={rowCount:nr,columnCount:nc,frozenRowCount:4,frozenColumnCount:S.fc,hideGridlines:true};
     if(o){ids[key]=o.id;
       if(o.bf)req.push({clearBasicFilter:{sheetId:o.id}});
+      o.bd.forEach(b=>req.push({deleteBanding:{bandedRangeId:b}}));
       for(let j=0;j<o.cf;j++)req.push({deleteConditionalFormatRule:{sheetId:o.id,index:0}});
       req.push({unmergeCells:{range:{sheetId:o.id}}},{updateCells:{range:{sheetId:o.id},fields:"*"}});
-      req.push({updateSheetProperties:{properties:{sheetId:o.id,index:i,gridProperties:Object.assign({},gp,{columnCount:Math.max(nc,o.cols)})},fields:"index,gridProperties.rowCount,gridProperties.columnCount,gridProperties.frozenRowCount,gridProperties.frozenColumnCount"}});
+      req.push({updateSheetProperties:{properties:{sheetId:o.id,index:i,tabColorStyle:{rgbColor:GVG_TAB[key]},gridProperties:Object.assign({},gp,{columnCount:Math.max(nc,o.cols)})},fields:"index,tabColorStyle,gridProperties.rowCount,gridProperties.columnCount,gridProperties.frozenRowCount,gridProperties.frozenColumnCount,gridProperties.hideGridlines"}});
       if(o.cols>nc)req.push({deleteDimension:{range:{sheetId:o.id,dimension:"COLUMNS",startIndex:nc,endIndex:o.cols}}});
     }else{let id=GVG_ID[key];while(used.has(id))id+=100;used.add(id);ids[key]=id;
-      req.push({addSheet:{properties:{sheetId:id,title:t,index:i,gridProperties:gp,tabColorStyle:{rgbColor:GVG_C.tab}}}})}});
+      req.push({addSheet:{properties:{sheetId:id,title:t,index:i,gridProperties:gp,tabColorStyle:{rgbColor:GVG_TAB[key]}}}})}});
   const ours=new Set(GVG_ORD.map(k=>GVG_T[k]));
   Object.keys(ex).forEach(t=>{if(/^(Sheet1|Trang tính1|Trang tính 1)$/.test(t)&&!ours.has(t))req.push({deleteSheet:{sheetId:ex[t].id}})});
   return{req,ids};
 }
+/* Định dạng từng sheet: dải tiêu đề petrol, dòng mô tả nền nhạt, vạch hổ phách, hàng tên cột petrol đậm, dòng dữ liệu 22px kẻ ngang mảnh,
+   dòng nhóm nền xanh nhạt, dòng tổng nền hổ phách nhạt có vạch trên, ẩn lưới */
 function gvgWrite(G,ids,stamp){
-  const out=[];
+  const out=[],tf=(o)=>Object.assign({fontFamily:GVG_FONT,fontSize:10,foregroundColorStyle:{rgbColor:GVG_C.ink}},o||{}),bd=(c,s)=>({style:s||"SOLID",colorStyle:{rgbColor:c}});
   GVG_ORD.forEach(key=>{const S=G.sheets[key],sid=ids[key],nc=S.head.length,nr=S.rows.length,end=4+nr,rg=(r0,r1,c0,c1)=>({sheetId:sid,startRowIndex:r0,endRowIndex:r1,startColumnIndex:c0,endColumnIndex:c1});
-    out.push({repeatCell:{range:{sheetId:sid},cell:{userEnteredFormat:{verticalAlignment:"MIDDLE",textFormat:{fontFamily:GVG_FONT,fontSize:10,foregroundColorStyle:{rgbColor:GVG_C.ink}}}},fields:"userEnteredFormat.verticalAlignment,userEnteredFormat.textFormat"}});
+    const rowH=(a,b,px)=>out.push({updateDimensionProperties:{range:{sheetId:sid,dimension:"ROWS",startIndex:a,endIndex:b},properties:{pixelSize:px},fields:"pixelSize"}});
+    const fill=(r0,r1,c,t)=>out.push({repeatCell:{range:rg(r0,r1,0,nc),cell:{userEnteredFormat:{backgroundColorStyle:{rgbColor:c},textFormat:t}},fields:"userEnteredFormat.backgroundColorStyle,userEnteredFormat.textFormat"}});
+    out.push({repeatCell:{range:{sheetId:sid},cell:{userEnteredFormat:{verticalAlignment:"MIDDLE",wrapStrategy:"CLIP",textFormat:tf()}},fields:"userEnteredFormat.verticalAlignment,userEnteredFormat.wrapStrategy,userEnteredFormat.textFormat"}});
     S.w.forEach((px,c)=>out.push({updateDimensionProperties:{range:{sheetId:sid,dimension:"COLUMNS",startIndex:c,endIndex:c+1},properties:{pixelSize:px},fields:"pixelSize"}}));
-    out.push({updateDimensionProperties:{range:{sheetId:sid,dimension:"ROWS",startIndex:0,endIndex:end+4},properties:{pixelSize:21},fields:"pixelSize"}});
-    out.push({updateDimensionProperties:{range:{sheetId:sid,dimension:"ROWS",startIndex:3,endIndex:4},properties:{pixelSize:44},fields:"pixelSize"}});
-    /* tiêu đề, ghi chú, hàng tên cột */
-    out.push({updateCells:{start:{sheetId:sid,rowIndex:0,columnIndex:0},rows:[{values:[{userEnteredValue:{stringValue:S.t},userEnteredFormat:{textFormat:{fontFamily:GVG_FONT,bold:true,fontSize:13,foregroundColorStyle:{rgbColor:GVG_C.ink}}}}]},
-      {values:[{userEnteredValue:{stringValue:S.n+" · Cập nhật "+stamp},userEnteredFormat:{textFormat:{fontFamily:GVG_FONT,fontSize:9,italic:true,foregroundColorStyle:{rgbColor:GVG_C.muted}}}}]},{values:[]},
-      {values:S.head.map(h=>({userEnteredValue:{stringValue:h},userEnteredFormat:{backgroundColorStyle:{rgbColor:GVG_C.band},horizontalAlignment:"CENTER",verticalAlignment:"MIDDLE",wrapStrategy:"WRAP",textFormat:{fontFamily:GVG_FONT,fontSize:9,bold:true,foregroundColorStyle:{rgbColor:GVG_C.white}}}}))}],fields:"userEnteredValue,userEnteredFormat"}});
-    /* định dạng số theo cột */
-    S.fmt.forEach((f,c)=>{const nf=GVG_NF[f];if(nr&&nf)out.push({repeatCell:{range:rg(4,end,c,c+1),cell:{userEnteredFormat:{numberFormat:nf,horizontalAlignment:"RIGHT"}},fields:"userEnteredFormat.numberFormat,userEnteredFormat.horizontalAlignment"}})});
-    if(nr)out.push({updateBorders:{range:rg(3,end,0,nc),top:{style:"SOLID",colorStyle:{rgbColor:GVG_C.line}},bottom:{style:"SOLID",colorStyle:{rgbColor:GVG_C.line}},left:{style:"SOLID",colorStyle:{rgbColor:GVG_C.line}},right:{style:"SOLID",colorStyle:{rgbColor:GVG_C.line}},innerHorizontal:{style:"SOLID",colorStyle:{rgbColor:GVG_C.line}},innerVertical:{style:"SOLID",colorStyle:{rgbColor:GVG_C.line}}}});
+    rowH(0,1,40);rowH(1,2,26);rowH(2,3,4);rowH(3,4,46);rowH(4,end+4,22);
+    /* dải tiêu đề + mô tả + vạch nhấn */
+    fill(0,1,GVG_C.petrol,tf({bold:true,fontSize:15,foregroundColorStyle:{rgbColor:GVG_C.white}}));
+    fill(1,2,GVG_C.petrolL,tf({fontSize:9,foregroundColorStyle:{rgbColor:GVG_C.petrol}}));
+    fill(2,3,GVG_C.amber,tf());
+    out.push({updateCells:{start:{sheetId:sid,rowIndex:0,columnIndex:0},rows:[{values:[{userEnteredValue:{stringValue:S.t},userEnteredFormat:{wrapStrategy:"OVERFLOW_CELL",padding:{left:10}}}]},
+      {values:[{userEnteredValue:{stringValue:S.n+" · Cập nhật "+stamp},userEnteredFormat:{wrapStrategy:"OVERFLOW_CELL",padding:{left:10}}}]}],fields:"userEnteredValue,userEnteredFormat.wrapStrategy,userEnteredFormat.padding"}});
+    /* hàng tên cột */
+    out.push({updateCells:{start:{sheetId:sid,rowIndex:3,columnIndex:0},rows:[{values:S.head.map(h=>({userEnteredValue:{stringValue:h},userEnteredFormat:{backgroundColorStyle:{rgbColor:GVG_C.petrolD},horizontalAlignment:"CENTER",verticalAlignment:"MIDDLE",wrapStrategy:"WRAP",
+      textFormat:tf({fontSize:9,bold:true,foregroundColorStyle:{rgbColor:GVG_C.white}})}}))}],fields:"userEnteredValue,userEnteredFormat"}});
+    out.push({updateBorders:{range:rg(3,4,0,nc),bottom:bd(GVG_C.amber,"SOLID_MEDIUM"),innerVertical:bd(GVG_C.petrol)}});
+    /* định dạng số theo cột, chữ căn trái có lề */
+    S.fmt.forEach((f,c)=>{const nf=GVG_NF[f];if(!nr)return;
+      out.push(nf?{repeatCell:{range:rg(4,end,c,c+1),cell:{userEnteredFormat:{numberFormat:nf,horizontalAlignment:"RIGHT",padding:{right:6}}},fields:"userEnteredFormat.numberFormat,userEnteredFormat.horizontalAlignment,userEnteredFormat.padding"}}
+        :{repeatCell:{range:rg(4,end,c,c+1),cell:{userEnteredFormat:{horizontalAlignment:"LEFT",padding:{left:6}}},fields:"userEnteredFormat.horizontalAlignment,userEnteredFormat.padding"}})});
+    if(nr)out.push({updateBorders:{range:rg(4,end,0,nc),bottom:bd(GVG_C.line),left:bd(GVG_C.line),right:bd(GVG_C.line),innerHorizontal:bd(GVG_C.line),innerVertical:bd(GVG_C.line)}});
+    if(nr&&GVG_BAND[key])out.push({addBanding:{bandedRange:{range:rg(4,end,0,nc),rowProperties:{firstBandColorStyle:{rgbColor:GVG_C.white},secondBandColorStyle:{rgbColor:GVG_C.band}}}}});
     /* giá trị + công thức, chia nhỏ */
     let cur=[],start=4,sz=0;
     const push=()=>{if(cur.length)out.push({updateCells:{start:{sheetId:sid,rowIndex:start,columnIndex:0},rows:cur,fields:"userEnteredValue"}});cur=[];sz=0};
     S.rows.forEach((r,i)=>{const vals=r.c.map(gvgCell),L=JSON.stringify(vals).length;if(cur.length&&sz+L>300000){push();start=4+i}cur.push({values:vals});sz+=L});
     push();
-    /* dòng nhóm / tổng */
-    S.rows.forEach((r,i)=>{if(!r.kind)return;
-      if(r.kind==="code"){out.push({repeatCell:{range:rg(4+i,5+i,0,nc),cell:{userEnteredFormat:{textFormat:{fontFamily:GVG_FONT,fontSize:10,bold:true,foregroundColorStyle:{rgbColor:GVG_C.ink}}}},fields:"userEnteredFormat.textFormat"}});return}
-      if(r.kind==="det"){out.push({repeatCell:{range:rg(4+i,5+i,0,nc),cell:{userEnteredFormat:{textFormat:{fontFamily:GVG_FONT,fontSize:9,foregroundColorStyle:{rgbColor:GVG_C.muted}}}},fields:"userEnteredFormat.textFormat"}});return}
-      out.push({repeatCell:{range:rg(4+i,5+i,0,nc),cell:{userEnteredFormat:{backgroundColorStyle:{rgbColor:r.kind==="grp"?GVG_C.grp:GVG_C.tot},textFormat:{fontFamily:GVG_FONT,fontSize:10,bold:true,foregroundColorStyle:{rgbColor:GVG_C.ink}}}},fields:"userEnteredFormat.backgroundColorStyle,userEnteredFormat.textFormat"}});
-      if(key==="gap"&&r.kind==="tot")out.push({repeatCell:{range:rg(4+i,5+i,11,12),cell:{userEnteredFormat:{numberFormat:{type:"NUMBER",pattern:'#,##0" mã lệch"'}}},fields:"userEnteredFormat.numberFormat"}})});
+    /* dòng nhóm / tổng / mã / hoá đơn: gom các dòng liền nhau cùng loại thành một lệnh */
+    let i=0;while(i<nr){const k=S.rows[i].kind;let j=i+1;while(j<nr&&S.rows[j].kind===k)j++;
+      if(k==="grp"){fill(4+i,4+j,GVG_C.grp,tf({bold:true,foregroundColorStyle:{rgbColor:GVG_C.petrol}}));out.push({updateBorders:{range:rg(4+i,4+j,0,nc),top:bd(GVG_C.petrol),innerHorizontal:bd(GVG_C.petrol)}})}
+      else if(k==="tot"){fill(4+i,4+j,GVG_C.tot,tf({bold:true}));out.push({updateBorders:{range:rg(4+i,4+j,0,nc),top:bd(GVG_C.amber,"SOLID_MEDIUM"),bottom:bd(GVG_C.amber),innerHorizontal:bd(GVG_C.amber,"SOLID_MEDIUM")}})}
+      else if(k==="code")fill(4+i,4+j,GVG_C.code,tf({bold:true}));
+      else if(k==="det")out.push({repeatCell:{range:rg(4+i,4+j,0,nc),cell:{userEnteredFormat:{textFormat:tf({fontSize:9,foregroundColorStyle:{rgbColor:GVG_C.muted}})}},fields:"userEnteredFormat.textFormat"}});
+      if(key==="gap"&&k==="tot")out.push({repeatCell:{range:rg(4+i,4+j,11,12),cell:{userEnteredFormat:{numberFormat:{type:"NUMBER",pattern:'#,##0" mã lệch"'}}},fields:"userEnteredFormat.numberFormat"}});
+      i=j}
     if(S.filter&&nr)out.push({setBasicFilter:{filter:{range:rg(3,end,0,nc)}}});
   });
   return out;
@@ -14112,7 +14131,7 @@ async function gvgSync(){
     if(G.sheets.cogs.rows.length<2){toast("Kỳ này chưa có sản lượng để xuất");return}
     let meta={};try{const sn=await db.doc(GVG_DOC).get();meta=sn&&sn.exists?(sn.data()||{}):{}}catch(e){meta={}}
     const mine=meta[G.bp]||{};let dest=mine.id||null,info=null;
-    const getInfo=async()=>pl(await call("Google Sheets","get_spreadsheet",{spreadsheetId:dest,fields:["sheets.properties","sheets.basicFilter.range","sheets.conditionalFormats.ranges.sheetId","sheets.merges"]}));
+    const getInfo=async()=>pl(await call("Google Sheets","get_spreadsheet",{spreadsheetId:dest,fields:["sheets.properties","sheets.basicFilter.range","sheets.bandedRanges.bandedRangeId","sheets.conditionalFormats.ranges.sheetId","sheets.merges"]}));
     if(dest){try{info=await getInfo()}catch(e){info=null}if(!info||!Array.isArray(info.sheets))dest=null}
     if(!dest){toast("Đang tạo Google Sheet mới…");
       const cr=pl(await call("Google Drive","create_file",{title:G.title,contentMimeType:"application/vnd.google-apps.spreadsheet"}));
