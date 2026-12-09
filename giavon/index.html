@@ -14048,6 +14048,7 @@ function gvgData(){
 /* Yêu cầu Sheets API: bước 1 dựng/xoá tab, bước 2 ghi giá trị + định dạng */
 const GVG_NF={t:null,q:{type:"NUMBER",pattern:"#,##0.00;[Red]-#,##0.00"},m:{type:"NUMBER",pattern:"#,##0;[Red]-#,##0"},p:{type:"NUMBER",pattern:"#,##0.00;[Red]-#,##0.00"},pc:{type:"PERCENT",pattern:"0.00%"},n:{type:"NUMBER",pattern:"#,##0"},qd:{type:"NUMBER",pattern:"#,##0.00;[Red]-#,##0.00"}};
 const gvgC=h=>{const n=parseInt(h.slice(1),16),q=x=>Math.round(x/255*1000)/1000;return{red:q((n>>16)&255),green:q((n>>8)&255),blue:q(n&255)}};
+const GVG_FONT="Lexend";   /* cùng font với app (chốt 08/12/2026), đủ chữ có dấu tiếng Việt */
 const GVG_C={band:gvgC("#3A3F45"),white:gvgC("#FFFFFF"),ink:gvgC("#161B1F"),muted:gvgC("#6A7379"),grp:gvgC("#EDEFF1"),tot:gvgC("#F9EDCF"),line:gvgC("#D5D9DC"),tab:gvgC("#22A6C7")};
 function gvgCell(v){if(v==null||v==="")return{};if(typeof v==="object"&&v.f)return{userEnteredValue:{formulaValue:v.f}};if(typeof v==="number")return{userEnteredValue:{numberValue:isFinite(v)?v:0}};return{userEnteredValue:{stringValue:String(v)}}}
 function gvgPrep(info,G){
@@ -14070,14 +14071,14 @@ function gvgPrep(info,G){
 function gvgWrite(G,ids,stamp){
   const out=[];
   GVG_ORD.forEach(key=>{const S=G.sheets[key],sid=ids[key],nc=S.head.length,nr=S.rows.length,end=4+nr,rg=(r0,r1,c0,c1)=>({sheetId:sid,startRowIndex:r0,endRowIndex:r1,startColumnIndex:c0,endColumnIndex:c1});
-    out.push({repeatCell:{range:{sheetId:sid},cell:{userEnteredFormat:{verticalAlignment:"MIDDLE",textFormat:{fontFamily:"Arial",fontSize:10,foregroundColorStyle:{rgbColor:GVG_C.ink}}}},fields:"userEnteredFormat.verticalAlignment,userEnteredFormat.textFormat"}});
+    out.push({repeatCell:{range:{sheetId:sid},cell:{userEnteredFormat:{verticalAlignment:"MIDDLE",textFormat:{fontFamily:GVG_FONT,fontSize:10,foregroundColorStyle:{rgbColor:GVG_C.ink}}}},fields:"userEnteredFormat.verticalAlignment,userEnteredFormat.textFormat"}});
     S.w.forEach((px,c)=>out.push({updateDimensionProperties:{range:{sheetId:sid,dimension:"COLUMNS",startIndex:c,endIndex:c+1},properties:{pixelSize:px},fields:"pixelSize"}}));
     out.push({updateDimensionProperties:{range:{sheetId:sid,dimension:"ROWS",startIndex:0,endIndex:end+4},properties:{pixelSize:21},fields:"pixelSize"}});
     out.push({updateDimensionProperties:{range:{sheetId:sid,dimension:"ROWS",startIndex:3,endIndex:4},properties:{pixelSize:44},fields:"pixelSize"}});
     /* tiêu đề, ghi chú, hàng tên cột */
-    out.push({updateCells:{start:{sheetId:sid,rowIndex:0,columnIndex:0},rows:[{values:[{userEnteredValue:{stringValue:S.t},userEnteredFormat:{textFormat:{fontFamily:"Arial",bold:true,fontSize:13,foregroundColorStyle:{rgbColor:GVG_C.ink}}}}]},
-      {values:[{userEnteredValue:{stringValue:S.n+" · Cập nhật "+stamp},userEnteredFormat:{textFormat:{fontFamily:"Arial",fontSize:9,italic:true,foregroundColorStyle:{rgbColor:GVG_C.muted}}}}]},{values:[]},
-      {values:S.head.map(h=>({userEnteredValue:{stringValue:h},userEnteredFormat:{backgroundColorStyle:{rgbColor:GVG_C.band},horizontalAlignment:"CENTER",verticalAlignment:"MIDDLE",wrapStrategy:"WRAP",textFormat:{fontFamily:"Arial",fontSize:9,bold:true,foregroundColorStyle:{rgbColor:GVG_C.white}}}}))}],fields:"userEnteredValue,userEnteredFormat"}});
+    out.push({updateCells:{start:{sheetId:sid,rowIndex:0,columnIndex:0},rows:[{values:[{userEnteredValue:{stringValue:S.t},userEnteredFormat:{textFormat:{fontFamily:GVG_FONT,bold:true,fontSize:13,foregroundColorStyle:{rgbColor:GVG_C.ink}}}}]},
+      {values:[{userEnteredValue:{stringValue:S.n+" · Cập nhật "+stamp},userEnteredFormat:{textFormat:{fontFamily:GVG_FONT,fontSize:9,italic:true,foregroundColorStyle:{rgbColor:GVG_C.muted}}}}]},{values:[]},
+      {values:S.head.map(h=>({userEnteredValue:{stringValue:h},userEnteredFormat:{backgroundColorStyle:{rgbColor:GVG_C.band},horizontalAlignment:"CENTER",verticalAlignment:"MIDDLE",wrapStrategy:"WRAP",textFormat:{fontFamily:GVG_FONT,fontSize:9,bold:true,foregroundColorStyle:{rgbColor:GVG_C.white}}}}))}],fields:"userEnteredValue,userEnteredFormat"}});
     /* định dạng số theo cột */
     S.fmt.forEach((f,c)=>{const nf=GVG_NF[f];if(nr&&nf)out.push({repeatCell:{range:rg(4,end,c,c+1),cell:{userEnteredFormat:{numberFormat:nf,horizontalAlignment:"RIGHT"}},fields:"userEnteredFormat.numberFormat,userEnteredFormat.horizontalAlignment"}})});
     if(nr)out.push({updateBorders:{range:rg(3,end,0,nc),top:{style:"SOLID",colorStyle:{rgbColor:GVG_C.line}},bottom:{style:"SOLID",colorStyle:{rgbColor:GVG_C.line}},left:{style:"SOLID",colorStyle:{rgbColor:GVG_C.line}},right:{style:"SOLID",colorStyle:{rgbColor:GVG_C.line}},innerHorizontal:{style:"SOLID",colorStyle:{rgbColor:GVG_C.line}},innerVertical:{style:"SOLID",colorStyle:{rgbColor:GVG_C.line}}}});
@@ -14088,9 +14089,9 @@ function gvgWrite(G,ids,stamp){
     push();
     /* dòng nhóm / tổng */
     S.rows.forEach((r,i)=>{if(!r.kind)return;
-      if(r.kind==="code"){out.push({repeatCell:{range:rg(4+i,5+i,0,nc),cell:{userEnteredFormat:{textFormat:{fontFamily:"Arial",fontSize:10,bold:true,foregroundColorStyle:{rgbColor:GVG_C.ink}}}},fields:"userEnteredFormat.textFormat"}});return}
-      if(r.kind==="det"){out.push({repeatCell:{range:rg(4+i,5+i,0,nc),cell:{userEnteredFormat:{textFormat:{fontFamily:"Arial",fontSize:9,foregroundColorStyle:{rgbColor:GVG_C.muted}}}},fields:"userEnteredFormat.textFormat"}});return}
-      out.push({repeatCell:{range:rg(4+i,5+i,0,nc),cell:{userEnteredFormat:{backgroundColorStyle:{rgbColor:r.kind==="grp"?GVG_C.grp:GVG_C.tot},textFormat:{fontFamily:"Arial",fontSize:10,bold:true,foregroundColorStyle:{rgbColor:GVG_C.ink}}}},fields:"userEnteredFormat.backgroundColorStyle,userEnteredFormat.textFormat"}});
+      if(r.kind==="code"){out.push({repeatCell:{range:rg(4+i,5+i,0,nc),cell:{userEnteredFormat:{textFormat:{fontFamily:GVG_FONT,fontSize:10,bold:true,foregroundColorStyle:{rgbColor:GVG_C.ink}}}},fields:"userEnteredFormat.textFormat"}});return}
+      if(r.kind==="det"){out.push({repeatCell:{range:rg(4+i,5+i,0,nc),cell:{userEnteredFormat:{textFormat:{fontFamily:GVG_FONT,fontSize:9,foregroundColorStyle:{rgbColor:GVG_C.muted}}}},fields:"userEnteredFormat.textFormat"}});return}
+      out.push({repeatCell:{range:rg(4+i,5+i,0,nc),cell:{userEnteredFormat:{backgroundColorStyle:{rgbColor:r.kind==="grp"?GVG_C.grp:GVG_C.tot},textFormat:{fontFamily:GVG_FONT,fontSize:10,bold:true,foregroundColorStyle:{rgbColor:GVG_C.ink}}}},fields:"userEnteredFormat.backgroundColorStyle,userEnteredFormat.textFormat"}});
       if(key==="gap"&&r.kind==="tot")out.push({repeatCell:{range:rg(4+i,5+i,11,12),cell:{userEnteredFormat:{numberFormat:{type:"NUMBER",pattern:'#,##0" mã lệch"'}}},fields:"userEnteredFormat.numberFormat"}})});
     if(S.filter&&nr)out.push({setBasicFilter:{filter:{range:rg(3,end,0,nc)}}});
   });
