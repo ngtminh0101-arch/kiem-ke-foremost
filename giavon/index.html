@@ -1650,7 +1650,7 @@ html[data-pd=dark] .ic.k-g{color:#4ADE80}html[data-pd=dark] .ic.k-r{color:#F8717
 
   <section id="v-kk" class="hidden">
     <div class="toolbar">
-      <div class="kk-vw" role="group" aria-label="Bảng kiểm kê"><button type="button" data-kkv="nvl" aria-pressed="true">Kiểm kê NVL<span class="kr">원재료 실사</span></button><button type="button" data-kkv="btp" aria-pressed="false">Kiểm kê BTP<span class="kr">반제품 실사</span></button></div>
+      <div class="kk-vw" role="group" aria-label="Bảng kiểm kê"><button type="button" data-kkv="nvl" aria-pressed="true">Kiểm kê NVL<span class="kr">원재료 실사</span></button><button type="button" data-kkv="btp" aria-pressed="false">Kiểm kê BTP<span class="kr">반제품 실사</span></button><button type="button" data-kkv="bar" aria-pressed="false">Kiểm kê NVL Bar<span class="kr">바 원재료 실사</span></button></div>
       <button type="button" class="ib xf-clr" data-xfclr="kk" hidden aria-label="Bỏ lọc" data-tip="Bỏ lọc" data-kr="필터 해제"><svg class="ic k-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4-2v-4.5z"/><path d="M16.5 15.5l4 4M20.5 15.5l-4 4"/></svg></button>
       <select id="k-bp" aria-label="Bộ phận"><option value="">Tất cả bộ phận</option><option value="bakery">Bakery</option><option value="bar">Bar</option></select>
       <label class="chk"><input type="checkbox" id="k-unc"><span>Chỉ hiện mã chưa kiểm kê <b id="k-unc-n" class="pill warn" style="margin-left:4px"></b><span class="kr">미실사 항목만</span></span></label>
@@ -8686,6 +8686,7 @@ window.__tkBoot=(function(boot){return function(root,host){
     <button class="btn primary" id="kf-xls"><svg class="ic k-g" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M4 15h16M10 4v16"/></svg>Xuất Excel<span class="kr">엑셀</span></button><button class="btn" id="kf-pdf"><svg class="ic k-r" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8.5h5"/><path d="M9 13h6M9 16.5h4"/></svg>Xuất PDF<span class="kr">PDF</span></button></div>
   <div class="code" style="margin:0 0 6px">Chỉ gồm mã có <b>sử dụng trong kỳ</b> hoặc có <b>tồn đầu kỳ</b> (kiểm kê kỳ trước). Khu vực theo khu vực đã ghi ở kiểm kê kỳ này, chưa có thì theo kỳ trước; mã chưa có khu vực nằm ở nhóm “Chưa phân khu vực” (gán khu vực ở bảng kiểm kê). Mặc định ẩn tồn sổ sách để kiểm đếm độc lập; cột số kiểm kê và ghi chú để trống cho người kiểm kê điền.</div>
   <div id="kf-body"></div></div></dialog>
+<dialog id="d-kbn"><div class="dh"><h2 id="kbn-t"></h2><button class="btn sm" data-close aria-label="Đóng"><svg class="ic k-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Đóng<span class="kr">닫기</span></button></div><div class="db" id="kbn-b"></div></dialog>
 <dialog id="d-bcv" class="narrow" style="font-size:12.5px"><div class="dh"><h2 id="bcv-t"></h2><button class="btn sm" data-close aria-label="Đóng"><svg class="ic k-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Đóng<span class="kr">닫기</span></button></div><div class="db" id="bcv-b"></div></dialog>
 <dialog id="d-mg" class="narrow"><div class="dh"><h2>Gộp mã nguyên liệu<span class="kr">코드 병합</span></h2><button class="btn sm" data-close><svg class="ic k-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Đóng<span class="kr">닫기</span></button></div>
   <div class="db"><div class="grid">
@@ -12263,11 +12264,13 @@ $("#t-imp").onclick=()=>openImport("ton");
 $("#t-tpl").onclick=tplTon;
 /* ---------- kiểm kê: nhập số kiểm kê thực tế (NVL thô + BTP), lưu chung tài liệu tồn kho nên tự cập nhật sang Đối chiếu tồn kho ---------- */
 let KPEND=[],KKV="nvl";
-try{if(localStorage.getItem("giavonbanh:kkv")==="btp")KKV="btp"}catch(e){}
-function kkSetView(v){KKV=v==="btp"?"btp":"nvl";try{localStorage.setItem("giavonbanh:kkv",KKV)}catch(e){}
+try{const v=localStorage.getItem("giavonbanh:kkv");if(v==="btp"||v==="bar")KKV=v}catch(e){}
+function kkSetView(v){KKV=v==="btp"||v==="bar"?v:"nvl";try{localStorage.setItem("giavonbanh:kkv",KKV)}catch(e){}
   document.querySelectorAll("#v-kk [data-kkv]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.kkv===KKV?"true":"false"));
   const u=$("#k-unc");if(u)u.closest("label").classList.toggle("hidden",KKV==="btp");
-  const a=$("#k-add");if(a)a.classList.toggle("hidden",KKV==="btp")}
+  const a=$("#k-add");if(a)a.classList.toggle("hidden",KKV!=="nvl");
+  const kh=$("#k-kho");if(kh)kh.classList.toggle("hidden",KKV==="bar");
+  $("#v-kk").classList.toggle("kk-bar",KKV==="bar");document.body.classList.toggle("kk-barv",KKV==="bar")}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#v-kk [data-kkv]");if(!b)return;if(b.dataset.kkv===KKV)return;kkSetView(b.dataset.kkv);renderKk(curKy())});
 function kkRowHtml(r,gk){
   const L=kkShown(r.ma),l0=L[0];
@@ -12308,13 +12311,14 @@ function kkHeadHtml(k,all){
 function renderKk(k){
   $("#ton-codes").innerHTML=allMatCodes().sort(cmpVi).map(c=>'<option value="'+esc(c)+'">'+esc(matName(c))+'</option>').join("");
   if(!k){$("#kk-top").innerHTML="";$("#kk-list").innerHTML='<div class="empty"><p>Chưa có kỳ sản lượng. Mở <b>Thiết lập → Quản lý kỳ</b> trên đầu trang để tạo kỳ trước khi kiểm kê.</p></div>';return}
+  kkSetView(KKV);
+  if(KKV==="bar"){kbRender(k);return}
   const bpF=$("#k-bp").value,onlyUnc=$("#k-unc").checked;
-  const all=tonRowsG(k),uncN=all.filter(r=>r.tong==null).length,uncEl=$("#k-unc-n");
+  const all=tonRowsG(k).filter(r=>r.bp!=="bar"),uncN=all.filter(r=>r.tong==null).length,uncEl=$("#k-unc-n");
   if(uncEl){uncEl.textContent=uncN;uncEl.className="pill "+(uncN?"warn":"ok")}
   let rows=bpF?all.filter(r=>!r.bp||r.bp===bpF||r.bp==="shared"):all.slice();
   if(onlyUnc)rows=rows.filter(r=>r.tong==null);
   rows.sort((a,b)=>cmpVi(a.ma,b.ma));
-  kkSetView(KKV);
   if(KKV==="btp"){const btpHtml=btpBlockHtml(bpF).replace(/^<div style="margin:0 0 12px">/,'');
     putHtml($("#kk-top"),kkHeadHtml(k,all));$("#kk-list").style.opacity="";putHtml($("#kk-list"),btpHtml?'<div class="kkfr">'+btpHtml:'<div class="code kk-h">Chưa có bán thành phẩm (BTP) nào có định mức để kiểm kê.</div>');return}
   let h='<div class="kkfr"><table class="ed kkt"><thead><tr><th>Mã · Tên<span class="kr">코드·이름</span></th><th>ĐVT<span class="kr">단위</span></th><th class="n">Tồn đầu kỳ<span class="kr">기초재고</span></th><th class="n">Tồn cuối sổ sách<span class="kr">장부 기말재고</span></th><th class="n">Kiểm kê NVL thô<span class="kr">원재료 실사</span></th><th class="n">Quy đổi từ BTP<span class="kr">반제품 환산</span></th><th class="n">Tổng tồn cuối thực tế<span class="kr">실제 기말재고 합계</span></th><th class="n">Chênh lệch SL<span class="kr">수량 차이</span></th><th>Khu vực kiểm kê<span class="kr">실사 구역</span></th><th>Ghi chú<span class="kr">비고</span></th><th></th></tr></thead><tbody>';
@@ -12327,13 +12331,164 @@ function renderKk(k){
   else{
     const buckets={bakery:[],bar:[],other:[],bb:[]};
     rows.forEach(r=>(isBB(r.ma)?buckets.bb:r.bp==="bakery"?buckets.bakery:r.bp==="bar"?buckets.bar:buckets.other).push(r));
-    [["bakery","Bakery"],["bar","Drink"],["other","Dùng chung / chưa gắn bộ phận"],["bb","Bao bì"]].forEach(([key,label])=>{
+    [["bakery","Bakery"],["other","Dùng chung / chưa gắn bộ phận"],["bb","Bao bì"]].forEach(([key,label])=>{
       const list=buckets[key];if(!list.length)return;const done=list.filter(r=>r.tong!=null).length;
       h+='<tr class="grp gtog'+(TONC.has('k-'+key)?' gcl':'')+'" data-gk="k-'+key+'" style="border-top:2px solid var(--ink)"><td colspan="11"><span class="gar"></span><b>'+esc(label)+'</b> <span class="code">'+done+' / '+list.length+' mã đã kiểm kê</span></td></tr>';
       list.forEach(r=>h+=kkRowHtml(r,'k-'+key))})}
   h+='</tbody></table></div>';
   putHtml($("#kk-top"),kkHeadHtml(k,all));$("#kk-list").style.opacity="";putHtml($("#kk-list"),h);
 }
+/* 10/12/2026: Kiểm kê NVL Bar theo từng cửa hàng (nút thứ 3 "Kiểm kê NVL Bar").
+   - Số đếm của quầy: D.ton[mã].kch={chN:số} (ĐVT gốc của mã); kiemke = tổng các cửa hàng nên Báo cáo › Nguyên liệu dùng như cũ.
+   - Tồn đầu từng cửa hàng: theo số đếm kỳ trước của chính cửa hàng đó (kch); sửa tay lưu D.ton[mã].dch={chN:số}, dau = tổng, dt=1.
+   - Nhập về cửa hàng: dòng Chi tiết nhập mua có trường ch; dòng chưa ghi cửa hàng được tạm chia theo tỉ lệ sử dụng của mã giữa các cửa hàng.
+   - Sử dụng theo định mức: sản lượng Bar của cửa hàng × định mức của cửa hàng (định mức riêng @@chN nếu có).
+   - Đếm theo đơn vị mua (chai/hộp/kg) + phần lẻ, dung tích lấy từ hệ số quy đổi của lần nhập gần nhất. Trên điện thoại chỉ hiện ô đếm (đếm mù). */
+let KBCH=(()=>{try{return localStorage.getItem("giavonbanh:kbch")||""}catch(e){return""}})();
+const kbChs=()=>chList();
+const kbSh=c=>c.k||String(c.ten||c.id).replace(/^Foremost\s+/i,"");
+function kbCh(){const L=kbChs();return KBCH&&L.some(c=>c.id===KBCH)?KBCH:""}
+function kbCodes(){const s=new Set(),bs=btpCodes(),bp=matBpMap();
+  if(dmhOn()){const it=D.dmh.items;for(const c in it){const x=it[c];if(x&&x.loai==="nl"&&x.bp==="bar")s.add(c)}}
+  for(const c in bp)if(bp[c]==="bar")s.add(c);
+  return[...s].filter(c=>c&&c[0]!=="#"&&!isBB(c)&&!bs[c])}
+let _kbU={rv:-1,id:null,v:null};
+function kbUse(){if(_kbU.rv===RV&&_kbU.id===activeKy&&_kbU.v)return _kbU.v;
+  const out={},kr=realKy();if(kr){const kid=CFG.kyId,savedDm=D.dm,savedKy=D.ky[kid],was=CHV;
+    if(!was)CHV={dm:D.dm,ky:kr,kid};
+    try{kbChs().forEach(c=>{D.dm=chDm(c.id);const kv=Object.assign({},kr,{sanLuong:storeVols(kr,c.id),__r:kr});D.ky[kid]=kv;
+      const U=usageDeep1(kv,Object.keys(D.dm)),m={};for(const key in U){const u=U[key];if(key&&key[0]!=="#"&&u.qty>0)m[key]=(m[key]||0)+u.qty}out[c.id]=m})}
+    finally{D.dm=savedDm;D.ky[kid]=savedKy;if(!was)CHV=null}}
+  _kbU={rv:RV,id:activeKy,v:out};return out}
+function kbNhap(){const CL=nmCatLow(),A={};
+  for(const id in D.nmct||{}){const l=D.nmct[id];if(!l||!l.ma||nmIsDv(l))continue;const ma=CL[String(l.ma).trim().toLowerCase()];if(!ma)continue;
+    const q=(+l.sl||0)*nmHs(l),a=A[ma]||(A[ma]={ch:{},un:0});if(l.ch&&chName(l.ch))a.ch[l.ch]=(a.ch[l.ch]||0)+q;else a.un+=q}
+  return A}
+function kbPack(ma){let b=null;const scan=items=>{for(const id in items||{}){const l=items[id];if(!l||l.ma!==ma)continue;const h=nmHs(l);if(!(h>1))continue;if(!b||(l.ngay||"")>(b.ngay||""))b={u:String(l.dvt||"").trim().toLowerCase(),hs:h,ngay:l.ngay||""}}};
+  scan(D.nmct);if(!b)for(const id in NMPH)scan(NMPH[id]&&NMPH[id].items);return b}
+function kbRows(){const use=kbUse(),nh=kbNhap(),L=kbChs();
+  return kbCodes().map(ma=>{const t=D.ton[ma]||{},p=PREVT.id&&PREVT.items?PREVT.items[ma]:null,pi=E.priceOf(ma,D,CFG),n=nh[ma]||{ch:{},un:0},st={};
+    const tu=L.reduce((s,c)=>s+((use[c.id]||{})[ma]||0),0);
+    L.forEach(c=>{const sd=(use[c.id]||{})[ma]||0,sh=tu>0?sd/tu:1/L.length,
+      auto=p&&p.kch&&p.kch[c.id]!=null&&isFinite(p.kch[c.id])?+p.kch[c.id]:null,man=t.dch&&t.dch[c.id]!=null&&isFinite(t.dch[c.id])?+t.dch[c.id]:null,
+      dau=man!=null?man:(auto!=null?auto:0),tam=n.un*sh,nhap=(n.ch[c.id]||0)+tam,kk=t.kch&&t.kch[c.id]!=null&&isFinite(t.kch[c.id])?+t.kch[c.id]:null,ss=dau+nhap-sd;
+      st[c.id]={dau,man:man!=null,auto,nhap,tam,sd,ss,kk,cl:kk==null?null:kk-ss}});
+    const it=dmhOn()&&D.dmh.items[ma];
+    return{ma,ten:matName(ma),dvt:matDvt(ma),nhom:(it&&it.nhom)||"",pi,pack:kbPack(ma),st}})
+    .sort((a,b)=>cmpVi(a.nhom||"~",b.nhom||"~")||cmpVi(a.ma,b.ma))}
+/* dòng nhập Bar chưa gán mã (không tính dòng dịch vụ) */
+function kbUnLines(){const M=D.nmct||{};return Object.keys(M).map(id=>Object.assign({id},M[id])).filter(l=>l.pl==="bar"&&!String(l.ma||"").trim()&&!nmIsDv(l)).sort((a,b)=>(a.ngay||"").localeCompare(b.ngay||"")||(a.o||0)-(b.o||0))}
+const kbQ=v=>{const s=String(v==null?"":v).trim();return s===""?null:E.numv(s)};
+const kbR=v=>Math.round(v*1e4)/1e4;
+function kbCnt(r,ch){const q=r.st[ch].kk,pk=r.pack;
+  if(pk&&foldVi(pk.u)!==foldVi(r.dvt)){const w=q==null?"":Math.floor(q/pk.hs+1e-9),l=q==null?"":kbR(q-w*pk.hs);
+    return '<span class="kb-cnt"><input type="text" inputmode="decimal" data-kb="w" data-ma="'+esc(r.ma)+'" data-ch="'+ch+'" value="'+w+'" aria-label="Số '+esc(pk.u)+' nguyên" placeholder="0"><small>'+esc(pk.u)+'</small>'+
+      '<input type="text" inputmode="decimal" data-kb="l" data-ma="'+esc(r.ma)+'" data-ch="'+ch+'" value="'+(l===""?"":m0(l))+'" aria-label="Phần lẻ ('+esc(r.dvt)+')" placeholder="0"><small>'+esc(r.dvt)+' lẻ</small></span>'+
+      '<small class="kb-eq" title="1 '+esc(pk.u)+' = '+f2.format(pk.hs)+' '+esc(r.dvt)+' (lần nhập '+esc(pk.ngay)+')">'+(q!=null?"= "+f2.format(q)+" "+esc(r.dvt):"1 "+esc(pk.u)+" = "+f2.format(pk.hs)+" "+esc(r.dvt))+'</small>'}
+  return '<span class="kb-cnt"><input type="text" inputmode="decimal" class="kb-one" data-kb="q" data-ma="'+esc(r.ma)+'" data-ch="'+ch+'" value="'+(q==null?"":m0(q))+'" placeholder="Chưa đếm" aria-label="Số đếm ('+esc(r.dvt)+')"><small>'+esc(r.dvt)+'</small></span>'}
+const kbCl=(v,f)=>v==null?'<span class="code">—</span>':'<span class="'+(v>1e-9?"dpos":v<-1e-9?"dneg":"")+'">'+(v>0?"+":"")+f(v)+'</span>';
+function kbHead(k,rows){const ch=kbCh(),L=kbChs(),ids=Object.keys(D.ky).sort((a,b)=>cmpVi(D.ky[b].den||"",D.ky[a].den||"")),i=ids.indexOf(CFG.kyId);
+  let tot=0,done=0,tt=0,ss=0,dif=0,nd=0;
+  rows.forEach(r=>(ch?[ch]:L.map(c=>c.id)).forEach(id=>{const s=r.st[id];tot++;if(s.kk==null)return;done++;const p=(r.pi&&r.pi.p)||0;tt+=s.kk*p;ss+=s.ss*p;dif+=s.cl*p;if(Math.abs(s.cl)>1e-9)nd++}));
+  const un=kbUnLines(),unT=un.reduce((a,l)=>a+(+l.tt||0),0),tamN=rows.filter(r=>L.some(c=>r.st[c.id].tam>1e-9)).length,pc=tot?Math.round(done*100/tot):0,kr=realKy(),leg=kr?barSum(kr.sanLuong||{}):0;
+  return '<div class="kkhd"><div class="kknav"><button class="btn sm" data-kkky="'+(i>=0&&i<ids.length-1?ids[i+1]:"")+'"'+(i>=0&&i<ids.length-1?"":" disabled")+' title="Kỳ trước">◀</button>'+
+    '<div class="kkttl"><b>'+esc(/^kỳ/i.test(k&&k.ten||"")?k.ten:"Kỳ "+(k&&k.ten||""))+'</b></div>'+
+    '<button class="btn sm" data-kkky="'+(i>0?ids[i-1]:"")+'"'+(i>0?"":" disabled")+' title="Kỳ sau">▶</button>'+
+    '<div class="kk-vw kb-tabs" role="group" aria-label="Cửa hàng"><button type="button" data-kbch="" aria-pressed="'+(!ch)+'">Tổng hợp<span class="kr">전체</span></button>'+L.map(c=>'<button type="button" data-kbch="'+esc(c.id)+'" aria-pressed="'+(ch===c.id)+'" title="'+esc(c.ten)+'">'+esc(kbSh(c))+'</button>').join("")+'</div></div>'+
+    '<div class="kksum">'+
+    '<div><span class="code">Đã đếm'+(ch?" · "+esc(chName(ch)):" · "+L.length+" cửa hàng")+'</span><b>'+done+' / '+tot+(ch?" mã":" ô")+'</b><div class="kkbar"><i style="width:'+pc+'%"></i></div></div>'+
+    '<div class="kb-m"><span class="code">Tồn cuối thực tế</span><b>'+m0(tt)+'</b><span class="code">sổ sách '+m0(ss)+'</span></div>'+
+    '<div class="kb-m"><span class="code">Chênh lệch</span><b class="'+(dif>0.5?"dpos":dif<-0.5?"dneg":"")+'">'+(dif>0.5?"+":"")+m0(dif)+'</b><span class="code">'+nd+' ô lệch</span></div>'+
+    '</div><div class="kb-in"><span class="code">Nhập Bar kỳ này: <b class="'+(un.length?"dneg":"")+'">'+(un.length?un.length+" dòng chưa gán mã ("+m0(unT)+" đ)":"đã gán mã đủ")+'</b> · '+(tamN?'<b>'+tamN+'</b> mã còn dòng nhập chưa ghi cửa hàng (đang tạm chia theo tỉ lệ sử dụng)':"đã ghi cửa hàng nhận cho mọi dòng")+'</span>'+
+      '<button type="button" class="btn sm" data-kbdlg="gan">Gán mã dòng nhập</button><button type="button" class="btn sm" data-kbdlg="ch">Nhập về cửa hàng</button></div>'+(leg>0?'<div class="code kb-note">Có '+f0.format(leg)+' SP Drink chưa gán cửa hàng, phần nguyên liệu của chúng không tính vào cửa hàng nào ở bảng này.</div>':"")+'</div>'}
+function kbRender(k){const ch=kbCh(),L=kbChs(),onlyUnc=$("#k-unc").checked;
+  if(!L.length){putHtml($("#kk-top"),"");putHtml($("#kk-list"),'<div class="empty"><p>Chưa có danh sách cửa hàng Bar. Mở <b>Quầy bar → Cửa hàng</b> để thêm cửa hàng trước.</p></div>');return}
+  const all=kbRows(),uncEl=$("#k-unc-n"),uncN=all.filter(r=>(ch?[ch]:L.map(c=>c.id)).some(id=>r.st[id].kk==null)).length;
+  if(uncEl){uncEl.textContent=uncN;uncEl.className="pill "+(uncN?"warn":"ok")}
+  let rows=onlyUnc?all.filter(r=>(ch?[ch]:L.map(c=>c.id)).some(id=>r.st[id].kk==null)):all;
+  const kr=(s,t)=>s+'<span class="kr">'+t+'</span>';
+  let h='<div class="kbfr"><table class="ed kbt'+(ch?"":" kb-all")+'"><thead><tr><th>'+kr("Mã · Tên","코드·이름")+'</th><th class="kbh">ĐVT</th>';
+  if(ch)h+='<th class="n kbh">'+kr("Tồn đầu kỳ","기초재고")+'</th><th class="n kbh">'+kr("Nhập trong kỳ","입고")+'</th><th class="n kbh">'+kr("Sử dụng theo định mức","기준 사용량")+'</th><th class="n kbh">'+kr("Tồn cuối sổ sách","장부 기말재고")+'</th><th class="n kb-c">'+kr("Đếm thực tế","실사")+'</th><th class="n kbh">'+kr("Chênh lệch SL","수량 차이")+'</th><th class="n kbh">'+kr("Chênh lệch tiền","금액 차이")+'</th>';
+  else h+=L.map(c=>'<th class="n">'+kr("Đếm "+esc(kbSh(c)),"실사 · 차이")+'</th>').join("")+'<th class="n">'+kr("Tổng đếm","실사 합계")+'</th><th class="n">'+kr("Tổng sổ sách","장부 합계")+'</th><th class="n">'+kr("Chênh lệch tiền","금액 차이")+'</th>';
+  h+='</tr></thead><tbody>';const cols=ch?9:L.length+5;
+  if(!rows.length)h+='<tr><td colspan="'+cols+'" class="empty">'+(all.length?"Các mã đã đếm đủ.":"Chưa có mã NVL nào gắn bộ phận Bar trong Danh mục hàng.")+'</td></tr>';
+  let g=null;
+  rows.forEach(r=>{const gn=r.nhom||"Chưa phân nhóm";if(gn!==g){g=gn;const gl=rows.filter(x=>(x.nhom||"Chưa phân nhóm")===gn),dn=gl.filter(x=>(ch?[ch]:L.map(c=>c.id)).every(id=>x.st[id].kk!=null)).length;
+      h+='<tr class="grp"><td colspan="'+cols+'"><b>'+esc(gn)+'</b> <span class="code">'+dn+' / '+gl.length+' mã đã đếm</span></td></tr>'}
+    const p=(r.pi&&r.pi.p)||0,nm='<td>'+esc(r.ten||r.ma)+'<div class="code">'+esc(r.ma)+(r.pack&&foldVi(r.pack.u)!==foldVi(r.dvt)?" · 1 "+esc(r.pack.u)+" = "+f2.format(r.pack.hs)+" "+esc(r.dvt):"")+'</div></td><td class="kbh">'+esc(r.dvt)+'</td>';
+    if(ch){const s=r.st[ch];
+      h+='<tr class="kbr'+(s.kk!=null?" kbd":"")+'" data-kbm="'+esc(r.ma)+'" data-ss="'+s.ss+'" data-p="'+p+'">'+nm+
+        '<td class="n kbh"><input type="text" inputmode="decimal" class="kb-dau'+(s.man?" kb-man":"")+'" data-kb="dau" data-ma="'+esc(r.ma)+'" data-ch="'+ch+'" value="'+m0(s.dau)+'" title="'+(s.man?"Đã sửa tay. Xoá trắng ô để lấy lại theo kỳ trước"+(s.auto!=null?" ("+f2.format(s.auto)+")":""):s.auto!=null?"Theo số đếm cuối kỳ trước của cửa hàng này":"Kỳ trước cửa hàng này chưa có số đếm; điền tay nếu có")+'"></td>'+
+        '<td class="n kbh">'+f2.format(s.nhap)+(s.tam>1e-9?'<small class="kb-tam" title="'+f2.format(s.tam)+' '+esc(r.dvt)+' từ dòng nhập chưa ghi cửa hàng, đang chia theo tỉ lệ sử dụng">tạm chia</small>':"")+'</td>'+
+        '<td class="n kbh">'+f2.format(s.sd)+'</td><td class="n kbh">'+f2.format(s.ss)+'</td>'+
+        '<td class="n kb-c">'+kbCnt(r,ch)+'</td><td class="n kbh kb-cls">'+kbCl(s.cl,v=>f2.format(v))+'</td><td class="n kbh kb-clt">'+kbCl(s.cl==null?null:s.cl*p,m0)+'</td></tr>'}
+    else{let tk=0,ts=0,any=false,dif=0;L.forEach(c=>{const s=r.st[c.id];ts+=s.ss;if(s.kk!=null){any=true;tk+=s.kk;dif+=s.cl*p}});
+      h+='<tr class="kbr" data-kbm="'+esc(r.ma)+'">'+nm+L.map(c=>{const s=r.st[c.id];return '<td class="n">'+(s.kk==null?'<span class="code">—</span>':f2.format(s.kk)+'<small class="kb-eq">'+kbCl(s.cl,v=>f2.format(v))+'</small>')+'</td>'}).join("")+
+        '<td class="n"><b>'+(any?f2.format(tk):'<span class="code">—</span>')+'</b></td><td class="n">'+f2.format(ts)+'</td><td class="n">'+(any?kbCl(dif,m0):'<span class="code">—</span>')+'</td></tr>'}});
+  h+='</tbody></table></div>';
+  putHtml($("#kk-top"),kbHead(k,all));$("#kk-list").style.opacity="";putHtml($("#kk-list"),h)}
+async function kbSave(ma,ch,v,kind){const items=clone(D.ton),o=Object.assign({dau:0,nhap:0},items[ma]||{}),f=kind==="dau"?"dch":"kch",m=Object.assign({},o[f]||{});
+  if(v==null)delete m[ch];else m[ch]=kbR(v);
+  if(Object.keys(m).length)o[f]=m;else delete o[f];
+  if(kind==="dau"){if(o.dch){const p=PREVT.id&&PREVT.items?PREVT.items[ma]:null;o.dau=kbR(kbChs().reduce((s,c)=>s+(o.dch[c.id]!=null?+o.dch[c.id]:(p&&p.kch&&p.kch[c.id]!=null?+p.kch[c.id]:0)),0));o.dt=1}else delete o.dt}
+  else{const vs=Object.values(o.kch||{}).filter(x=>x!=null&&isFinite(x));if(vs.length)o.kiemke=kbR(vs.reduce((a,b)=>a+(+b),0));else delete o.kiemke}
+  items[ma]=o;const st=$("#kk-save");if(st)st.textContent="Đang lưu…";
+  try{await saveTon(items);const s2=$("#kk-save");if(s2)s2.textContent="Đã lưu lúc "+new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})}catch(e){failed(e)}}
+function kbRead(inp){const ma=inp.dataset.ma,ch=inp.dataset.ch,k=inp.dataset.kb;
+  if(k==="dau")return{ma,ch,kind:"dau",v:kbQ(inp.value)};
+  if(k==="q")return{ma,ch,kind:"kk",v:kbQ(inp.value)};
+  const box=inp.closest(".kb-cnt"),w=kbQ(box.querySelector('[data-kb="w"]').value),l=kbQ(box.querySelector('[data-kb="l"]').value),pk=kbPack(ma);
+  return{ma,ch,kind:"kk",v:w==null&&l==null?null:(w||0)*((pk&&pk.hs)||1)+(l||0)}}
+document.addEventListener("change",e=>{const t=e.target;if(!(t.matches&&t.matches("#kk-list input[data-kb]")))return;const r=kbRead(t);
+  kbSave(r.ma,r.ch,r.v,r.kind)});
+/* gõ số đếm: chênh lệch của dòng đổi ngay, chưa chờ vẽ lại bảng */
+document.addEventListener("input",e=>{const t=e.target;if(!(t.matches&&t.matches("#kk-list .kb-cnt input[data-kb]")))return;const tr=t.closest("tr[data-ss]");if(!tr)return;
+  const q=kbRead(t).v,ss=+tr.dataset.ss,p=+tr.dataset.p||0,cl=q==null?null:q-ss;tr.classList.toggle("kbd",q!=null);
+  const a=tr.querySelector(".kb-cls"),b=tr.querySelector(".kb-clt");if(a)a.innerHTML=kbCl(cl,v=>f2.format(v));if(b)b.innerHTML=kbCl(cl==null?null:cl*p,m0);
+  const eq=tr.querySelector(".kb-eq"),pk=kbPack(tr.dataset.kbm);if(eq&&pk)eq.textContent=q!=null?"= "+f2.format(q)+" "+matDvt(tr.dataset.kbm):"1 "+pk.u+" = "+f2.format(pk.hs)+" "+matDvt(tr.dataset.kbm)});
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#kk-top [data-kbch]");if(!b)return;KBCH=b.dataset.kbch;try{localStorage.setItem("giavonbanh:kbch",KBCH)}catch(x){}renderKk(curKy())});
+document.addEventListener("keydown",e=>{const t=e.target;if(e.key!=="Enter"||e.isComposing||!(t.matches&&t.matches("#kk-list input[data-kb]")))return;e.preventDefault();
+  const a=[...document.querySelectorAll("#kk-list input[data-kb]:not(.kb-dau)")].filter(x=>x.offsetParent!==null),i=a.indexOf(t);if(i>=0&&i<a.length-1){a[i+1].focus();a[i+1].select()}else t.blur()});
+/* gợi ý mã cho dòng nhập chưa gán: mã Bar có tên chứa đủ mọi chữ của tên hàng trên hoá đơn (ưu tiên tên ngắn nhất) */
+function kbGuess(ten,codes){const w=foldVi(ten).split(/[^a-z0-9]+/).filter(x=>x.length>1);if(!w.length)return"";let best="",bl=1e9;
+  codes.forEach(c=>{const n=" "+foldVi(matName(c)).replace(/[^a-z0-9]+/g," ")+" ";if(w.every(x=>n.indexOf(" "+x+" ")>=0)&&n.length<bl){bl=n.length;best=c}});return best}
+function kbChSel(v,attr){return '<select '+attr+' aria-label="Cửa hàng nhận"><option value="">— Tạm chia —</option>'+kbChs().map(c=>'<option value="'+esc(c.id)+'"'+(c.id===v?" selected":"")+'>'+esc(kbSh(c))+'</option>').join("")+'</select>'}
+let KBF="";
+function kbDlg(kind){const L=kbChs();if(kind)KBF=kind;
+  if(KBF==="gan"){const un=kbUnLines(),codes=kbCodes().sort(cmpVi);
+    $("#kbn-t").innerHTML='Dòng nhập Bar chưa gán mã<span class="kr">미지정 입고</span>';
+    $("#kbn-b").innerHTML='<div class="code" style="margin:0 0 8px">Chọn mã NVL Bar và cửa hàng nhận rồi bấm Gán. Mã có sẵn là gợi ý theo tên hàng, kiểm tra trước khi gán. Hàng chưa có mã trong danh mục: tạo mã ở <b>Nhập mua NVL</b>.</div>'+
+      '<datalist id="kbn-codes">'+codes.map(c=>'<option value="'+esc(c)+'">'+esc(matName(c))+'</option>').join("")+'</datalist>'+
+      (un.length?'<div class="scroll"><table class="ed"><thead><tr><th>Ngày</th><th>Tên trên hoá đơn</th><th class="n">SL</th><th class="n">Thành tiền</th><th>Mã NVL Bar</th><th>Cửa hàng nhận</th><th></th></tr></thead><tbody>'+
+      un.map(l=>{const g=kbGuess(l.ten,codes);return '<tr data-kbl="'+esc(l.id)+'"><td>'+esc(l.ngay||"")+'</td><td>'+esc(l.ten||"")+'<div class="code">'+esc(l.ncc||"")+'</div></td><td class="n">'+f2.format(+l.sl||0)+' '+esc(l.dvt||"")+'</td><td class="n">'+m0(+l.tt||0)+'</td>'+
+        '<td><input type="text" list="kbn-codes" data-f="ma" value="'+esc(g)+'" placeholder="Mã NVL" style="width:110px"><div class="code" data-f="ten">'+(g?esc(matName(g)):"")+'</div></td><td>'+kbChSel(l.ch||"",'data-f="ch"')+'</td><td><button type="button" class="btn sm" data-kbgan="'+esc(l.id)+'">Gán</button></td></tr>'}).join("")+'</tbody></table></div>':'<div class="empty"><p>Tất cả dòng nhập Bar của kỳ này đã có mã.</p></div>')}
+  else{const set=new Set(kbCodes()),M=D.nmct||{},only=$("#kbn-only")?$("#kbn-only").checked:true;
+    const ls=Object.keys(M).map(id=>Object.assign({id},M[id])).filter(l=>l.ma&&set.has(l.ma)&&!nmIsDv(l)&&(!only||!(l.ch&&chName(l.ch)))).sort((a,b)=>cmpVi(a.ma,b.ma)||(a.ngay||"").localeCompare(b.ngay||""));
+    const tot=Object.keys(M).filter(id=>{const l=M[id];return l&&l.ma&&set.has(l.ma)&&!nmIsDv(l)}).length,unN=Object.keys(M).filter(id=>{const l=M[id];return l&&l.ma&&set.has(l.ma)&&!nmIsDv(l)&&!(l.ch&&chName(l.ch))}).length;
+    $("#kbn-t").innerHTML='Nhập Bar về cửa hàng<span class="kr">매장별 입고</span>';
+    $("#kbn-b").innerHTML='<div class="code" style="margin:0 0 8px">Mỗi dòng hoá đơn nhập Bar ghi cửa hàng nhận hàng; chọn là lưu ngay. Dòng để “Tạm chia” được chia cho các cửa hàng theo tỉ lệ sử dụng của mã đó. Còn '+unN+' / '+tot+' dòng chưa ghi cửa hàng.</div>'+
+      '<div class="toolbar" style="margin:0 0 8px"><label class="chk"><input type="checkbox" id="kbn-only"'+(only?" checked":"")+'><span>Chỉ dòng chưa ghi cửa hàng</span></label>'+(ls.length?'<span class="grow"></span><span class="code">Ghi '+ls.length+' dòng đang hiện về</span>'+kbChSel("",'id="kbn-all"')+'<button type="button" class="btn sm" data-kball>Ghi</button>':"")+'</div>'+
+      (ls.length?'<div class="scroll"><table class="ed"><thead><tr><th>Ngày</th><th>Mã · Tên</th><th class="n">SL nhập</th><th class="n">Thành tiền</th><th>Cửa hàng nhận</th></tr></thead><tbody>'+
+      ls.map(l=>'<tr><td>'+esc(l.ngay||"")+'</td><td>'+esc(matName(l.ma))+'<div class="code">'+esc(l.ma)+' · '+esc(l.ten||"")+'</div></td><td class="n">'+f2.format(+l.sl||0)+' '+esc(l.dvt||"")+'<div class="code">= '+f2.format((+l.sl||0)*nmHs(l))+' '+esc(matDvt(l.ma))+'</div></td><td class="n">'+m0(+l.tt||0)+'</td><td>'+kbChSel(l.ch&&chName(l.ch)?l.ch:"",'data-kbsetch="'+esc(l.id)+'"')+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty"><p>'+(tot?"Mọi dòng nhập Bar đã ghi cửa hàng nhận.":"Kỳ này chưa có dòng nhập nào gán mã NVL Bar.")+'</p></div>')}
+  const d=$("#d-kbn");if(!d.open)d.showModal()}
+async function kbSetCh(ids,ch,lab){const items=clone(D.nmct||{});let n=0;ids.forEach(id=>{const o=items[id];if(!o)return;const x=Object.assign({},o);if(ch)x.ch=ch;else delete x.ch;items[id]=x;n++});
+  if(!n)return;try{await saveNmct(items,lab);kbDlg();schedule()}catch(e){failed(e)}}
+document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.closest("[data-kbdlg],[data-kbgan],[data-kball]");if(!t)return;
+  if(t.dataset.kbdlg){kbDlg(t.dataset.kbdlg);return}
+  if(t.hasAttribute("data-kball")){const ch=$("#kbn-all").value;if(!ch){toast("Chọn cửa hàng nhận trước");return}
+    const ids=[...document.querySelectorAll("#kbn-b [data-kbsetch]")].map(s=>s.dataset.kbsetch);
+    if(!await confirmBox("Ghi "+ids.length+" dòng nhập đang hiện về "+chName(ch)+"?",{title:"Nhập về cửa hàng",ok:"Ghi "+ids.length+" dòng"}))return;
+    kbSetCh(ids,ch,"Ghi "+ids.length+" dòng nhập Bar về "+chName(ch));return}
+  const id=t.dataset.kbgan,tr=t.closest("tr"),l=D.nmct&&D.nmct[id];if(!l)return;
+  const ma=tr.querySelector('[data-f="ma"]').value.trim(),ch=tr.querySelector('[data-f="ch"]').value,cat=nmCat();
+  if(!ma||!cat.has(ma)){toast("Mã “"+ma+"” chưa có trong Danh mục hàng");return}
+  const items=clone(D.nmct),x=Object.assign({},items[id],{ma,hs:nmHsFor(ma,l.dvt)});if(ch)x.ch=ch;else delete x.ch;items[id]=x;
+  if(!nmUnitKnown(ma,l.dvt))toast("ĐVT “"+(l.dvt||"")+"” chưa có quy đổi sang "+matDvt(ma)+", kiểm tra hệ số ở Nhập mua NVL");
+  try{await saveNmct(items,'Gán mã "'+(l.ten||"")+'" → '+ma);kbDlg();schedule()}catch(err){failed(err)}});
+document.addEventListener("change",e=>{const t=e.target;if(!t.closest||!t.closest("#d-kbn"))return;
+  if(t.id==="kbn-only"){kbDlg();return}
+  if(t.dataset.kbsetch!=null){const id=t.dataset.kbsetch,l=D.nmct&&D.nmct[id];kbSetCh([id],t.value,"Ghi cửa hàng nhận: "+((l&&l.ten)||id)+" → "+(t.value?chName(t.value):"tạm chia"));return}
+  if(t.dataset.f==="ma"){const d=t.parentNode.querySelector('[data-f="ten"]');if(d)d.textContent=nmCat().has(t.value.trim())?matName(t.value.trim()):"Mã chưa có trong danh mục"}});
 function kkRead(){
   const items=clone(D.ton),bset=btpCodes(),G={},BG={};
   document.querySelectorAll("#kk-list tr[data-kma]").forEach(tr=>{(G[tr.dataset.kma]=G[tr.dataset.kma]||[]).push(tr)});
@@ -12369,7 +12524,7 @@ document.addEventListener("input",e=>{
       if(tg)tg.innerHTML='<b>'+f2.format(tong)+'</b>';
       if(cl)cl.innerHTML='<span class="'+(d>1e-9?"dpos":d<-1e-9?"dneg":"")+'">'+(d>0?"+":"")+f2.format(d)+'</span>'}
     else{if(tg)tg.innerHTML='<span class="code">—</span>';if(cl)cl.innerHTML='<span class="code">—</span>'}}
-  if(e.target.closest("#kk-list")&&e.target.matches("input")){clearTimeout(kkT);kkT=setTimeout(saveKkNow,700)}});
+  if(e.target.closest("#kk-list")&&e.target.matches("input:not([data-kb])")){clearTimeout(kkT);kkT=setTimeout(saveKkNow,700)}});
 document.addEventListener("focusout",e=>{if(e.target.closest&&e.target.closest("#kk-list")){setTimeout(()=>{if(!(document.activeElement&&document.activeElement.closest("#kk-list")))schedule()},50)}});
 $("#kk-list").addEventListener("click",async e=>{
   const rm=e.target.closest("[data-kkrm]");
@@ -16822,6 +16977,40 @@ tr.h3lz{display:none!important}
   hookMain();hookTk();
 })();
 </script>
+<style id="kk-bar">/* 10/12/2026: Kiểm kê NVL Bar theo cửa hàng (bảng .kbt). Trên điện thoại chỉ hiện ô đếm của quầy (đếm mù). */
+#v-kk .kb-tabs{margin-left:8px}
+#v-kk .kb-in{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 0}
+#v-kk .kb-in>.code{flex:1 1 320px}
+#v-kk .kb-note{margin:6px 0 0}
+#kk-list .kbfr{border:1px solid #D6DDE3;border-radius:12px;overflow:clip;background:#fff}
+#kk-list table.kbt{width:100%;border-collapse:collapse}
+#kk-list table.kbt thead th{position:sticky;top:0;z-index:3;background:#fff;box-shadow:inset 0 -1px #D6DDE3}
+#kk-list table.kbt td,#kk-list table.kbt th{padding:6px 8px;border-bottom:1px solid #E6E9EB;vertical-align:middle}
+#kk-list table.kbt tr.grp td{background:#F3F6F8;border-top:2px solid #0B2236}
+#kk-list table.kbt td.kb-c,#kk-list table.kbt th.kb-c{background:#EEF7F9}
+#kk-list table.kbt tr.kbd td:first-child{box-shadow:inset 3px 0 #0E7490}
+#kk-list .kb-cnt{display:inline-flex;align-items:center;gap:4px;justify-content:flex-end;white-space:nowrap}
+#kk-list .kb-cnt input{width:60px;text-align:right}
+#kk-list .kb-cnt input.kb-one{width:100px}
+#kk-list .kb-cnt small,#kk-list .kb-eq{color:#5D6B76;font-size:12px}
+#kk-list .kb-eq{display:block;text-align:right;white-space:nowrap}
+#kk-list input.kb-dau{width:100px;text-align:right}
+#kk-list input.kb-man{border-color:#0E7490;background:#E8F5F8}
+#kk-list .kb-tam{display:block;font-size:11px;color:#9A6200}
+body.kk-barv #kkm-tools,body.kk-barv #kkm-dock{display:none!important}
+#d-kbn{width:min(980px,96vw)}
+#d-kbn table.ed td,#d-kbn table.ed th{padding:6px 8px;vertical-align:middle}
+@media (max-width:700px){
+#kk-list table.kbt .kbh{display:none}
+html:not(#_#_#_#_#_#_#_#_) #v-kk.kk-bar .kksum>div.kb-m{display:none!important}
+#kk-list table.kbt:not(.kb-all) thead{display:none}
+#kk-list table.kbt:not(.kb-all) tr.kbr{display:grid;grid-template-columns:minmax(0,1fr);padding:8px 10px;border-bottom:1px solid #E6E9EB}
+#kk-list table.kbt:not(.kb-all) tr.kbr>td{border:0;padding:2px 0;text-align:left;background:transparent}
+#kk-list .kb-cnt input{width:76px;font-size:16px;min-height:40px}
+#kk-list .kb-cnt input.kb-one{width:130px}
+#kk-list .kb-eq{text-align:left}
+}
+</style>
 <style id="fx-v342">/* v342: Kiểm kê trên điện thoại (<=700px): mỗi mã là một thẻ, ô nhập số lớn, Enter sang mã kế tiếp, thanh dưới cùng tìm ô chưa đếm. Máy tính và dữ liệu không đổi. */
 #kkm-tools,#kkm-dock,#kk-list .kkm-more,#kk-list .kkm-kv,#kk-list small.kkm-u{display:none}
 @media (max-width:700px){
