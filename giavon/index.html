@@ -14651,6 +14651,14 @@ function gvgWrite(G,ids,stamp){
       i=j}
     /* định dạng số riêng của từng ô (vd. dòng tỷ lệ % cửa hàng ở Chi phí vận hành) */
     S.rows.forEach((r,i)=>{if(r.pf)Object.keys(r.pf).forEach(c=>{const nf=GVG_NF[r.pf[c]];if(nf)out.push({repeatCell:{range:rg(4+i,5+i,+c,+c+1),cell:{userEnteredFormat:{numberFormat:nf}},fields:"userEnteredFormat.numberFormat"}})})});
+    /* COGS: màu cột %M/P và %C/P như trong app (mức an toàn của kỳ ±dải): vượt mức+dải = đỏ, trong dải = xanh cyan, dưới mức−dải = xanh lá */
+    if(key==="cogs"){const sf=safe(),bn=RU().band,cr=(c,lim)=>{const rng=[rg(4,end,c,c+1)],ref=gvgCol(c)+"5",v=Math.round(lim*100),w=Math.round(bn*100),
+        cf=(f,col)=>out.push({addConditionalFormatRule:{index:0,rule:{ranges:rng,booleanRule:{condition:{type:"CUSTOM_FORMULA",values:[{userEnteredValue:f}]},format:{textFormat:{bold:true,foregroundColorStyle:{rgbColor:col}}}}}}});
+        /* số nguyên (ref×10000) để không phụ thuộc dấu thập phân của ngôn ngữ file */
+        cf("=AND(ISNUMBER("+ref+");"+ref+"*10000>"+(v+w)+")",gvgC("#B42318"));
+        cf("=AND(ISNUMBER("+ref+");"+ref+"*10000>="+(v-w)+";"+ref+"*10000<="+(v+w)+")",gvgC("#22A6C7"));
+        cf("=AND(ISNUMBER("+ref+");"+ref+"*10000<"+(v-w)+")",gvgC("#1F6B45"))};
+      const im=S.head.indexOf("% M/P"),ic=S.head.indexOf("% C/P");if(im>=0)cr(im,sf.mp);if(ic>=0)cr(ic,sf.cp)}
     /* dòng in đậm (b) / dòng hyperlink (u) của sheet Tổng hợp */
     S.rows.forEach((r,i)=>{if(r.b)out.push({repeatCell:{range:rg(4+i,5+i,0,nc),cell:{userEnteredFormat:{textFormat:tf({bold:true})}},fields:"userEnteredFormat.textFormat"}});
       if(r.u)out.push({repeatCell:{range:rg(4+i,5+i,1,nc),cell:{userEnteredFormat:{textFormat:tf({underline:true,foregroundColorStyle:{rgbColor:GVG_C.cyanD}}),horizontalAlignment:"CENTER"}},fields:"userEnteredFormat.textFormat,userEnteredFormat.horizontalAlignment"}})});
