@@ -14529,7 +14529,7 @@ function gvgData(){
   const hd=(X,H)=>Object.keys(X).map(c=>H[c]);
   const chHead={ch:"Cửa hàng"},chW={ch:120};
   const cpHead=["Khoản mục","Số tiền phát sinh trong kỳ","% tính cho "+bpName,M?"Tính vào giá vốn "+bpName+" (tổng)":"Tính vào giá vốn "+bpName].concat(M?BL.map(b=>b.lab):[]);
-  return{k:kr,bp:GBP,bpName,nMis,multi:M,
+  return{k:kr,bp:GBP,bpName,nMis,multi:M,ord:GBP==="bar"?GVG_ORD:GVG_ORD.filter(k=>k!=="th"),
     title:"Báo cáo giá vốn Foremost – "+bpName,
     stp:BL.map(b=>M?(b.id?GVG_ST[Math.max(0,chList().findIndex(x=>x.id===b.id))%GVG_ST.length]:GVG_STX):null),
     sheets:{
@@ -14569,7 +14569,7 @@ function gvgCell(v){if(v==null||v==="")return{};if(typeof v==="object"&&v.f)retu
 function gvgPrep(info,G){
   const ex={};(info.sheets||[]).forEach(s=>{const p=s.properties||{};ex[p.title]={id:p.sheetId,cols:(p.gridProperties||{}).columnCount||0,bf:!!s.basicFilter,cf:(s.conditionalFormats||[]).length,mg:(s.merges||[]).length,bd:(s.bandedRanges||[]).map(b=>b.bandedRangeId)}});
   const used=new Set(Object.values(ex).map(x=>x.id)),req=[{updateSpreadsheetProperties:{properties:{locale:"vi_VN",title:G.title},fields:"locale,title"}}],ids={};
-  GVG_ORD.forEach((key,i)=>{const S=G.sheets[key],t=GVG_T[key],o=ex[t],nr=S.rows.length+8,nc=S.head.length;
+  G.ord.forEach((key,i)=>{const S=G.sheets[key],t=GVG_T[key],o=ex[t],nr=S.rows.length+8,nc=S.head.length;
     const gp={rowCount:nr,columnCount:nc,frozenRowCount:4,frozenColumnCount:S.fc,hideGridlines:true};
     if(o){ids[key]=o.id;
       if(o.bf)req.push({clearBasicFilter:{sheetId:o.id}});
@@ -14580,7 +14580,7 @@ function gvgPrep(info,G){
       if(o.cols>nc)req.push({deleteDimension:{range:{sheetId:o.id,dimension:"COLUMNS",startIndex:nc,endIndex:o.cols}}});
     }else{let id=GVG_ID[key];while(used.has(id))id+=100;used.add(id);ids[key]=id;
       req.push({addSheet:{properties:{sheetId:id,title:t,index:i,gridProperties:gp,tabColorStyle:{rgbColor:GVG_TAB[key]}}}})}});
-  const ours=new Set(GVG_ORD.map(k=>GVG_T[k]));
+  const ours=new Set(G.ord.map(k=>GVG_T[k]));
   Object.keys(ex).forEach(t=>{if(/^(Sheet1|Trang tính1|Trang tính 1)$/.test(t)&&!ours.has(t))req.push({deleteSheet:{sheetId:ex[t].id}})});
   return{req,ids};
 }
@@ -14588,18 +14588,19 @@ function gvgPrep(info,G){
    dòng nhóm nền cyan nhạt chữ cyan đậm, dòng tổng nền xám nhạt có vạch xanh than phía trên, ẩn lưới */
 function gvgWrite(G,ids,stamp){
   const out=[],tf=(o)=>Object.assign({fontFamily:GVG_FONT,fontSize:10,foregroundColorStyle:{rgbColor:GVG_C.ink}},o||{}),bd=(c,s)=>({style:s||"SOLID",colorStyle:{rgbColor:c}});
-  GVG_ORD.forEach(key=>{const S=G.sheets[key],sid=ids[key],nc=S.head.length,nr=S.rows.length,end=4+nr,rg=(r0,r1,c0,c1)=>({sheetId:sid,startRowIndex:r0,endRowIndex:r1,startColumnIndex:c0,endColumnIndex:c1});
+  const nav=G.ord.indexOf("th")>=0;   /* chỉ Bar có sheet Tổng hợp + màu từng cửa hàng; Bakery giữ nguyên form cũ */
+  G.ord.forEach(key=>{const S=G.sheets[key],sid=ids[key],nc=S.head.length,nr=S.rows.length,end=4+nr,rg=(r0,r1,c0,c1)=>({sheetId:sid,startRowIndex:r0,endRowIndex:r1,startColumnIndex:c0,endColumnIndex:c1});
     const rowH=(a,b,px)=>out.push({updateDimensionProperties:{range:{sheetId:sid,dimension:"ROWS",startIndex:a,endIndex:b},properties:{pixelSize:px},fields:"pixelSize"}});
     const fill=(r0,r1,c,t)=>out.push({repeatCell:{range:rg(r0,r1,0,nc),cell:{userEnteredFormat:{backgroundColorStyle:{rgbColor:c},textFormat:t}},fields:"userEnteredFormat.backgroundColorStyle,userEnteredFormat.textFormat"}});
     out.push({repeatCell:{range:{sheetId:sid},cell:{userEnteredFormat:{verticalAlignment:"MIDDLE",wrapStrategy:"CLIP",textFormat:tf()}},fields:"userEnteredFormat.verticalAlignment,userEnteredFormat.wrapStrategy,userEnteredFormat.textFormat"}});
     S.w.forEach((px,c)=>out.push({updateDimensionProperties:{range:{sheetId:sid,dimension:"COLUMNS",startIndex:c,endIndex:c+1},properties:{pixelSize:px},fields:"pixelSize"}}));
-    rowH(0,1,40);rowH(1,2,26);rowH(2,3,22);rowH(3,4,46);rowH(4,end+4,22);
+    rowH(0,1,40);rowH(1,2,26);rowH(2,3,nav?22:4);rowH(3,4,46);rowH(4,end+4,22);
     /* dải tiêu đề + mô tả + vạch nhấn */
     fill(0,1,GVG_C.navy,tf({bold:true,fontSize:15,foregroundColorStyle:{rgbColor:GVG_C.white}}));
     fill(1,2,GVG_C.cyanL,tf({fontSize:9,foregroundColorStyle:{rgbColor:GVG_C.cyanD}}));
     fill(2,3,GVG_C.cyan,tf());
     /* dòng 3: ô quay về sheet Tổng hợp (sheet Tổng hợp ghi chú cách dùng) */
-    out.push({updateCells:{start:{sheetId:sid,rowIndex:2,columnIndex:0},rows:[{values:[key==="th"?{userEnteredValue:{stringValue:"Bấm 'Mở →' để chuyển sang bảng chi tiết"},userEnteredFormat:{textFormat:tf({fontSize:9,bold:true,foregroundColorStyle:{rgbColor:GVG_C.white}}),padding:{left:10}}}:
+    if(nav)out.push({updateCells:{start:{sheetId:sid,rowIndex:2,columnIndex:0},rows:[{values:[key==="th"?{userEnteredValue:{stringValue:"Bấm 'Mở →' để chuyển sang bảng chi tiết"},userEnteredFormat:{textFormat:tf({fontSize:9,bold:true,foregroundColorStyle:{rgbColor:GVG_C.white}}),padding:{left:10}}}:
       {userEnteredValue:{formulaValue:'=HYPERLINK("#gid='+ids.th+'";"← Tổng hợp")'},userEnteredFormat:{textFormat:tf({fontSize:9,bold:true,underline:true,foregroundColorStyle:{rgbColor:GVG_C.white}}),padding:{left:10}}}]}],fields:"userEnteredValue,userEnteredFormat.textFormat,userEnteredFormat.padding"}});
     out.push({updateCells:{start:{sheetId:sid,rowIndex:0,columnIndex:0},rows:[{values:[{userEnteredValue:{stringValue:S.t},userEnteredFormat:{wrapStrategy:"OVERFLOW_CELL",padding:{left:10}}}]},
       {values:[{userEnteredValue:{stringValue:S.n+" · Cập nhật "+stamp},userEnteredFormat:{wrapStrategy:"OVERFLOW_CELL",padding:{left:10}}}]}],fields:"userEnteredValue,userEnteredFormat.wrapStrategy,userEnteredFormat.padding"}});
@@ -14678,7 +14679,7 @@ async function gvgSync(){
     const url="https://docs.google.com/spreadsheets/d/"+dest+"/edit";
     meta=Object.assign({},meta,{[G.bp]:{id:dest,url,at:Date.now(),ky:G.k.ten}});
     try{await db.doc(GVG_DOC).set(meta)}catch(e){toast("Đã ghi Sheet nhưng chưa lưu được link vào app.")}
-    if(await confirmBox("Đã ghi báo cáo giá vốn "+G.bpName+" kỳ "+G.k.ten+" vào Google Sheet (Tổng hợp, COGS, Chi phí vận hành, Định mức, Đơn giá NVL, Định lượng SD, GAP). Link cố định, lần sau bấm sẽ ghi đè bằng số mới nhất."+(G.multi?" Bar tách khối theo từng cửa hàng, mỗi cửa hàng một màu pastel; sheet Tổng hợp có hyperlink sang từng bảng chi tiết.":"")+(G.nMis?" Có "+G.nMis+" sản phẩm NVL/1 SP ghi số trực tiếp vì công thức trên Sheet chưa khớp app.":""),{title:"Đã cập nhật Google Sheet",ok:"Mở Google Sheet",cancel:"Đóng"}))window.open(url,"_blank","noopener");
+    if(await confirmBox("Đã ghi báo cáo giá vốn "+G.bpName+" kỳ "+G.k.ten+" vào Google Sheet ("+(G.ord.indexOf("th")>=0?"Tổng hợp, ":"")+"COGS, Chi phí vận hành, Định mức, Đơn giá NVL, Định lượng SD, GAP). Link cố định, lần sau bấm sẽ ghi đè bằng số mới nhất."+(G.multi?" Bar tách khối theo từng cửa hàng, mỗi cửa hàng một màu pastel; sheet Tổng hợp có hyperlink sang từng bảng chi tiết.":"")+(G.nMis?" Có "+G.nMis+" sản phẩm NVL/1 SP ghi số trực tiếp vì công thức trên Sheet chưa khớp app.":""),{title:"Đã cập nhật Google Sheet",ok:"Mở Google Sheet",cancel:"Đóng"}))window.open(url,"_blank","noopener");
   }catch(e){console.error(e);const c=e&&e.code;
     toast(c==="not_granted"||c==="consent_declined"?"Chưa cho phép quyền Google Sheets, bấm lại và chọn Cho phép.":c==="rate_limited"?"Google đang giới hạn số lần gọi, thử lại sau ít phút.":"Không cập nhật được Google Sheet"+(c?" ("+c+")":"")+(e&&e.message?": "+String(e.message).slice(0,140):""))}
   finally{GVG_BUSY=false}
