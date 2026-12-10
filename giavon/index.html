@@ -14412,13 +14412,15 @@ function gvgData(){
     /* như tab Chi phí vận hành của Bar trong app: Khoản mục | % tính vào SX | từng cửa hàng (phát sinh) | Tổng phát sinh | Ghi nhận vào giá vốn; cuối bảng 3 dòng: tổng phát sinh, ghi nhận vào giá vốn, còn lại là chi phí bán hàng */
     let L=cpRows(kr).filter(r=>r&&(r.ten||BL.some(b=>b.id&&(+(r.v||{})[b.id]||0))));
     if(!L.length)L=[{ten:"(chưa nhập khoản nào trong kỳ)",v:{}}];
-    const a=xr(0),b=xr(L.length-1);
-    L.forEach((r,j)=>{const n=xr(j),pt=gvgCpPct(r,BL[0].id);
+    /* mỗi khoản 2 dòng như app: dòng phát sinh + dòng "→ Tính vào giá vốn" ngay dưới (số phát sinh × %) */
+    const mR=L.map((r,j)=>xr(2*j)),sR=mR.map(n=>n+1),sl=(c,rs)=>({f:"="+rs.map(n=>c+n).join("+")});
+    L.forEach((r,j)=>{const n=mR[j],pt=gvgCpPct(r,BL[0].id);
       cpR.push({c:pad([r.ten||"Chi phí",pt].concat(BL.map(x=>x.id?(+(r.v||{})[x.id]||0):0),[{f:"=SUM("+bc(0)+n+":"+bc(nB-1)+n+")"},{f:"=B"+n+"*"+tcA+n}]))});
+      cpR.push({kind:"det",c:pad(["    → Tính vào giá vốn",null].concat(BL.map((x,i)=>({f:"=$B"+n+"*"+bc(i)+n})),[null,null]))});
       BL.forEach((x,i)=>{if(x.id)cpVal[i]+=(+(r.v||{})[x.id]||0)*gvgCpPct(r,x.id)})});
-    const r1=xr(L.length),r2=xr(L.length+1),r3=xr(L.length+2),rg=c=>c+a+":"+c+b,sm=c=>({f:"=SUM("+rg(c)+")"});
-    cpR.push({kind:"tot",pf:{1:"m"},c:pad(["Tổng phát sinh",null].concat(BL.map((x,i)=>sm(bc(i))),[sm(tcA),null]))});
-    cpR.push({b:1,pf:{1:"pc"},c:pad(["Ghi nhận vào giá vốn (SX)",{f:"=IFERROR("+rcA+r2+"/"+tcA+r1+";1)"}].concat(BL.map((x,i)=>({f:"=SUMPRODUCT($B$"+a+":$B$"+b+";"+rg(bc(i))+")"})),[null,{f:"=SUM("+bc(0)+r2+":"+bc(nB-1)+r2+")"}]))});
+    const r1=xr(2*L.length),r2=r1+1,r3=r1+2;
+    cpR.push({kind:"tot",pf:{1:"m"},c:pad(["Tổng phát sinh",null].concat(BL.map((x,i)=>sl(bc(i),mR)),[sl(tcA,mR),null]))});
+    cpR.push({b:1,pf:{1:"pc"},c:pad(["Ghi nhận vào giá vốn (SX)",{f:"=IFERROR("+rcA+r2+"/"+tcA+r1+";1)"}].concat(BL.map((x,i)=>sl(bc(i),sR)),[null,{f:"=SUM("+bc(0)+r2+":"+bc(nB-1)+r2+")"}]))});
     cpR.push({b:1,pf:{1:"pc"},c:pad(["Còn lại: chi phí bán hàng",{f:"=1-B"+r2}].concat(BL.map((x,i)=>({f:"="+bc(i)+r1+"-"+bc(i)+r2})),[{f:"="+tcA+r1+"-"+rcA+r2},null]))});
     cpF=r2;
   }else{
