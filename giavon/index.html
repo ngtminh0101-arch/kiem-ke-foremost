@@ -10,6 +10,7 @@
 <script src="config.js"></script>
 <script src="bridge.js?v=3"></script>
 <meta charset="utf-8">
+<style id="gb-in-css">input.gb-in{width:124px;text-align:right;font-variant-numeric:tabular-nums}#bh-gia{width:100%;text-align:right;font-weight:600}</style>
 <style id="bomdet-css">#bom-list table.bomdet{width:100%;table-layout:auto}#bom-list tr.bomsec>td{background:#EBEDEF;color:#161C20;border-top:2px solid #161C20;font-size:12px;padding:6px 10px}#bom-list table.bomdet tr.grp>td .btn.sm{margin-left:8px}#bom-list table.bomdet>thead>tr>th:nth-child(1),#bom-list table.bomdet tr:not(.grp):not(.bomsec)>td:nth-child(1){width:40px;min-width:40px;max-width:40px;text-align:center;color:#616A70}#bom-list table.bomdet>thead>tr>th:nth-child(2),#bom-list table.bomdet tr:not(.grp):not(.bomsec)>td:nth-child(2){width:120px;min-width:100px;white-space:nowrap}#bom-list table.bomdet>thead>tr>th:nth-child(3),#bom-list table.bomdet tr:not(.grp):not(.bomsec)>td:nth-child(3){min-width:220px}#bom-list table.bomdet>thead>tr>th:nth-child(4),#bom-list table.bomdet tr:not(.grp):not(.bomsec)>td:nth-child(4){width:60px;text-align:center;white-space:nowrap}#bom-list table.bomdet>thead>tr>th.n,#bom-list table.bomdet td.n{width:120px;white-space:nowrap;text-align:right}#bom-list table.bomdet>thead>tr>th:nth-child(1).n{text-align:center}#bom-list input.bdl-in{width:96px;text-align:right;font-variant-numeric:tabular-nums}#bom-list .bomdet-note{margin:0 0 8px}</style>
 <style id="unslop-main">@media screen{
 /* unslop v1 · khung chung · neutral + xanh mực #0E7490 · phẳng, bo 6px */
@@ -10563,7 +10564,7 @@ function renderCogs(k,ch){
     for(const r of list){
       const w1=r.net>0?Math.min(r.nvl/r.net,1)*100:0,w2=r.net>0?Math.min(r.oh/r.net,1-Math.min(r.nvl/r.net,1))*100:0;
       h+='<tr class="click" data-det="'+esc(r.id)+'"><td>'+esc(r.ten)+bpTag(r.ma)+(r.missing?' <span class="miss" title="'+r.missing+' dòng NVL chưa có giá">●</span>':"")+krN(r.ma,r.ten)+'<div class="code">'+esc(r.ma)+'</div></td>'+
-        '<td class="n">'+(r.sl?f0.format(r.sl):'<span class="code">0</span>')+'</td><td class="n">'+(r.gia?m0(r.gia):'<span class="miss">—</span>')+'</td>'+
+        '<td class="n">'+(r.sl?f0.format(r.sl):'<span class="code">0</span>')+'</td><td class="n">'+gbCell(r.ma,r.gia,'<span class="miss">—</span>')+'</td>'+
         '<td class="n">'+m0(r.nvl)+'</td><td class="n">'+(r.sl?m0(r.oh):'<span class="code">—</span>')+'</td><td class="n"><b>'+m0(r.cogs)+'</b></td>'+
         '<td class="n">'+m0(r.totNvl)+'</td><td class="n">'+m0(r.totOh)+'</td><td class="n">'+pillLv(r.mp,S.mp)+'</td><td class="n">'+(r.sl?pillLv(r.cp,S.cp):'<span class="code">—</span>')+'</td>'+
         '<td><div class="pbar'+(r.cp*100>S.cp+RU().band?" over":"")+'"><span class="a" style="width:'+w1+'%"></span><span class="b" style="left:'+w1+'%;width:'+w2+'%"></span></div></td></tr>';
@@ -10639,7 +10640,7 @@ function renderBom(){
     if(sc!==lastSec){lastSec=sc;h+='<tr class="grp" style="border-top:2px solid var(--ink)"><td colspan="8"><b>'+SECN[sc]+'</b> <span class="code">'+secCnt[sc]+' định mức</span></td></tr>'}
     const c=E.productCost(x.b,D,CFG),gia=x.sp?x.sp.gia:0,net=CFG.truVat?gia/(1+CFG.vat/100):gia;
     const tot=(x.b.dong||[]).filter(l=>/^g$|^ml$/i.test(l.dvt||"")).reduce((s,l)=>s+(l.dl||0),0);
-    h+='<tr class="click" data-bom="'+esc(x.id)+'"><td>'+esc((x.sp&&x.sp.ten)||x.b.ten)+bpTag(x.b.ma)+chTag(x.id)+(!x.sp&&!x.btp?' <span class="pill bad" title="Mã này không có trong danh mục sản phẩm — có thể đã bị xóa">Không có trong danh mục</span>':'')+(x.btp?' <span class="pill">BTP</span>':'')+'<div class="code">'+esc(x.b.ma)+(x.b.me?' · mẻ '+f2.format(x.b.me):'')+'</div></td><td>'+esc((x.sp&&x.sp.nhom)||x.b.nhom||"")+'</td><td class="n">'+(x.b.dong||[]).length+'</td><td class="n">'+(tot?f0.format(tot)+" g":"")+'</td><td class="n">'+m0(c.nvl)+'</td><td class="n">'+(gia?m0(gia):"—")+'</td><td class="n">'+(net>0?pc(c.nvl/net):"—")+'</td><td>'+(c.missing?'<span class="pill bad">'+c.missing+' dòng thiếu giá</span>':"")+'</td></tr>'}
+    h+='<tr class="click" data-bom="'+esc(x.id)+'"><td>'+esc((x.sp&&x.sp.ten)||x.b.ten)+bpTag(x.b.ma)+chTag(x.id)+(!x.sp&&!x.btp?' <span class="pill bad" title="Mã này không có trong danh mục sản phẩm — có thể đã bị xóa">Không có trong danh mục</span>':'')+(x.btp?' <span class="pill">BTP</span>':'')+'<div class="code">'+esc(x.b.ma)+(x.b.me?' · mẻ '+f2.format(x.b.me):'')+'</div></td><td>'+esc((x.sp&&x.sp.nhom)||x.b.nhom||"")+'</td><td class="n">'+(x.b.dong||[]).length+'</td><td class="n">'+(tot?f0.format(tot)+" g":"")+'</td><td class="n">'+m0(c.nvl)+'</td><td class="n">'+(x.btp?(gia?m0(gia):"—"):gbCell(x.b.ma,gia,"—"))+'</td><td class="n">'+(net>0?pc(c.nvl/net):"—")+'</td><td>'+(c.missing?'<span class="pill bad">'+c.missing+' dòng thiếu giá</span>':"")+'</td></tr>'}
   putHtml($("#bom-list"),h+'</tbody></table>'+(list.length?"":'<div class="empty"><p>Không có định mức khớp bộ lọc.</p></div>'));
 }
 
@@ -10661,6 +10662,40 @@ async function bomInlineSave(inp){
 }
 $("#bom-list").addEventListener("change",e=>{const t=e.target.closest&&e.target.closest("input[data-bdi]");if(t)bomInlineSave(t)});
 $("#bom-list").addEventListener("keydown",e=>{if(e.key!=="Enter")return;const t=e.target.closest&&e.target.closest("input[data-bdi]");if(t){e.preventDefault();t.blur()}});
+
+/* ===== 10/12/2026: sửa giá bán ngay trên bảng Giá vốn sản phẩm, Định mức, Danh mục hàng (thành phẩm) và trong hộp định mức.
+   Giá bán theo kỳ đang xem (D.gb). Mã đã có trong danh mục sản phẩm: chỉ ghi đúng mã đó vào ky/<kỳ>/data/gb
+   (update = set merge của bridge, không đụng giá các mã khác). Mã chưa có: lưu qua saveSp để tạo luôn thông tin sản phẩm. ===== */
+function gbCell(ma,gia,empty){
+  if(!activeKy||!ma)return gia?m0(gia):empty;
+  return '<input type="text" inputmode="decimal" class="money gb-in" data-empty-ok data-gbma="'+esc(ma)+'" aria-label="Giá bán '+esc(ma)+'" title="Sửa giá bán kỳ này, Enter để lưu" placeholder="—" value="'+(gia?m0(gia):"")+'">'}
+function gbName(ma){const s=D.sp[ma],b=D.dm[E.docId(ma)],di=D.dmh&&D.dmh.items&&D.dmh.items[ma];return(s&&s.ten)||(di&&di.ten)||(b&&b.ten)||ma}
+async function saveGia(ma,gia){
+  if(!activeKy)throw new Error("Chưa chọn kỳ");
+  const o=D.sp[ma],old=o?(o.gia||0):0;if(gia===old)return false;
+  if(!D.cat[ma]){
+    const b=D.dm[E.docId(ma)],di=D.dmh&&D.dmh.items&&D.dmh.items[ma],sp=clone(D.sp);
+    sp[ma]={ten:gbName(ma),nhom:(o&&o.nhom)||(di&&di.nhom)||(b&&b.nhom)||"",loai:(o&&o.loai)||"",dvt:(o&&o.dvt)||(di&&di.dvt)||(b&&b.dvt)||"",gia};
+    await saveSp(sp);return true}
+  const prev=D.gb,before=spN(o);
+  D.gb=Object.assign({},D.gb,{[ma]:gia});rebuildSp();
+  try{lsMap("sp",{[ma]:before},{[ma]:spN(D.sp[ma])},(k,v)=>k+" · "+((v&&v.ten)||""))}catch(e){console.error(e)}
+  if(db){try{await db.doc(pdoc("gb")).update(stamp({items:{[ma]:gia}}))}catch(e){D.gb=prev;rebuildSp();schedule();throw e}}
+  else persistLocal();
+  schedule();return true}
+function gbShow(inp,ma){const s=D.sp[ma];inp.value=s&&s.gia?m0(s.gia):""}
+async function gbInlineSave(inp,ma){
+  if(!ma)return;
+  const raw=String(inp.value).trim(),gia=raw===""?0:E.numv(raw);
+  if(!isFinite(gia)||gia<0){toast("Giá bán phải là số không âm");gbShow(inp,ma);return}
+  try{if(await saveGia(ma,gia))toast("Đã lưu giá bán "+gbName(ma)+": "+(gia?m0(gia)+" đ":"để trống")+" · Giá vốn đã cập nhật")}
+  catch(e){failed(e);gbShow(inp,ma)}}
+document.addEventListener("change",e=>{const t=e.target;if(!t||!t.matches)return;
+  if(t.matches("input.gb-in"))gbInlineSave(t,t.dataset.gbma);
+  else if(t.id==="bh-gia"){gbInlineSave(t,String(($("#bh-ma")||{}).value||"").trim()).then(drawBomSum)}});
+document.addEventListener("keydown",e=>{const t=e.target;if(!t||!t.matches||!(t.matches("input.gb-in")||t.id==="bh-gia"))return;
+  if(e.key==="Enter"){e.preventDefault();t.blur()}
+  else if(e.key==="Escape"){e.preventDefault();e.stopPropagation();gbShow(t,t.dataset.gbma||String(($("#bh-ma")||{}).value||"").trim());t.blur()}});
 
 function allMatCodes(){const s=new Set(Object.keys(D.mh.rows).filter(c=>!isBB(c)));Object.keys(D.gc).forEach(c=>s.add(c));for(const id in D.dm)for(const l of D.dm[id].dong||[])if(l.ma&&l.ma[0]!=="#")s.add(l.ma);return[...s].filter(c=>!isBB(c))}
 function renderNl(k){
@@ -10798,7 +10833,7 @@ function renderDm(){
       g.rows.slice(0,800).forEach(r=>{h+='<tr class="click" data-nl="'+esc(r.c)+'"><td>'+esc(r.c)+'</td><td>'+esc(r.ten)+(r.shared?'<span class="dm-tag">dùng chung</span>':"")+krN(r.c,r.ten)+'</td><td>'+esc(r.dvt)+'</td><td class="n">'+(r.p?mU(r.p):'<span class="code">chưa có giá</span>')+'</td><td class="dm-ncc">'+nccCell(r.c)+'</td><td class="n">'+(r.n?r.n+" SP":'<span class="code">—</span>')+'</td>'+act(r,"nl")+'</tr>'});
     }else{
       h+='<table><thead><tr><th>Mã<span class="kr">코드</span></th><th>Tên thành phẩm<span class="kr">제품명</span></th><th>Nhóm<span class="kr">분류</span></th><th>Loại<span class="kr">유형</span></th><th>ĐVT<span class="kr">단위</span></th><th class="n">Giá bán (kỳ này)<span class="kr">판매가 (이번 기간)</span></th><th>Định mức<span class="kr">사용량</span></th><th class="n">Sản lượng kỳ<span class="kr">기간 생산량</span></th><th></th></tr></thead><tbody>';
-      g.rows.slice(0,800).forEach(r=>{h+='<tr class="click"'+(r.id?' data-bom="'+esc(r.id)+'"':' data-sp="'+esc(r.ma)+'"')+'><td>'+esc(r.ma)+'</td><td>'+esc(r.ten)+bpTag(r.ma)+(r.btp?'<span class="dm-tag">BTP</span>':"")+krN(r.ma,r.ten)+'</td><td>'+esc(r.nhom)+'</td><td>'+esc(r.loai||"")+'</td><td>'+esc(r.dvt)+'</td><td class="n">'+(r.gia?m0(r.gia):(r.btp?'<span class="code">—</span>':'<span class="miss">—</span>'))+'</td><td>'+(r.id?'<span class="pill ok">Có</span> <span class="code">'+r.n+' dòng NVL</span>':'<button class="btn sm" data-newbom="'+esc(r.ma)+'">Tạo định mức<span class="kr">사용량 생성</span></button>')+'</td><td class="n">'+(r.sl?f0.format(r.sl):'<span class="code">—</span>')+'</td>'+act(r,"tp")+'</tr>'});
+      g.rows.slice(0,800).forEach(r=>{h+='<tr class="click"'+(r.id?' data-bom="'+esc(r.id)+'"':' data-sp="'+esc(r.ma)+'"')+'><td>'+esc(r.ma)+'</td><td>'+esc(r.ten)+bpTag(r.ma)+(r.btp?'<span class="dm-tag">BTP</span>':"")+krN(r.ma,r.ten)+'</td><td>'+esc(r.nhom)+'</td><td>'+esc(r.loai||"")+'</td><td>'+esc(r.dvt)+'</td><td class="n">'+(r.btp?(r.gia?m0(r.gia):'<span class="code">—</span>'):gbCell(r.ma,r.gia,'<span class="miss">—</span>'))+'</td><td>'+(r.id?'<span class="pill ok">Có</span> <span class="code">'+r.n+' dòng NVL</span>':'<button class="btn sm" data-newbom="'+esc(r.ma)+'">Tạo định mức<span class="kr">사용량 생성</span></button>')+'</td><td class="n">'+(r.sl?f0.format(r.sl):'<span class="code">—</span>')+'</td>'+act(r,"tp")+'</tr>'});
     }
     if(g.rows.length>800)h+='</tbody></table><div class="empty">Đang hiện 800/'+g.rows.length+' mã, hãy lọc thêm.</div>';else if(g.rows.length)h+='</tbody></table>';
     return h+'</div></details>'}).join("")+nhomDmHtml(q,openNow));
@@ -13207,6 +13242,7 @@ $("#at-tp").onclick=()=>{$("#d-addtype").close();openBom(null)};
 $("#at-btp").onclick=()=>{$("#d-addtype").close();openBom(null,"",$("#b-bp").value==="bar"?"bar":"bakery")};
 document.addEventListener("click",e=>{
   const t=e.target;
+  if(t.closest("input.gb-in"))return;
   const cl=t.closest("[data-close]");if(cl){cl.closest("dialog").close();return}
   const g=t.closest("[data-go]");if(g){e.preventDefault();go(g.dataset.go);return}
   const a=t.closest("[data-act]");if(a){act(a.dataset.act,a);return}
@@ -13450,7 +13486,7 @@ function openBom(id,newCode,btpMode,seed){
     '<div class="field"><label for="bh-nhom">Nhóm'+kr("Nhóm")+'</label><select id="bh-nhom" class="nhsel" data-bpsrc="#bh-bp" data-v="'+esc(B.nhom||"")+'">'+nhomOpts(B.nhom||"",B.bp||"bakery")+'</select></div>'+
     '<div class="field"><label for="bh-bp">Bộ phận'+kr("Bộ phận")+'</label><select id="bh-bp"><option value="bakery"'+(B.bp!=="bar"?" selected":"")+'>Bakery</option><option value="bar"'+(B.bp==="bar"?" selected":"")+'>Bar</option></select></div>'+
     '<div class="field"><label for="bh-me">Sản lượng 1 mẻ (g/ml)'+(isBtp?" *":"")+kr("Sản lượng 1 mẻ (g/ml)")+'</label><input type="text" inputmode="decimal" id="bh-me"'+(isBtp?' readonly style="background:var(--sunk)"':'')+' value="'+(B.me?String(B.me).replace(".",","):"")+'" placeholder="'+(isBtp?"Tổng khối lượng thu được từ định mức dưới":"Chỉ cho bán thành phẩm")+'"><div class="hint">'+(isBtp?"Tự động = tổng định lượng các dòng nguyên liệu (g/ml) bên dưới, là định lượng cho 1 mẻ này. ":"")+'Khi món này được dùng làm nguyên liệu cho món khác<span class="kr">이 제품이 다른 제품의 원재료로 사용될 때</span></div></div>'+
-    '<div class="field"><label>Giá bán FABI'+kr("Giá bán FABI")+'</label><div id="bh-gia" style="padding-top:6px;font-weight:600"></div></div>';
+    '<div class="field"><label for="bh-gia">Giá bán kỳ này (đ)'+kr("Giá bán")+'</label><input type="text" inputmode="decimal" class="money" data-empty-ok id="bh-gia" placeholder="—" title="Sửa giá bán của kỳ đang xem; lưu ngay khi rời ô"></div>';
   fillNlCodes();$("#bh-bp").onchange=fillNlCodes;
   $("#bom-del").classList.toggle("hidden",!bId);$("#bom-dup").classList.toggle("hidden",!bId);fwdLabel("#bom-fwd","#bom-fwd-wrap",!bId);bomScopeInit();
   drawBom();$("#d-bom").showModal();
@@ -13486,8 +13522,8 @@ function drawBomSum(){
   let tot=0,miss=0;
   document.querySelectorAll("#bom-lines tr").forEach(tr=>{const l=B.dong[+tr.dataset.i],pi=E.priceOf(l.ma,D,CFG),c=pi.p*(l.dl||0)*E.unitMul(l.ma,D,l.dvt);tot+=c;if(pi.src==="none")miss++;
     tr.querySelector('[data-o="p"]').innerHTML=(pi.p?mU(pi.p):"")+srcHtml(pi);tr.querySelector('[data-o="c"]').textContent=m0(c)});
-  const mc=($("#bh-ma")||{}).value,s=D.sp[mc]||null,di=dmhOn()&&D.dmh&&D.dmh.items?D.dmh.items[mc]:null,gia=(s&&s.gia)||(di&&di.gia)||0,net=CFG.truVat?gia/(1+CFG.vat/100):gia;
-  $("#bh-gia").textContent=gia?m0(gia)+" đ":"—";
+  const mc=String(($("#bh-ma")||{}).value||"").trim(),s=D.sp[mc]||null,di=dmhOn()&&D.dmh&&D.dmh.items?D.dmh.items[mc]:null,gia=(s&&s.gia)||(di&&di.gia)||0,net=CFG.truVat?gia/(1+CFG.vat/100):gia;
+  {const gi=$("#bh-gia");if(gi&&document.activeElement!==gi){gi.value=gia?m0(gia):"";gi.disabled=!mc||!activeKy||!!B.btp||(!D.sp[mc]&&!D.dm[E.docId(mc)])}}
   if(B.btp||B.me>0){const meEl=$("#bh-me");if(meEl){const sm=B.dong.filter(l=>/^(g|ml)$/i.test((l.dvt||"").trim())).reduce((s,l)=>s+(+l.dl||0),0);meEl.value=sm>0?String(Math.round(sm*10000)/10000).replace(".",","):""}}
   $("#bom-sum").textContent="NVL / SP: "+m0(tot)+" đ"+(net>0?" · %M/P "+pc(tot/net):"")+(miss?" · "+miss+" dòng thiếu giá":"");
 }
