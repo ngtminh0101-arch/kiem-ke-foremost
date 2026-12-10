@@ -14305,8 +14305,8 @@ $("#c-exp").onclick=async()=>{
      Định lượng SD: dòng mã NVL (đậm) + các dòng thành phẩm dùng mã đó ngay dưới (như tab Tổng hợp NVL theo định mức); lượng dùng của từng thành phẩm = SUMIFS cột Sử dụng trong kỳ ở Định mức theo mã TP + mã NVL; Giá trị = SL × Đơn giá NVL.
      GAP (đối chiếu chênh lệch NVL): Tồn cuối sổ sách, Tổng thực tế, Chênh lệch SL / giá trị bằng công thức; đơn giá tra từ Đơn giá NVL.
    File đặt locale vi_VN nên công thức dùng dấu ; và không có số thập phân trong công thức. */
-const GVG_DOC="meta/gsheet-giavon",GVG_ORD=["cogs","cp","dm","dg","sd","gap"];
-const GVG_T={cogs:"COGS",cp:"Chi phí vận hành",dm:"Định mức",dg:"Đơn giá NVL",sd:"Định lượng SD",gap:"GAP"},GVG_ID={cogs:101,cp:106,dm:102,dg:103,sd:104,gap:105};
+const GVG_DOC="meta/gsheet-giavon",GVG_ORD=["th","cogs","cp","dm","dg","sd","gap"];
+const GVG_T={th:"Tổng hợp",cogs:"COGS",cp:"Chi phí vận hành",dm:"Định mức",dg:"Đơn giá NVL",sd:"Định lượng SD",gap:"GAP"},GVG_ID={th:107,cogs:101,cp:106,dm:102,dg:103,sd:104,gap:105};
 const gvgQ=t=>"'"+String(t).replace(/'/g,"''")+"'";
 const gvgCol=i=>{let s="";i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26|0}return s};
 const gvgS=s=>'"'+String(s).replace(/"/g,'""')+'"';
@@ -14363,7 +14363,7 @@ function gvgData(){
   const isBtpAny=c=>!!btpBom[c]||BL.some(b=>isBtpIn(b.dm,c));
   /* Định mức: theo ngăn (cửa hàng), trong ngăn thành phẩm trước rồi BTP */
   const dmRows=[];
-  BL.forEach(bk=>{const mine=boms.filter(x=>x.bk===bk),tp=mine.filter(x=>x.kind==="TP"),bt=mine.filter(x=>x.kind==="BTP").sort((a,b)=>cmpVi(a.b.ma,b.b.ma));
+  BL.forEach((bk,bi)=>{const dm0=dmRows.length,mine=boms.filter(x=>x.bk===bk),tp=mine.filter(x=>x.kind==="TP"),bt=mine.filter(x=>x.kind==="BTP").sort((a,b)=>cmpVi(a.b.ma,b.b.ma));
     tp.concat(bt).forEach(x=>{const b=x.b,sp=D.sp[b.ma]||{};
       (b.dong||[]).filter(l=>!isBB(String(l.ma==null?"":l.ma).trim())).forEach(l=>{const n=xr(dmRows.length),ma=String(l.ma==null?"":l.ma).trim();
         let dg={f:"=IFERROR(VLOOKUP("+XD.nvl+n+";"+DG+"!$A:$D;4;FALSE);0)"};
@@ -14371,7 +14371,9 @@ function gvgData(){
           dg=Number.isInteger(yy)?{f:"=IFERROR(SUMIFS("+AC(DM,XD,"tt")+";"+AC(DM,XD,"ch")+";"+XD.ch+n+";"+AC(DM,XD,"ma")+";"+XD.nvl+n+")/"+yy+";0)"}:(E.priceOf(ma,bk.Dx,CFG).p||0)}
         const slF=M?"SUMIFS("+AC(CG,XC,"sl")+";"+AC(CG,XC,"ch")+";"+XD.ch+n+";"+AC(CG,XC,"ma")+";"+XD.ma+n+")":"IFERROR(VLOOKUP("+XD.ma+n+";"+CG+"!$B:$D;3;FALSE);0)";
         dmRows.push({c:mk(XD,{ch:bk.lab,nhom:sp.nhom||b.nhom||"",ma:b.ma,ten:sp.ten||b.ten||"",dvt:b.dvt||"",loai:x.kind==="TP"?"Thành phẩm":"BTP",nvl:ma,tnvl:l.tenKT||l.ten||matName(ma)||"",dvtn:l.dvt||"",
-          dl:+l.dl||0,qd:E.unitMul(ma,bk.Dx,l.dvt),dg,tt:{f:"="+XD.dl+n+"*"+XD.qd+n+"*"+XD.dg+n},sd:x.kind==="TP"?{f:"="+XD.dl+n+"*"+XD.qd+n+"*"+slF}:null})})})})});
+          dl:+l.dl||0,qd:E.unitMul(ma,bk.Dx,l.dvt),dg,tt:{f:"="+XD.dl+n+"*"+XD.qd+n+"*"+XD.dg+n},sd:x.kind==="TP"?{f:"="+XD.dl+n+"*"+XD.qd+n+"*"+slF}:null})})})});
+    if(M)for(let q=dm0;q<dmRows.length;q++)dmRows[q].st=bi;
+    bk.dmI=xr(dm0)});
   /* Đơn giá NVL: mã có nhập mua (kỳ này hoặc kỳ trước) ghi kèm từng dòng hoá đơn ngay dưới, đơn giá = tổng Thành tiền ÷ tổng SL quy đổi của các dòng đó.
      Giá và hoá đơn không tách theo cửa hàng. BTP có ở nhiều cửa hàng: bình quân giá BTP các cửa hàng (giá từng cửa hàng tính ngay trong sheet Định mức) */
   const CL=nmCatLow(),nmRaw=x=>x===activeKy?(D.nmct||{}):(NMPH[x]?NMPH[x].items:null),nmByKy={};
@@ -14422,6 +14424,7 @@ function gvgData(){
   const pm=CFG.phanBo||"deu",vat=CFG.truVat?Math.round((+CFG.vat||0)*100):0,net=n=>vat?"("+XC.gia+n+"/(1+"+vat+"/10000))":XC.gia+n;
   const cg=[],stTots=[],allRanges=[],blockSubs=[];let nMis=0,ohAllOk=true;
   BL.forEach((bk,bi)=>{
+    const cg0=cg.length;
     if(M)cg.push({kind:"ch",c:mk(XC,{ch:bk.lab,nhom:bk.lab+" · "+bk.rows.length+" món có sản lượng"})});
     const start=cg.length;let rowsN=bk.groups.reduce((t,g)=>t+g.list.length+1,0);if(!rowsN&&M)rowsN=1;
     const tot=xr(start+rowsN),a0=xr(start),b0=tot-1;
@@ -14442,6 +14445,8 @@ function gvgData(){
     const sm=c=>subs.length?{f:"=SUM("+subs.map(s=>c+s).join(";")+")"}:0,rgs=allRanges.slice(allRanges.length-subs.length),av=c=>rgs.length?{f:"=IFERROR(AVERAGE("+rgs.map(([a,b])=>c+a+":"+c+b).join(";")+");\"\")"}:null;
     stTots.push(tot);blockSubs.push(tot);
     cg.push({kind:"tot",c:mk(XC,{ch:M?bk.lab:undefined,nhom:M?"Cộng "+bk.lab+" & % bình quân":"TỔNG CỘNG & % BÌNH QUÂN",sl:sm(XC.sl),tnvl:sm(XC.tnvl),toh:sm(XC.toh),mp:av(XC.mp),cp:av(XC.cp)})});
+    if(M)for(let q=cg0;q<cg.length;q++)cg[q].st=bi;
+    bk.cgI={ch:xr(cg0),a0,b0,tot};
   });
   let cgGrand=stTots[0];
   if(M){cgGrand=xr(cg.length);const sm=c=>({f:"=SUM("+blockSubs.map(s=>c+s).join(";")+")"}),av=c=>allRanges.length?{f:"=IFERROR(AVERAGE("+allRanges.map(([a,b])=>c+a+":"+c+b).join(";")+");\"\")"}:null;
@@ -14469,8 +14474,9 @@ function gvgData(){
       luong:ch.length?{f:"=SUM("+XS.luong+a+":"+XS.luong+b+")"}:{f:"=SUMIFS("+DMs("sd")+";"+DMs("nvl")+";A"+p+")"},dg:{f:"=IFERROR(VLOOKUP(A"+p+";"+DG+"!$A:$D;4;FALSE);0)"},gt:{f:"="+XS.luong+p+"*"+XS.dg+p},nsp:u.nsp}).concat(stv)});
     ch.forEach(key=>{const n=xr(sd.length),[lab,c]=key.split("\u0001"),sp=D.sp[c]||{},bm=D.dm[E.docId(c)]||{};
       const slF=M?"=SUMIFS("+AC(CG,XC,"sl")+";"+AC(CG,XC,"ch")+";"+XS.ch+n+";"+AC(CG,XC,"ma")+";"+XS.mtp+n+")":"=IFERROR(VLOOKUP("+XS.mtp+n+";"+CG+"!$B:$D;3;FALSE);0)";
-      sd.push({kind:"det",c:mk(XS,{ch:lab,mtp:c,ttp:sp.ten||bm.ten||c,sltp:{f:slF},dlsp:{f:"=IFERROR("+XS.luong+n+"/"+XS.sltp+n+";0)"},
+      sd.push({kind:"det",st:M?BL.findIndex(b=>b.lab===lab):undefined,c:mk(XS,{ch:lab,mtp:c,ttp:sp.ten||bm.ten||c,sltp:{f:slF},dlsp:{f:"=IFERROR("+XS.luong+n+"/"+XS.sltp+n+";0)"},
         luong:{f:"=SUMIFS("+DMs("sd")+";"+(M?DMs("ch")+";"+XS.ch+n+";":"")+DMs("ma")+";"+XS.mtp+n+";"+DMs("nvl")+";A"+p+")"},gt:{f:"="+XS.luong+n+"*"+XS.dg+p}}).concat(stCols.map(()=>null))})})});
+  sd.forEach((r,i)=>{if(r.st>=0&&BL[r.st].sdI==null)BL[r.st].sdI=xr(i)});
   {const a=xr(0),b=xr(sd.length-1),sumCode=c=>U.length?{f:"=SUMIFS("+c+a+":"+c+b+";A"+a+":A"+b+";\"<>\")"}:0;
     sd.push({kind:"tot",c:mk(XS,{mnvl:"TỔNG CỘNG ("+U.length+" mã NVL)",gt:sumCode(XS.gt)}).concat(stCols.map(c=>sumCode(c)))})}
   /* GAP: cùng nhóm và thứ tự như tab Đối chiếu nguyên liệu; tồn kho không tách theo cửa hàng */
@@ -14489,7 +14495,7 @@ function gvgData(){
      và chênh lệch của mã chia theo tỷ lệ lượng sử dụng giữa các cửa hàng. Mã không cửa hàng nào dùng thì chênh lệch chỉ nằm ở phần tổng phía trên */
   if(M&&gap.length){const totRow={};gp.forEach((r,i)=>{if(!r.kind&&r.c[0])totRow[r.c[0]]=xr(i)});
     const use=gvgDeepBy(BL),stRows={},pend=[];
-    BL.forEach((bk,bi)=>{const list=gap.filter(r=>use[r.ma]&&use[r.ma][bi]>0&&totRow[r.ma]);
+    BL.forEach((bk,bi)=>{const list=gap.filter(r=>use[r.ma]&&use[r.ma][bi]>0&&totRow[r.ma]),g0=gp.length;
       gp.push({kind:"ch",c:[bk.lab+" · "+list.length+" mã NVL có sử dụng · chênh lệch chia theo tỷ lệ sử dụng","","","","","","","","","","","","",""]});
       const a=xr(gp.length);
       list.forEach(r=>{const n=xr(gp.length),t=totRow[r.ma];(stRows[r.ma]=stRows[r.ma]||[]).push(n);
@@ -14497,19 +14503,42 @@ function gvgData(){
         pend.push([row,n,t,r.ma]);gp.push(row)});
       if(!list.length)gp.push({c:["(không có NVL sử dụng trong kỳ)","","","","","","","","","","","","",""]});
       const b=xr(gp.length-1);
-      gp.push({kind:"tot",c:["Cộng "+bk.lab,"","","","","","","","","","",list.length?{f:nDiff("L"+a+":L"+b)}:0,null,list.length?{f:"=SUM(N"+a+":N"+b+")"}:0]})});
+      gp.push({kind:"tot",c:["Cộng "+bk.lab,"","","","","","","","","","",list.length?{f:nDiff("L"+a+":L"+b)}:0,null,list.length?{f:"=SUM(N"+a+":N"+b+")"}:0]});
+      for(let q=g0;q<gp.length;q++)gp[q].st=bi;
+      bk.gapI=xr(g0)});
     pend.forEach(([row,n,t,ma])=>{row.c[11]={f:"=IF(L"+t+"=\"\";\"\";IFERROR(L"+t+"*F"+n+"/("+stRows[ma].map(x=>"F"+x).join("+")+");0))"}})}
+  /* Tổng hợp (sheet đầu): số từng cửa hàng đọc bằng công thức từ khối của cửa hàng đó ở COGS; các dòng "Mở … →" là hyperlink sang bảng chi tiết (ô lk: {lk:sheet,ref:ô,t:chữ}, đổi thành HYPERLINK khi ghi vì mã sheet chỉ biết lúc đó) */
+  const nS=BL.length,tc=i=>gvgCol(1+i),gcol=gvgCol(1+nS),cgc=(c,r)=>CG+"!$"+XC[c]+"$"+r,vatD=vat?"/(1+"+vat+"/10000)":"";
+  const thr=[],tr=i=>xr(i);
+  const bkv=BL.map(bk=>{const I=bk.cgI;return{sl:{f:"="+cgc("sl",I.tot)},dt:{f:"=SUMPRODUCT("+CG+"!$"+XC.sl+"$"+I.a0+":$"+XC.sl+"$"+I.b0+";"+CG+"!$"+XC.gia+"$"+I.a0+":$"+XC.gia+"$"+I.b0+")"+vatD},nvl:{f:"="+cgc("tnvl",I.tot)},oh:{f:"="+cgc("toh",I.tot)}}});
+  const sumC=(fn,row)=>({f:"=SUM("+tc(0)+row+":"+tc(nS-1)+row+")"});
+  const rowsDef=[["grp","BÁN HÀNG"],["sl","Sản lượng"],["dt","Doanh thu"],["gb","Giá bán bình quân / 1 SP"],["grp","GIÁ VỐN"],["nvl","NVL theo định mức"],["oh","Chi phí vận hành tính vào giá vốn"],["cogs","Giá vốn (COGS)"],["gv","Giá vốn bình quân / 1 SP"],["grp","TỶ LỆ"],["mp","M/P (NVL / doanh thu)"],["cp","C/P (giá vốn / doanh thu)"],["grp","XEM CHI TIẾT (bấm để chuyển sang bảng)"],["lk","COGS"],["lk","Định mức"],["lk","Chi phí vận hành"],["lk","Định lượng SD"],["lk","GAP"]];
+  const RN={};rowsDef.forEach((d,i)=>{if(d[0]!=="grp"&&d[0]!=="lk")RN[d[0]]=tr(i)});
+  const calc=(k,c)=>k==="gb"?{f:"=IFERROR("+c+RN.dt+"/"+c+RN.sl+";0)"}:k==="cogs"?{f:"="+c+RN.nvl+"+"+c+RN.oh}:k==="gv"?{f:"=IFERROR("+c+RN.cogs+"/"+c+RN.sl+";0)"}:k==="mp"?{f:"=IFERROR("+c+RN.nvl+"/"+c+RN.dt+";0)"}:k==="cp"?{f:"=IFERROR("+c+RN.cogs+"/"+c+RN.dt+";0)"}:null;
+  const lkRef=(kind,bk,i)=>kind==="COGS"?["cogs","A"+bk.cgI.ch]:kind==="Định mức"?["dm","A"+bk.dmI]:kind==="Chi phí vận hành"?["cp",M?bc(i)+"5":"D"+cpTot]:kind==="Định lượng SD"?["sd","A"+(bk.sdI||5)]:["gap","A"+(bk.gapI||5)];
+  const lkTop=kind=>kind==="COGS"?["cogs","A"+(M?cgGrand:5)]:kind==="Định mức"?["dm","A5"]:kind==="Chi phí vận hành"?["cp","A"+cpTot]:kind==="Định lượng SD"?["sd","A5"]:["gap","A5"];
+  rowsDef.forEach((d,i)=>{const k=d[0],cells=[d[1]];
+    BL.forEach((bk,b)=>{if(k==="grp")cells.push(null);else if(k==="lk"){const r=lkRef(d[1],bk,b);cells.push({lk:r[0],ref:r[1],t:"Mở →"})}else if(bkv[b][k])cells.push(bkv[b][k]);else cells.push(calc(k,tc(b)))});
+    if(M){if(k==="grp")cells.push(null);else if(k==="lk"){const r=lkTop(d[1]);cells.push({lk:r[0],ref:r[1],t:"Mở →"})}else if(["sl","dt","nvl","oh"].indexOf(k)>=0)cells.push(sumC(k,tr(i)));else cells.push(calc(k,gcol))}
+    const o={c:cells};if(k==="grp")o.kind="grp";if(k==="lk")o.u=1;if(k==="cogs"||k==="cp")o.b=1;
+    if(k==="sl")o.pf=Object.assign({},...cells.map((x,j)=>j?{[j]:"n"}:{}));
+    if(k==="mp"||k==="cp")o.pf=Object.assign({},...cells.map((x,j)=>j?{[j]:"pc"}:{}));
+    thr.push(o)});
+  const thN=nS+(M?1:0),thHead=["Chỉ tiêu"].concat(BL.map(b=>M?b.lab:bpName),M?["Tổng "+bpName]:[]);
   const kyT="Kỳ: "+kr.ten+" · "+bpName+(M?" · theo "+nB+" cửa hàng: "+BL.map(b=>b.lab).join(", "):"");
   const hd=(X,H)=>Object.keys(X).map(c=>H[c]);
   const chHead={ch:"Cửa hàng"},chW={ch:120};
   const cpHead=["Khoản mục","Số tiền phát sinh trong kỳ","% tính cho "+bpName,M?"Tính vào giá vốn "+bpName+" (tổng)":"Tính vào giá vốn "+bpName].concat(M?BL.map(b=>b.lab):[]);
-  return{k:kr,bp:GBP,bpName,nMis,multi:M,
+  return{k:kr,bp:GBP,bpName,nMis,multi:M,ord:GBP==="bar"?GVG_ORD:GVG_ORD.filter(k=>k!=="th"),
     title:"Báo cáo giá vốn Foremost – "+bpName,
+    stp:BL.map(b=>M?(b.id?GVG_ST[Math.max(0,chList().findIndex(x=>x.id===b.id))%GVG_ST.length]:GVG_STX):null),
     sheets:{
+      th:{head:thHead,fmt:["t"].concat(Array(thN).fill("m")),w:[300].concat(Array(thN).fill(135)),fc:1,stc:M?BL.map((b,i)=>({c:1+i,st:i})):[],tcol:M?nS+1:-1,
+        t:M?"TỔNG HỢP GIÁ VỐN THEO CỬA HÀNG":"TỔNG HỢP GIÁ VỐN",n:kyT+" · Mỗi cửa hàng một tông màu, giữ nguyên ở mọi sheet · Số lấy bằng công thức từ khối của cửa hàng ở sheet COGS (doanh thu = Sản lượng × Giá bán"+(vat?", đã trừ VAT "+CFG.vat+"%":"")+") · Bấm 'Mở →' để chuyển sang bảng chi tiết, mỗi sheet có ô '← Tổng hợp' ở góc trên để quay lại",rows:thr},
       cogs:{head:hd(XC,Object.assign({},chHead,{nhom:"Nhóm",ma:"Mã",ten:"Tên sản phẩm",sl:"Sản lượng",gia:"Giá bán",nvl:"NVL / 1 SP",oh:"CP vận hành / 1 SP",cogs:"COGS / 1 SP",tnvl:"Tổng NVL",toh:"Tổng CP vận hành",mp:"% M/P",cp:"% C/P"})),
         fmt:hd(XC,{ch:"t",nhom:"t",ma:"t",ten:"t",sl:"q",gia:"m",nvl:"m",oh:"m",cogs:"m",tnvl:"m",toh:"m",mp:"pc",cp:"pc"}),w:hd(XC,Object.assign({},chW,{nhom:150,ma:90,ten:260,sl:80,gia:90,nvl:100,oh:100,cogs:100,tnvl:120,toh:120,mp:70,cp:70})),fc:M?4:3,filter:M,
         t:"COGS – GIÁ VỐN THÀNH PHẨM",n:kyT+" · Đơn giá: "+methGia()+(M?" · mỗi cửa hàng một khối: định mức riêng của cửa hàng, CP vận hành của cửa hàng phân bổ "+METH_PB[pm]+" · dòng cuối là tổng các cửa hàng":" · CP vận hành / 1 SP = tổng ở sheet Chi phí vận hành phân bổ "+METH_PB[pm])+" · NVL / 1 SP = tổng Thành tiền của mã ở sheet Định mức · %M/P = NVL/giá bán, %C/P = COGS/giá bán"+(vat?" (giá bán trừ VAT "+CFG.vat+"%)":"")+" · dòng tổng là bình quân % các sản phẩm",rows:cg},
-      cp:{head:cpHead,fmt:["t","m","pc","m"].concat(M?BL.map(()=>"m"):[]),w:[380,150,110,160].concat(M?BL.map(()=>130):[]),fc:M?1:0,
+      cp:{stc:M?BL.map((b,i)=>({c:4+i,st:i})):[],head:cpHead,fmt:["t","m","pc","m"].concat(M?BL.map(()=>"m"):[]),w:[380,150,110,160].concat(M?BL.map(()=>130):[]),fc:M?1:0,
         t:"CHI PHÍ VẬN HÀNH SẢN XUẤT",n:kyT+(M&&BK.direct?" · Chi phí Bar nhập thẳng theo từng cửa hàng, mỗi cửa hàng gánh đúng số của mình":" · Tính vào giá vốn = Số tiền × % tính cho bộ phận (nhân công nhập riêng cho từng bộ phận nên tính 100%)"+(M?" · chia cho cửa hàng theo tỷ lệ số ly bán":""))+" · Tổng được phân bổ vào CP vận hành / 1 SP ở sheet COGS "+METH_PB[pm],rows:cpR},
       dm:{head:hd(XD,Object.assign({},chHead,{nhom:"Nhóm",ma:"Mã TP / BTP",ten:"Tên thành phẩm / BTP",dvt:"ĐVT",loai:"Loại",nvl:"Mã NVL",tnvl:"Tên nguyên liệu",dvtn:"ĐVT NVL",dl:"Định lượng / 1 SP (BTP: / mẻ)",qd:"Quy đổi ĐVT",dg:"Đơn giá",tt:"Thành tiền",sd:"Sử dụng trong kỳ"})),
         fmt:hd(XD,{ch:"t",nhom:"t",ma:"t",ten:"t",dvt:"t",loai:"t",nvl:"t",tnvl:"t",dvtn:"t",dl:"q",qd:"q",dg:"p",tt:"m",sd:"q"}),w:hd(XD,Object.assign({},chW,{nhom:120,ma:90,ten:220,dvt:50,loai:80,nvl:90,tnvl:240,dvtn:60,dl:100,qd:70,dg:90,tt:100,sd:110})),fc:0,filter:true,
@@ -14517,7 +14546,7 @@ function gvgData(){
       dg:{head:["Mã","Tên nguyên liệu / BTP","ĐVT","Đơn giá","Nguồn giá","Ngày nhập (dòng mã: gần nhất)","Số hoá đơn","Nhà cung cấp","Tên hàng trên hoá đơn","ĐVT hoá đơn","Số lượng hoá đơn","Đơn giá hoá đơn","Thành tiền","Quy đổi ra ĐVT mã","SL quy đổi","Đơn giá quy đổi","Sản lượng mẻ (BTP)"],
         fmt:["t","t","t","p","t","t","t","t","t","t","q","m","m","q","q","p","q"],w:[90,230,55,95,230,95,110,200,230,60,85,95,110,75,90,95,90],fc:2,
         t:"ĐƠN GIÁ NGUYÊN VẬT LIỆU",n:kyT+" · "+methGia()+" · Dòng in đậm là mã NVL, các dòng ngay dưới là từng hoá đơn nhập mua dùng để tính giá (kỳ này; kỳ này không nhập thì kỳ trước gần nhất có nhập) · Đơn giá mã = tổng Thành tiền ÷ tổng SL quy đổi · SL quy đổi = Số lượng hoá đơn × Quy đổi · Giá BTP = tổng Thành tiền của BTP ở sheet Định mức ÷ Sản lượng mẻ"+(M?" (BTP có ở nhiều cửa hàng: bình quân các cửa hàng)":""),rows:dgRows},
-      sd:{head:hd(XS,Object.assign({},chHead,{mnvl:"Mã NVL",ten:"Tên nguyên liệu",dvt:"ĐVT",mtp:"Mã thành phẩm",ttp:"Thành phẩm dùng",sltp:"Sản lượng TP",dlsp:"Định lượng / 1 SP",luong:"Lượng sử dụng trong kỳ",dg:"Đơn giá",gt:"Giá trị",nsp:"Số SP dùng"})).concat(stCols.map((c,i)=>"SD "+BL[i].lab)),
+      sd:{stc:M?BL.map((b,i)=>({c:Object.keys(XS).length+i,st:i})):[],head:hd(XS,Object.assign({},chHead,{mnvl:"Mã NVL",ten:"Tên nguyên liệu",dvt:"ĐVT",mtp:"Mã thành phẩm",ttp:"Thành phẩm dùng",sltp:"Sản lượng TP",dlsp:"Định lượng / 1 SP",luong:"Lượng sử dụng trong kỳ",dg:"Đơn giá",gt:"Giá trị",nsp:"Số SP dùng"})).concat(stCols.map((c,i)=>"SD "+BL[i].lab)),
         fmt:hd(XS,{ch:"t",mnvl:"t",ten:"t",dvt:"t",mtp:"t",ttp:"t",sltp:"q",dlsp:"q",luong:"q",dg:"p",gt:"m",nsp:"n"}).concat(stCols.map(()=>"q")),
         w:hd(XS,Object.assign({},chW,{mnvl:95,ten:240,dvt:55,mtp:100,ttp:240,sltp:90,dlsp:105,luong:130,dg:95,gt:120,nsp:75})).concat(stCols.map(()=>110)),fc:3,filter:M,
         t:"ĐỊNH LƯỢNG SỬ DỤNG TRONG KỲ",n:kyT+" · Dòng in đậm là mã NVL, các dòng ngay dưới là thành phẩm dùng mã đó"+(M?" theo từng cửa hàng; các cột SD cuối là lượng dùng của từng cửa hàng":" (như tab Tổng hợp NVL theo định mức)")+" · Lượng sử dụng của thành phẩm = cột Sử dụng trong kỳ ở sheet Định mức theo "+(M?"cửa hàng + ":"")+"mã TP + mã NVL · Định lượng / 1 SP = Lượng sử dụng ÷ Sản lượng · Giá trị = Lượng × Đơn giá (sheet Đơn giá NVL)",rows:sd},
@@ -14532,13 +14561,15 @@ const GVG_FONT="Lexend";   /* cùng font với app (chốt 08/12/2026), đủ ch
 /* Bảng màu theo giao diện app: xanh than (thanh bên, đầu trang) + cyan (nút chính, nhấn); không dùng tông tím */
 const GVG_C={navy:gvgC("#1F2933"),navyD:gvgC("#242F37"),cyan:gvgC("#22A6C7"),cyanD:gvgC("#0E7490"),cyanL:gvgC("#DDF2F8"),grp:gvgC("#DDF2F8"),chB:gvgC("#CFEAF3"),tot:gvgC("#E9EDF0"),code:gvgC("#EEF8FB"),dgCode:gvgC("#F7FCFD"),band:gvgC("#F6FBFD"),
   white:gvgC("#FFFFFF"),ink:gvgC("#161B1F"),muted:gvgC("#616A70"),line:gvgC("#E2E6E9")};
-const GVG_TAB={cogs:gvgC("#1F2933"),cp:gvgC("#3E4C57"),dm:gvgC("#0E7490"),dg:gvgC("#22A6C7"),sd:gvgC("#34BEDE"),gap:gvgC("#242F37")};
+const GVG_TAB={th:gvgC("#0E7490"),cogs:gvgC("#1F2933"),cp:gvgC("#3E4C57"),dm:gvgC("#0E7490"),dg:gvgC("#22A6C7"),sd:gvgC("#34BEDE"),gap:gvgC("#242F37")};
+/* Mỗi cửa hàng một tông pastel (d = đậm hơn: đầu khối, tên cột, dòng cộng; l = nhạt: dòng dữ liệu), giữ nguyên ở mọi sheet. Không dùng tông tím. Thứ tự theo danh sách cửa hàng của app: MD, HTK, AE, Lotte */
+const GVG_ST=[["#BBD7F5","#EAF3FC"],["#B9E6CF","#E8F7EF"],["#F9D1AB","#FEF2E6"],["#FBE59A","#FFF8DD"],["#E2D6C0","#F7F2EA"],["#BFE3E8","#EAF6F8"]].map(x=>({d:gvgC(x[0]),l:gvgC(x[1])})),GVG_STX={d:gvgC("#D9DEE3"),l:gvgC("#F3F5F7")};
 const GVG_BAND={cogs:1,dm:1,gap:1};   /* sheet có dòng kẻ xen màu; Đơn giá NVL, Định lượng SD, Chi phí vận hành không dùng vì đã phân dòng mã / dòng chi tiết */
 function gvgCell(v){if(v==null||v==="")return{};if(typeof v==="object"&&v.f)return{userEnteredValue:{formulaValue:v.f}};if(typeof v==="number")return{userEnteredValue:{numberValue:isFinite(v)?v:0}};return{userEnteredValue:{stringValue:String(v)}}}
 function gvgPrep(info,G){
   const ex={};(info.sheets||[]).forEach(s=>{const p=s.properties||{};ex[p.title]={id:p.sheetId,cols:(p.gridProperties||{}).columnCount||0,bf:!!s.basicFilter,cf:(s.conditionalFormats||[]).length,mg:(s.merges||[]).length,bd:(s.bandedRanges||[]).map(b=>b.bandedRangeId)}});
   const used=new Set(Object.values(ex).map(x=>x.id)),req=[{updateSpreadsheetProperties:{properties:{locale:"vi_VN",title:G.title},fields:"locale,title"}}],ids={};
-  GVG_ORD.forEach((key,i)=>{const S=G.sheets[key],t=GVG_T[key],o=ex[t],nr=S.rows.length+8,nc=S.head.length;
+  G.ord.forEach((key,i)=>{const S=G.sheets[key],t=GVG_T[key],o=ex[t],nr=S.rows.length+8,nc=S.head.length;
     const gp={rowCount:nr,columnCount:nc,frozenRowCount:4,frozenColumnCount:S.fc,hideGridlines:true};
     if(o){ids[key]=o.id;
       if(o.bf)req.push({clearBasicFilter:{sheetId:o.id}});
@@ -14549,7 +14580,7 @@ function gvgPrep(info,G){
       if(o.cols>nc)req.push({deleteDimension:{range:{sheetId:o.id,dimension:"COLUMNS",startIndex:nc,endIndex:o.cols}}});
     }else{let id=GVG_ID[key];while(used.has(id))id+=100;used.add(id);ids[key]=id;
       req.push({addSheet:{properties:{sheetId:id,title:t,index:i,gridProperties:gp,tabColorStyle:{rgbColor:GVG_TAB[key]}}}})}});
-  const ours=new Set(GVG_ORD.map(k=>GVG_T[k]));
+  const ours=new Set(G.ord.map(k=>GVG_T[k]));
   Object.keys(ex).forEach(t=>{if(/^(Sheet1|Trang tính1|Trang tính 1)$/.test(t)&&!ours.has(t))req.push({deleteSheet:{sheetId:ex[t].id}})});
   return{req,ids};
 }
@@ -14557,22 +14588,31 @@ function gvgPrep(info,G){
    dòng nhóm nền cyan nhạt chữ cyan đậm, dòng tổng nền xám nhạt có vạch xanh than phía trên, ẩn lưới */
 function gvgWrite(G,ids,stamp){
   const out=[],tf=(o)=>Object.assign({fontFamily:GVG_FONT,fontSize:10,foregroundColorStyle:{rgbColor:GVG_C.ink}},o||{}),bd=(c,s)=>({style:s||"SOLID",colorStyle:{rgbColor:c}});
-  GVG_ORD.forEach(key=>{const S=G.sheets[key],sid=ids[key],nc=S.head.length,nr=S.rows.length,end=4+nr,rg=(r0,r1,c0,c1)=>({sheetId:sid,startRowIndex:r0,endRowIndex:r1,startColumnIndex:c0,endColumnIndex:c1});
+  const nav=G.ord.indexOf("th")>=0;   /* chỉ Bar có sheet Tổng hợp + màu từng cửa hàng; Bakery giữ nguyên form cũ */
+  G.ord.forEach(key=>{const S=G.sheets[key],sid=ids[key],nc=S.head.length,nr=S.rows.length,end=4+nr,rg=(r0,r1,c0,c1)=>({sheetId:sid,startRowIndex:r0,endRowIndex:r1,startColumnIndex:c0,endColumnIndex:c1});
     const rowH=(a,b,px)=>out.push({updateDimensionProperties:{range:{sheetId:sid,dimension:"ROWS",startIndex:a,endIndex:b},properties:{pixelSize:px},fields:"pixelSize"}});
     const fill=(r0,r1,c,t)=>out.push({repeatCell:{range:rg(r0,r1,0,nc),cell:{userEnteredFormat:{backgroundColorStyle:{rgbColor:c},textFormat:t}},fields:"userEnteredFormat.backgroundColorStyle,userEnteredFormat.textFormat"}});
     out.push({repeatCell:{range:{sheetId:sid},cell:{userEnteredFormat:{verticalAlignment:"MIDDLE",wrapStrategy:"CLIP",textFormat:tf()}},fields:"userEnteredFormat.verticalAlignment,userEnteredFormat.wrapStrategy,userEnteredFormat.textFormat"}});
     S.w.forEach((px,c)=>out.push({updateDimensionProperties:{range:{sheetId:sid,dimension:"COLUMNS",startIndex:c,endIndex:c+1},properties:{pixelSize:px},fields:"pixelSize"}}));
-    rowH(0,1,40);rowH(1,2,26);rowH(2,3,4);rowH(3,4,46);rowH(4,end+4,22);
+    rowH(0,1,40);rowH(1,2,26);rowH(2,3,nav?22:4);rowH(3,4,46);rowH(4,end+4,22);
     /* dải tiêu đề + mô tả + vạch nhấn */
     fill(0,1,GVG_C.navy,tf({bold:true,fontSize:15,foregroundColorStyle:{rgbColor:GVG_C.white}}));
     fill(1,2,GVG_C.cyanL,tf({fontSize:9,foregroundColorStyle:{rgbColor:GVG_C.cyanD}}));
     fill(2,3,GVG_C.cyan,tf());
+    /* dòng 3: ô quay về sheet Tổng hợp (sheet Tổng hợp ghi chú cách dùng) */
+    if(nav)out.push({updateCells:{start:{sheetId:sid,rowIndex:2,columnIndex:0},rows:[{values:[key==="th"?{userEnteredValue:{stringValue:"Bấm 'Mở →' để chuyển sang bảng chi tiết"},userEnteredFormat:{textFormat:tf({fontSize:9,bold:true,foregroundColorStyle:{rgbColor:GVG_C.white}}),padding:{left:10}}}:
+      {userEnteredValue:{formulaValue:'=HYPERLINK("#gid='+ids.th+'";"← Tổng hợp")'},userEnteredFormat:{textFormat:tf({fontSize:9,bold:true,underline:true,foregroundColorStyle:{rgbColor:GVG_C.white}}),padding:{left:10}}}]}],fields:"userEnteredValue,userEnteredFormat.textFormat,userEnteredFormat.padding"}});
     out.push({updateCells:{start:{sheetId:sid,rowIndex:0,columnIndex:0},rows:[{values:[{userEnteredValue:{stringValue:S.t},userEnteredFormat:{wrapStrategy:"OVERFLOW_CELL",padding:{left:10}}}]},
       {values:[{userEnteredValue:{stringValue:S.n+" · Cập nhật "+stamp},userEnteredFormat:{wrapStrategy:"OVERFLOW_CELL",padding:{left:10}}}]}],fields:"userEnteredValue,userEnteredFormat.wrapStrategy,userEnteredFormat.padding"}});
     /* hàng tên cột */
     out.push({updateCells:{start:{sheetId:sid,rowIndex:3,columnIndex:0},rows:[{values:S.head.map(h=>({userEnteredValue:{stringValue:h},userEnteredFormat:{backgroundColorStyle:{rgbColor:GVG_C.navyD},horizontalAlignment:"CENTER",verticalAlignment:"MIDDLE",wrapStrategy:"WRAP",
       textFormat:tf({fontSize:9,bold:true,foregroundColorStyle:{rgbColor:GVG_C.white}})}}))}],fields:"userEnteredValue,userEnteredFormat"}});
     out.push({updateBorders:{range:rg(3,4,0,nc),bottom:bd(GVG_C.cyan,"SOLID_MEDIUM"),innerVertical:bd(GVG_C.navy)}});
+    /* cột của từng cửa hàng (Tổng hợp, Chi phí vận hành, Định lượng SD): tên cột màu đậm, thân màu nhạt của cửa hàng */
+    (S.stc||[]).forEach(x=>{const sp=G.stp[x.st];if(!sp)return;
+      out.push({repeatCell:{range:rg(3,4,x.c,x.c+1),cell:{userEnteredFormat:{backgroundColorStyle:{rgbColor:sp.d},textFormat:tf({fontSize:9,bold:true})}},fields:"userEnteredFormat.backgroundColorStyle,userEnteredFormat.textFormat"}});
+      if(nr)out.push({repeatCell:{range:rg(4,end,x.c,x.c+1),cell:{userEnteredFormat:{backgroundColorStyle:{rgbColor:sp.l}}},fields:"userEnteredFormat.backgroundColorStyle"}})});
+    if(S.tcol>0&&nr)out.push({repeatCell:{range:rg(4,end,S.tcol,S.tcol+1),cell:{userEnteredFormat:{backgroundColorStyle:{rgbColor:GVG_C.tot},textFormat:tf({bold:true})}},fields:"userEnteredFormat.backgroundColorStyle,userEnteredFormat.textFormat"}});
     /* định dạng số theo cột, chữ căn trái có lề */
     S.fmt.forEach((f,c)=>{const nf=GVG_NF[f];if(!nr)return;
       out.push(nf?{repeatCell:{range:rg(4,end,c,c+1),cell:{userEnteredFormat:{numberFormat:nf,horizontalAlignment:"RIGHT",padding:{right:6}}},fields:"userEnteredFormat.numberFormat,userEnteredFormat.horizontalAlignment,userEnteredFormat.padding"}}
@@ -14582,11 +14622,15 @@ function gvgWrite(G,ids,stamp){
     /* giá trị + công thức, chia nhỏ */
     let cur=[],start=4,sz=0;
     const push=()=>{if(cur.length)out.push({updateCells:{start:{sheetId:sid,rowIndex:start,columnIndex:0},rows:cur,fields:"userEnteredValue"}});cur=[];sz=0};
-    S.rows.forEach((r,i)=>{const vals=r.c.map(gvgCell),L=JSON.stringify(vals).length;if(cur.length&&sz+L>300000){push();start=4+i}cur.push({values:vals});sz+=L});
+    S.rows.forEach((r,i)=>{const vals=r.c.map(v=>gvgCell(v&&v.lk?{f:'=HYPERLINK("#gid='+ids[v.lk]+'&range='+v.ref+'";'+gvgS(v.t)+')'}:v)),L=JSON.stringify(vals).length;if(cur.length&&sz+L>300000){push();start=4+i}cur.push({values:vals});sz+=L});
     push();
     /* dòng nhóm / tổng / mã / hoá đơn: gom các dòng liền nhau cùng loại thành một lệnh */
-    let i=0;while(i<nr){const k=S.rows[i].kind;let j=i+1;while(j<nr&&S.rows[j].kind===k)j++;
-      if(k==="grp"){fill(4+i,4+j,GVG_C.grp,tf({bold:true,foregroundColorStyle:{rgbColor:GVG_C.cyanD}}));out.push({updateBorders:{range:rg(4+i,4+j,0,nc),top:bd(GVG_C.cyanD),innerHorizontal:bd(GVG_C.cyanD)}})}
+    let i=0;while(i<nr){const k=S.rows[i].kind,st=S.rows[i].st,sp=st!=null?G.stp[st]:null;let j=i+1;while(j<nr&&S.rows[j].kind===k&&S.rows[j].st===st)j++;
+      if(sp){const hd=k==="ch"||k==="grp"||k==="tot";   /* dòng thuộc một cửa hàng: đầu khối, nhóm, dòng cộng màu đậm; dòng dữ liệu màu nhạt của cửa hàng đó */
+        fill(4+i,4+j,hd?sp.d:sp.l,hd?tf({bold:true,fontSize:k==="ch"?11:10}):k==="det"?tf({fontSize:9,foregroundColorStyle:{rgbColor:GVG_C.muted}}):tf());
+        if(k==="ch")out.push({updateBorders:{range:rg(4+i,4+j,0,nc),top:bd(GVG_C.navy,"SOLID_MEDIUM")}});
+        if(k==="tot")out.push({updateBorders:{range:rg(4+i,4+j,0,nc),top:bd(GVG_C.navy,"SOLID_MEDIUM"),bottom:bd(GVG_C.navy),innerHorizontal:bd(GVG_C.navy,"SOLID_MEDIUM")}})}
+      else if(k==="grp"){fill(4+i,4+j,GVG_C.grp,tf({bold:true,foregroundColorStyle:{rgbColor:GVG_C.cyanD}}));out.push({updateBorders:{range:rg(4+i,4+j,0,nc),top:bd(GVG_C.cyanD),innerHorizontal:bd(GVG_C.cyanD)}})}
       else if(k==="tot"){fill(4+i,4+j,GVG_C.tot,tf({bold:true}));out.push({updateBorders:{range:rg(4+i,4+j,0,nc),top:bd(GVG_C.navy,"SOLID_MEDIUM"),bottom:bd(GVG_C.navy),innerHorizontal:bd(GVG_C.navy,"SOLID_MEDIUM")}})}
       else if(k==="code")fill(4+i,4+j,key==="dg"?GVG_C.dgCode:GVG_C.code,tf({bold:true}));   /* Đơn giá NVL: dòng mã có hoá đơn và dòng giá chuẩn cùng một màu, nhạt hơn 50% */
       else if(k==="det")out.push({repeatCell:{range:rg(4+i,4+j,0,nc),cell:{userEnteredFormat:{textFormat:tf({fontSize:9,foregroundColorStyle:{rgbColor:GVG_C.muted}})}},fields:"userEnteredFormat.textFormat"}});
@@ -14596,6 +14640,9 @@ function gvgWrite(G,ids,stamp){
       i=j}
     /* định dạng số riêng của từng ô (vd. dòng tỷ lệ % cửa hàng ở Chi phí vận hành) */
     S.rows.forEach((r,i)=>{if(r.pf)Object.keys(r.pf).forEach(c=>{const nf=GVG_NF[r.pf[c]];if(nf)out.push({repeatCell:{range:rg(4+i,5+i,+c,+c+1),cell:{userEnteredFormat:{numberFormat:nf}},fields:"userEnteredFormat.numberFormat"}})})});
+    /* dòng in đậm (b) / dòng hyperlink (u) của sheet Tổng hợp */
+    S.rows.forEach((r,i)=>{if(r.b)out.push({repeatCell:{range:rg(4+i,5+i,0,nc),cell:{userEnteredFormat:{textFormat:tf({bold:true})}},fields:"userEnteredFormat.textFormat"}});
+      if(r.u)out.push({repeatCell:{range:rg(4+i,5+i,1,nc),cell:{userEnteredFormat:{textFormat:tf({underline:true,foregroundColorStyle:{rgbColor:GVG_C.cyanD}}),horizontalAlignment:"CENTER"}},fields:"userEnteredFormat.textFormat,userEnteredFormat.horizontalAlignment"}})});
     if(S.filter&&nr)out.push({setBasicFilter:{filter:{range:rg(3,end,0,nc)}}});
   });
   return out;
@@ -14632,7 +14679,7 @@ async function gvgSync(){
     const url="https://docs.google.com/spreadsheets/d/"+dest+"/edit";
     meta=Object.assign({},meta,{[G.bp]:{id:dest,url,at:Date.now(),ky:G.k.ten}});
     try{await db.doc(GVG_DOC).set(meta)}catch(e){toast("Đã ghi Sheet nhưng chưa lưu được link vào app.")}
-    if(await confirmBox("Đã ghi báo cáo giá vốn "+G.bpName+" kỳ "+G.k.ten+" vào Google Sheet (COGS, Định mức, Đơn giá NVL, Định lượng SD, GAP). Link cố định, lần sau bấm sẽ ghi đè bằng số mới nhất."+(G.multi?" Bar tách khối theo từng cửa hàng.":"")+(G.nMis?" Có "+G.nMis+" sản phẩm NVL/1 SP ghi số trực tiếp vì công thức trên Sheet chưa khớp app.":""),{title:"Đã cập nhật Google Sheet",ok:"Mở Google Sheet",cancel:"Đóng"}))window.open(url,"_blank","noopener");
+    if(await confirmBox("Đã ghi báo cáo giá vốn "+G.bpName+" kỳ "+G.k.ten+" vào Google Sheet ("+(G.ord.indexOf("th")>=0?"Tổng hợp, ":"")+"COGS, Chi phí vận hành, Định mức, Đơn giá NVL, Định lượng SD, GAP). Link cố định, lần sau bấm sẽ ghi đè bằng số mới nhất."+(G.multi?" Bar tách khối theo từng cửa hàng, mỗi cửa hàng một màu pastel; sheet Tổng hợp có hyperlink sang từng bảng chi tiết.":"")+(G.nMis?" Có "+G.nMis+" sản phẩm NVL/1 SP ghi số trực tiếp vì công thức trên Sheet chưa khớp app.":""),{title:"Đã cập nhật Google Sheet",ok:"Mở Google Sheet",cancel:"Đóng"}))window.open(url,"_blank","noopener");
   }catch(e){console.error(e);const c=e&&e.code;
     toast(c==="not_granted"||c==="consent_declined"?"Chưa cho phép quyền Google Sheets, bấm lại và chọn Cho phép.":c==="rate_limited"?"Google đang giới hạn số lần gọi, thử lại sau ít phút.":"Không cập nhật được Google Sheet"+(c?" ("+c+")":"")+(e&&e.message?": "+String(e.message).slice(0,140):""))}
   finally{GVG_BUSY=false}
