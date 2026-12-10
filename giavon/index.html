@@ -14324,6 +14324,14 @@ function gvgBuckets(k){
 /* % ghi nhận của một khoản chi phí Bar nhập theo cửa hàng (ky.cpCh): pt chung hoặc pt theo từng cửa hàng; chưa có pt = 100% */
 function gvgCpPct(r,ch){if(typeof cpPct==="function"){const v=cpPct(r,ch);return v==null?1:(+v||0)/100}
   const p=r&&r.pt;if(p==null)return 1;if(typeof p==="object"){const v=p[ch];return v==null?1:(+v||0)/100}return(+p||0)/100}
+/* lượng NVL sử dụng theo định mức (quy cả BTP ra NVL thô, như cột Sử dụng của tab Nguyên liệu) của từng ngăn cửa hàng: {mã: [số của từng ngăn]} */
+function gvgDeepBy(BL){
+  const k=realKy(),kid=CFG.kyId,savedDm=D.dm,savedKy=D.ky[kid],was=CHV,out={};if(!k)return out;
+  if(!was)CHV={dm:D.dm,ky:k,kid};
+  try{BL.forEach((b,i)=>{D.dm=b.dm;D.ky[kid]=Object.assign({},k,{sanLuong:b.vols||k.sanLuong||{},__r:k});const U=usageDeep1(curKy(),Object.keys(D.dm),CFG);
+    for(const c in U){const q=+U[c].qty||0;if(!q)continue;(out[c]=out[c]||BL.map(()=>0))[i]+=q}})}
+  finally{D.dm=savedDm;D.ky[kid]=savedKy;if(!was)CHV=null}
+  return out}
 /* Dữ liệu các sheet (chưa định dạng). Ô: số, chữ, null hoặc {f:"=công thức"}. kind của dòng: ch (đầu khối cửa hàng) | grp | tot | gt (tổng các cửa hàng) | code | det.
    pf của dòng: {cột: định dạng số riêng}. fmt của cột: t chữ, q số lượng, m tiền, p đơn giá, pc phần trăm, n số mã */
 function gvgData(){
@@ -14475,6 +14483,20 @@ function gvgData(){
     const b=xr(gp.length-1);gsubs.push(xr(gp.length));
     gp.push({kind:"tot",c:["Cộng "+label,"","","","","","","","","","",{f:nDiff("L"+a+":L"+b)},null,{f:"=SUM(N"+a+":N"+b+")"}]})});
   gp.push({kind:"tot",c:["TỔNG CỘNG","","","","","","","","","","",gsubs.length?{f:"=SUM("+gsubs.map(s=>"L"+s).join(";")+")"}:0,null,gsubs.length?{f:"=SUM("+gsubs.map(s=>"N"+s).join(";")+")"}:0]});
+  /* Bar có cửa hàng (10/12/2026): tồn đầu, nhập, huỷ, kiểm kê chỉ có số chung, nên mỗi cửa hàng một khối với lượng sử dụng của cửa hàng (theo định mức, quy cả BTP ra NVL)
+     và chênh lệch của mã chia theo tỷ lệ lượng sử dụng giữa các cửa hàng. Mã không cửa hàng nào dùng thì chênh lệch chỉ nằm ở phần tổng phía trên */
+  if(M&&gap.length){const totRow={};gp.forEach((r,i)=>{if(!r.kind&&r.c[0])totRow[r.c[0]]=xr(i)});
+    const use=gvgDeepBy(BL),stRows={},pend=[];
+    BL.forEach((bk,bi)=>{const list=gap.filter(r=>use[r.ma]&&use[r.ma][bi]>0&&totRow[r.ma]);
+      gp.push({kind:"ch",c:[bk.lab+" · "+list.length+" mã NVL có sử dụng · chênh lệch chia theo tỷ lệ sử dụng","","","","","","","","","","","","",""]});
+      const a=xr(gp.length);
+      list.forEach(r=>{const n=xr(gp.length),t=totRow[r.ma];(stRows[r.ma]=stRows[r.ma]||[]).push(n);
+        const row={c:[r.ma,r.ten,r.dvt,null,null,use[r.ma][bi],null,null,null,null,null,null,{f:"=IFERROR(VLOOKUP(A"+n+";"+DG+"!$A:$D;4;FALSE);0)"},{f:"=IF(L"+n+"=\"\";\"\";L"+n+"*M"+n+")"}]};
+        pend.push([row,n,t,r.ma]);gp.push(row)});
+      if(!list.length)gp.push({c:["(không có NVL sử dụng trong kỳ)","","","","","","","","","","","","",""]});
+      const b=xr(gp.length-1);
+      gp.push({kind:"tot",c:["Cộng "+bk.lab,"","","","","","","","","","",list.length?{f:nDiff("L"+a+":L"+b)}:0,null,list.length?{f:"=SUM(N"+a+":N"+b+")"}:0]})});
+    pend.forEach(([row,n,t,ma])=>{row.c[11]={f:"=IF(L"+t+"=\"\";\"\";IFERROR(L"+t+"*F"+n+"/("+stRows[ma].map(x=>"F"+x).join("+")+");0))"}})}
   const kyT="Kỳ: "+kr.ten+" · "+bpName+(M?" · theo "+nB+" cửa hàng: "+BL.map(b=>b.lab).join(", "):"");
   const hd=(X,H)=>Object.keys(X).map(c=>H[c]);
   const chHead={ch:"Cửa hàng"},chW={ch:120};
@@ -14499,7 +14521,7 @@ function gvgData(){
         t:"ĐỊNH LƯỢNG SỬ DỤNG TRONG KỲ",n:kyT+" · Dòng in đậm là mã NVL, các dòng ngay dưới là thành phẩm dùng mã đó"+(M?" theo từng cửa hàng; các cột SD cuối là lượng dùng của từng cửa hàng":" (như tab Tổng hợp NVL theo định mức)")+" · Lượng sử dụng của thành phẩm = cột Sử dụng trong kỳ ở sheet Định mức theo "+(M?"cửa hàng + ":"")+"mã TP + mã NVL · Định lượng / 1 SP = Lượng sử dụng ÷ Sản lượng · Giá trị = Lượng × Đơn giá (sheet Đơn giá NVL)",rows:sd},
       gap:{head:["Mã NVL","Tên nguyên liệu","ĐVT","Tồn đầu kỳ","Nhập trong kỳ","Sử dụng trong kỳ","Huỷ trong kỳ","Tồn cuối sổ sách","Kiểm kê NVL thô","Quy đổi từ BTP","Tổng tồn cuối thực tế","Chênh lệch SL","Đơn giá","Chênh lệch giá trị"],
         fmt:["t","t","t","q","q","q","q","q","q","q","q","qd","p","m"],w:[100,240,55,95,95,95,85,105,100,95,110,95,90,115],fc:2,
-        t:"GAP – ĐỐI CHIẾU CHÊNH LỆCH NGUYÊN VẬT LIỆU",n:kyT+" · Tồn cuối sổ sách = Tồn đầu + Nhập − Sử dụng − Huỷ · Tổng tồn cuối thực tế = Kiểm kê NVL thô + Quy đổi từ BTP · Chênh lệch = Thực tế − Sổ sách · Đơn giá tra từ sheet Đơn giá NVL"+(M?" · tồn kho Bar không tách theo cửa hàng":""),rows:gp}}};
+        t:"GAP – ĐỐI CHIẾU CHÊNH LỆCH NGUYÊN VẬT LIỆU",n:kyT+" · Tồn cuối sổ sách = Tồn đầu + Nhập − Sử dụng − Huỷ · Tổng tồn cuối thực tế = Kiểm kê NVL thô + Quy đổi từ BTP · Chênh lệch = Thực tế − Sổ sách · Đơn giá tra từ sheet Đơn giá NVL"+(M?" · tồn đầu, nhập, huỷ, kiểm kê Bar là số chung; bên dưới phần tổng là khối từng cửa hàng: Sử dụng = lượng dùng theo định mức của cửa hàng, Chênh lệch SL = chênh lệch của mã × tỷ lệ sử dụng của cửa hàng":""),rows:gp}}};
 }
 /* Yêu cầu Sheets API: bước 1 dựng/xoá tab, bước 2 ghi giá trị + định dạng */
 const GVG_NF={t:null,q:{type:"NUMBER",pattern:"#,##0.00;[Red]-#,##0.00"},m:{type:"NUMBER",pattern:"#,##0;[Red]-#,##0"},p:{type:"NUMBER",pattern:"#,##0.00;[Red]-#,##0.00"},pc:{type:"PERCENT",pattern:"0.00%"},n:{type:"NUMBER",pattern:"#,##0"},qd:{type:"NUMBER",pattern:"#,##0.00;[Red]-#,##0.00"}};
