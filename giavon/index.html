@@ -10943,7 +10943,7 @@ async function renameMat(old,nw){
   if(db){
     const fix=async ref=>{const s=await ref.get();if(!s.exists)return 0;const d=s.data(),up={};
       ["items","rows"].forEach(f=>{if(d[f]){const x=rnCode(d[f],old,nw);if(JSON.stringify(x)!==JSON.stringify(d[f]))up[f]=x}});
-      if(!Object.keys(up).length)return 0;await ref.update(stamp(up));return 1};
+      if(!Object.keys(up).length)return 0;await ref.replace(stamp(up));return 1};
     n+=await fix(db.doc("master/danhmuc"));n+=await fix(db.doc("master/muahang"));
     const ks=await db.collection("ky").get();
     for(const k of ks.docs){const s=await db.collection("ky/"+k.id+"/data").get();for(const d of s.docs)n+=await fix(db.doc("ky/"+k.id+"/data/"+d.id))}
@@ -10994,7 +10994,7 @@ async function mgUndo(id){
   for(let i=0;i<n;i++){const ps=await db.doc("gopma/"+id+"/parts/p"+i).get();if(!ps.exists)throw new Error("Thiếu dữ liệu bản chụp (phần "+i+")")}
   for(let i=0;i<n;i++){const part=(await db.doc("gopma/"+id+"/parts/p"+i).get()).data(),ref=db.doc(part.path),s=await ref.get();if(!s.exists)continue;
     const cur=clone((s.data()||{})[part.f]||{});Object.keys(part.before||{}).forEach(k=>{cur[k]=part.before[k]});(part.absent||[]).forEach(k=>{delete cur[k]});
-    await ref.update(stamp({[part.f]:cur}))}
+    await ref.replace(stamp({[part.f]:cur}))}
   await db.doc("gopma/"+id).update({undone:true,undoneAt:new Date().toISOString()});
   schedule()}
 async function mgHist(){
@@ -11013,7 +11013,7 @@ async function mergeMat(src,dst){
         const keys=new Set(Object.keys(d[f]).concat(Object.keys(x))),before={},absent=[];
         keys.forEach(k=>{if(JSON.stringify(d[f][k])!==JSON.stringify(x[k])){if(d[f][k]===undefined)absent.push(k);else before[k]=d[f][k]}});
         snap.push({path:path,f:f,before:before,absent:absent})}}});
-      if(Object.keys(up).length)await ref.update(stamp(up))};
+      if(Object.keys(up).length)await ref.replace(stamp(up))};
     await fix(db.doc("master/danhmuc"),f=>"dmh","master/danhmuc");await fix(db.doc("master/muahang"),f=>f==="rows"?"rows":"","master/muahang");
     const ks=await db.collection("ky").get();
     for(const k of ks.docs){const s=await db.collection("ky/"+k.id+"/data").get();for(const d of s.docs)await fix(db.doc("ky/"+k.id+"/data/"+d.id),f=>d.id==="ton"?"ton":"","ky/"+k.id+"/data/"+d.id)}
@@ -11040,7 +11040,9 @@ $("#mg-go").onclick=async()=>{
   if(!it[src]||it[src].loai!=="nl"||!it[dst]||it[dst].loai!=="nl"){msg.textContent="Chỉ gộp được hai nguyên liệu có trong danh mục.";return}
   const d1=(it[src].dvt||"").trim(),d2=(it[dst].dvt||"").trim(),warn=d1&&d2&&d1.toLowerCase()!==d2.toLowerCase()?" Lưu ý: ĐVT khác nhau ("+d1+" và "+d2+"), số lượng KHÔNG được quy đổi.":"";
   if(!await confirmBox('Gộp "'+src+'" vào "'+dst+'"? Mã "'+src+'" sẽ biến mất khỏi danh mục; mọi định mức, tồn kho, huyỷ và mua hàng ở tất cả các kỳ chuyển sang "'+dst+'".'+warn,{title:"Gộp mã",ok:"Gộp mã",danger:true}))return;
-  try{msg.textContent="Đang gộp…";await mergeMat(src,dst);$("#d-mg").close();toast('Đã gộp "'+src+'" vào "'+dst+'"'+(db?" · có thể hoàn tác trong Gộp mã":""))}catch(e){msg.textContent="";failed(e)}};
+  /* khoá nút trong lúc gộp: bấm hai lần từng cộng tồn kho và nối lịch sử mua của mã gốc vào mã giữ lại thêm một lần nữa */
+  const go=$("#mg-go");if(go.disabled)return;go.disabled=true;
+  try{msg.textContent="Đang gộp…";await mergeMat(src,dst);$("#d-mg").close();toast('Đã gộp "'+src+'" vào "'+dst+'"'+(db?" · có thể hoàn tác trong Gộp mã":""))}catch(e){msg.textContent="";failed(e)}finally{go.disabled=false}};
 const dmhItems=()=>(D.dmh&&D.dmh.items)||{};
 /* hàng chưa nằm trong danh mục đã lưu (món FABI hoặc định mức chưa vào danh mục): dựng từ thông tin sản phẩm và định mức */
 function dmhSynth(ma){const sp=D.sp[ma],b=D.dm[E.docId(ma)];
