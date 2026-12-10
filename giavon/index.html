@@ -14652,7 +14652,7 @@ function gvgWrite(G,ids,stamp){
     /* định dạng số riêng của từng ô (vd. dòng tỷ lệ % cửa hàng ở Chi phí vận hành) */
     S.rows.forEach((r,i)=>{if(r.pf)Object.keys(r.pf).forEach(c=>{const nf=GVG_NF[r.pf[c]];if(nf)out.push({repeatCell:{range:rg(4+i,5+i,+c,+c+1),cell:{userEnteredFormat:{numberFormat:nf}},fields:"userEnteredFormat.numberFormat"}})})});
     /* COGS: màu cột %M/P và %C/P như trong app (mức an toàn của kỳ ±dải): vượt mức+dải = đỏ, trong dải = xanh cyan, dưới mức−dải = xanh lá */
-    if(key==="cogs"){const sf=safe(),bn=RU().band,cr=(c,lim)=>{const rng=[rg(4,end,c,c+1)],ref=gvgCol(c)+"5",v=Math.round(lim*100),w=Math.round(bn*100),
+    if(key==="cogs"&&nav){const sf=safe(),bn=RU().band,cr=(c,lim)=>{const rng=[rg(4,end,c,c+1)],ref=gvgCol(c)+"5",v=Math.round(lim*100),w=Math.round(bn*100),
         cf=(f,col)=>out.push({addConditionalFormatRule:{index:0,rule:{ranges:rng,booleanRule:{condition:{type:"CUSTOM_FORMULA",values:[{userEnteredValue:f}]},format:{textFormat:{bold:true,foregroundColorStyle:{rgbColor:col}}}}}}});
         /* số nguyên (ref×10000) để không phụ thuộc dấu thập phân của ngôn ngữ file */
         cf("=AND(ISNUMBER("+ref+");"+ref+"*10000>"+(v+w)+")",gvgC("#B42318"));
