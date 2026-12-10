@@ -14395,7 +14395,7 @@ function gvgData(){
       dgRows.push({kind:"det",c:[null,null,null,null,null,fmtD(l.ngay)||"",l.shd||"",String(l.ncc||"").trim()||"(không ghi NCC)",l.ten||"",l.dvt||"",+l.sl||0,+l.dg||0,+l.tt||0,nmHs(l),
         {f:"=K"+m+"*N"+m},{f:"=IFERROR(M"+m+"/O"+m+";0)"},null]})})});
   /* Chi phí vận hành: cùng cách tính với E.report / repFor (nhân công 100%; chi phí chung × % Bakery hoặc % Drink; Bar có cửa hàng: cột từng cửa hàng) */
-  const isBar=GBP==="bar",cpR=[],nB=BL.length,bc=i=>gvgCol(4+i),pc0=x=>Math.round((isBar?(x.tyLeBar==null?0:(+x.tyLeBar||0)):(x.tyLe==null?100:(+x.tyLe||0)))*1e6)/1e8;
+  const isBar=GBP==="bar",cpR=[],nB=BL.length,DIR=!!(M&&BK.direct),bc=i=>gvgCol((DIR?2:4)+i),tcA=gvgCol(2+nB),rcA=gvgCol(3+nB),pc0=x=>Math.round((isBar?(x.tyLeBar==null?0:(+x.tyLeBar||0)):(x.tyLe==null?100:(+x.tyLe||0)))*1e6)/1e8;
   const ncL=(kr.nhanCong||[]).map(x=>({ten:x.ten||"Nhân công",v:+(isBar?x.bar:x.bakery)||0})).filter(x=>x.v),cpL=(kr.chiPhi||[]).filter(x=>+x.soTien).map(x=>({ten:x.ten||"Chi phí",v:+x.soTien||0,pc:pc0(x)}));
   const cpVal=BL.map(()=>0),wid=M?4+nB:4,pad=a=>a.concat(Array(Math.max(0,wid-a.length)).fill(null));
   let shareRow=0;
@@ -14407,18 +14407,27 @@ function gvgData(){
       BL.forEach((b,i)=>{cpVal[i]+=x.v*pc*(M?b.share:1)})});
     const b=xr(cpR.length-1),s=xr(cpR.length),sm=c=>({f:"=SUM("+c+a+":"+c+b+")"});
     cpR.push({kind:"code",c:pad([sub,sm("B"),null,sm("D")].concat(M?BL.map((x,i)=>sm(bc(i))):[]))});return s};
-  let secs=[];
-  if(M&&BK.direct){
-    const L=cpRows(kr).filter(r=>r&&r.v&&BL.some(b=>b.id&&(+r.v[b.id]||0))).map(r=>{const raw=BL.reduce((t,b)=>t+(b.id?(+r.v[b.id]||0):0),0),pcs=BL.filter(b=>b.id&&(+r.v[b.id]||0)).map(b=>gvgCpPct(r,b.id));
-      return{ten:r.ten||"Chi phí",v:raw,pc:pcs.every(p=>Math.abs(p-pcs[0])<1e-9)?pcs[0]:null,st:BL.map(b=>b.id?(+r.v[b.id]||0)*gvgCpPct(r,b.id):0)}});
-    secs.push(cpSec("1. Chi phí Bar nhập theo từng cửa hàng (điện, nước, lương, thuê…)",L,"Cộng chi phí Bar theo cửa hàng"));
+  let secs=[],cpF=null;
+  if(DIR){
+    /* như tab Chi phí vận hành của Bar trong app: Khoản mục | % tính vào SX | từng cửa hàng (phát sinh) | Tổng phát sinh | Ghi nhận vào giá vốn; cuối bảng 3 dòng: tổng phát sinh, ghi nhận vào giá vốn, còn lại là chi phí bán hàng */
+    let L=cpRows(kr).filter(r=>r&&(r.ten||BL.some(b=>b.id&&(+(r.v||{})[b.id]||0))));
+    if(!L.length)L=[{ten:"(chưa nhập khoản nào trong kỳ)",v:{}}];
+    const a=xr(0),b=xr(L.length-1);
+    L.forEach((r,j)=>{const n=xr(j),pt=gvgCpPct(r,BL[0].id);
+      cpR.push({c:pad([r.ten||"Chi phí",pt].concat(BL.map(x=>x.id?(+(r.v||{})[x.id]||0):0),[{f:"=SUM("+bc(0)+n+":"+bc(nB-1)+n+")"},{f:"=B"+n+"*"+tcA+n}]))});
+      BL.forEach((x,i)=>{if(x.id)cpVal[i]+=(+(r.v||{})[x.id]||0)*gvgCpPct(r,x.id)})});
+    const r1=xr(L.length),r2=xr(L.length+1),r3=xr(L.length+2),rg=c=>c+a+":"+c+b,sm=c=>({f:"=SUM("+rg(c)+")"});
+    cpR.push({kind:"tot",pf:{1:"m"},c:pad(["Tổng phát sinh",null].concat(BL.map((x,i)=>sm(bc(i))),[sm(tcA),null]))});
+    cpR.push({b:1,pf:{1:"pc"},c:pad(["Ghi nhận vào giá vốn (SX)",{f:"=IFERROR("+rcA+r2+"/"+tcA+r1+";1)"}].concat(BL.map((x,i)=>({f:"=SUMPRODUCT($B$"+a+":$B$"+b+";"+rg(bc(i))+")"})),[null,{f:"=SUM("+bc(0)+r2+":"+bc(nB-1)+r2+")"}]))});
+    cpR.push({b:1,pf:{1:"pc"},c:pad(["Còn lại: chi phí bán hàng",{f:"=1-B"+r2}].concat(BL.map((x,i)=>({f:"="+bc(i)+r1+"-"+bc(i)+r2})),[{f:"="+tcA+r1+"-"+rcA+r2},null]))});
+    cpF=r2;
   }else{
     if(M){shareRow=xr(cpR.length);cpR.push({c:pad(["Tỷ lệ chia theo số ly bán của cửa hàng",null,null,1].concat(BL.map(b=>b.share))),pf:Object.assign({3:"pc"},...BL.map((b,i)=>({[4+i]:"pc"})))})}
     secs.push(cpSec("1. Chi phí nhân công",ncL,"Cộng chi phí nhân công"),cpSec("2. Chi phí chung (điện, nước, gas, thuê, khấu hao…)",cpL,"Cộng chi phí chung"));
   }
-  const cpTot=xr(cpR.length),sumS=c=>({f:"="+secs.map(s=>c+s).join("+")});
-  cpR.push({kind:"tot",c:pad(["TỔNG CHI PHÍ VẬN HÀNH – "+bpName.toUpperCase(),sumS("B"),null,sumS("D")].concat(M?BL.map((b,i)=>sumS(bc(i))):[]))});
-  const CPT=i=>CPQ+"!$"+(M?bc(i):"D")+"$"+cpTot;
+  const cpTot=cpF||xr(cpR.length),sumS=c=>({f:"="+secs.map(s=>c+s).join("+")});
+  if(!DIR)cpR.push({kind:"tot",c:pad(["TỔNG CHI PHÍ VẬN HÀNH – "+bpName.toUpperCase(),sumS("B"),null,sumS("D")].concat(M?BL.map((b,i)=>sumS(bc(i))):[]))});
+  const tcR=DIR?rcA:"D",CPT=i=>CPQ+"!$"+(M?bc(i):"D")+"$"+cpTot;
   /* COGS: Bakery: nhóm → tổng; Bar có cửa hàng: mỗi cửa hàng một khối (đầu khối, nhóm, cộng cửa hàng), cuối cùng tổng các cửa hàng.
      Dòng cộng của khối được biết trước để công thức phân bổ trỏ tới */
   const pm=CFG.phanBo||"deu",vat=CFG.truVat?Math.round((+CFG.vat||0)*100):0,net=n=>vat?"("+XC.gia+n+"/(1+"+vat+"/10000))":XC.gia+n;
@@ -14453,11 +14462,11 @@ function gvgData(){
     cg.push({kind:"gt",c:mk(XC,{ch:"TỔNG",nhom:"TỔNG "+nB+" CỬA HÀNG & % BÌNH QUÂN",sl:sm(XC.sl),tnvl:sm(XC.tnvl),toh:sm(XC.toh),mp:av(XC.mp),cp:av(XC.cp)})})}
   /* Chi phí vận hành, phần 3: phân bổ vào thành phẩm (đọc từ COGS; Bar có cửa hàng: từng cửa hàng một cột) */
   cpR.push({kind:"grp",c:pad(["3. Phân bổ vào thành phẩm: "+METH_PB[pm]+(ohAllOk?"":" (số phân bổ lấy theo app)")])});
-  {const n1=xr(cpR.length),cgc=(c,r)=>({f:"="+CG+"!$"+XC[c]+"$"+r}),per=fn=>M?BL.map((b,i)=>fn(i)):[];
-    cpR.push({c:pad(["Tổng sản lượng thành phẩm (sheet COGS)",null,null,cgc("sl",cgGrand)].concat(per(i=>cgc("sl",stTots[i]))))});
-    cpR.push({c:pad(["CP vận hành bình quân / 1 sản phẩm",null,null,{f:"=IFERROR(D"+cpTot+"/D"+n1+";0)"}].concat(per(i=>({f:"=IFERROR("+bc(i)+cpTot+"/"+bc(i)+n1+";0)"}))))});
-    const n3=xr(cpR.length);cpR.push({c:pad(["Tổng CP vận hành đã phân bổ vào COGS",null,null,cgc("toh",cgGrand)].concat(per(i=>cgc("toh",stTots[i]))))});
-    cpR.push({kind:"code",c:pad(["Chênh lệch chưa phân bổ (nên bằng 0)",null,null,{f:"=D"+cpTot+"-D"+n3}].concat(per(i=>({f:"="+bc(i)+cpTot+"-"+bc(i)+n3}))))})}
+  {const n1=xr(cpR.length),cgc=(c,r)=>({f:"="+CG+"!$"+XC[c]+"$"+r}),per=fn=>M?BL.map((b,i)=>fn(i)):[],row3=(lab,tot,fn)=>pad(DIR?[lab,null].concat(per(fn),[null,tot]):[lab,null,null,tot].concat(per(fn)));
+    cpR.push({c:row3("Tổng sản lượng thành phẩm (sheet COGS)",cgc("sl",cgGrand),i=>cgc("sl",stTots[i]))});
+    cpR.push({c:row3("CP vận hành bình quân / 1 sản phẩm",{f:"=IFERROR("+tcR+cpTot+"/"+tcR+n1+";0)"},i=>({f:"=IFERROR("+bc(i)+cpTot+"/"+bc(i)+n1+";0)"}))});
+    const n3=xr(cpR.length);cpR.push({c:row3("Tổng CP vận hành đã phân bổ vào COGS",cgc("toh",cgGrand),i=>cgc("toh",stTots[i]))});
+    cpR.push({kind:"code",c:row3("Chênh lệch chưa phân bổ (nên bằng 0)",{f:"="+tcR+cpTot+"-"+tcR+n3},i=>({f:"="+bc(i)+cpTot+"-"+bc(i)+n3}))})}
   /* Định lượng SD: như tab Tổng hợp NVL theo định mức; dòng mã NVL (đậm) + các thành phẩm dùng trực tiếp mã đó ngay dưới (BTP tính như một nguyên liệu).
      Bar có cửa hàng: dòng thành phẩm ghi cửa hàng, dòng mã có thêm lượng dùng của từng cửa hàng ở các cột cuối */
   const useBy={},Us=[];
@@ -14528,7 +14537,7 @@ function gvgData(){
   const kyT="Kỳ: "+kr.ten+" · "+bpName+(M?" · theo "+nB+" cửa hàng: "+BL.map(b=>b.lab).join(", "):"");
   const hd=(X,H)=>Object.keys(X).map(c=>H[c]);
   const chHead={ch:"Cửa hàng"},chW={ch:120};
-  const cpHead=["Khoản mục","Số tiền phát sinh trong kỳ","% tính cho "+bpName,M?"Tính vào giá vốn "+bpName+" (tổng)":"Tính vào giá vốn "+bpName].concat(M?BL.map(b=>b.lab):[]);
+  const cpHead=DIR?["Khoản mục","% tính vào SX"].concat(BL.map(b=>b.lab),["Tổng phát sinh","Ghi nhận vào giá vốn"]):["Khoản mục","Số tiền phát sinh trong kỳ","% tính cho "+bpName,M?"Tính vào giá vốn "+bpName+" (tổng)":"Tính vào giá vốn "+bpName].concat(M?BL.map(b=>b.lab):[]);
   return{k:kr,bp:GBP,bpName,nMis,multi:M,ord:GBP==="bar"?GVG_ORD:GVG_ORD.filter(k=>k!=="th"),
     title:"Báo cáo giá vốn Foremost – "+bpName,
     stp:BL.map(b=>M?(b.id?GVG_ST[Math.max(0,chList().findIndex(x=>x.id===b.id))%GVG_ST.length]:GVG_STX):null),
@@ -14538,8 +14547,8 @@ function gvgData(){
       cogs:{head:hd(XC,Object.assign({},chHead,{nhom:"Nhóm",ma:"Mã",ten:"Tên sản phẩm",sl:"Sản lượng",gia:"Giá bán",nvl:"NVL / 1 SP",oh:"CP vận hành / 1 SP",cogs:"COGS / 1 SP",tnvl:"Tổng NVL",toh:"Tổng CP vận hành",mp:"% M/P",cp:"% C/P"})),
         fmt:hd(XC,{ch:"t",nhom:"t",ma:"t",ten:"t",sl:"q",gia:"m",nvl:"m",oh:"m",cogs:"m",tnvl:"m",toh:"m",mp:"pc",cp:"pc"}),w:hd(XC,Object.assign({},chW,{nhom:150,ma:90,ten:260,sl:80,gia:90,nvl:100,oh:100,cogs:100,tnvl:120,toh:120,mp:70,cp:70})),fc:M?4:3,filter:M,
         t:"COGS – GIÁ VỐN THÀNH PHẨM",n:kyT+" · Đơn giá: "+methGia()+(M?" · mỗi cửa hàng một khối: định mức riêng của cửa hàng, CP vận hành của cửa hàng phân bổ "+METH_PB[pm]+" · dòng cuối là tổng các cửa hàng":" · CP vận hành / 1 SP = tổng ở sheet Chi phí vận hành phân bổ "+METH_PB[pm])+" · NVL / 1 SP = tổng Thành tiền của mã ở sheet Định mức · %M/P = NVL/giá bán, %C/P = COGS/giá bán"+(vat?" (giá bán trừ VAT "+CFG.vat+"%)":"")+" · dòng tổng là bình quân % các sản phẩm",rows:cg},
-      cp:{stc:M?BL.map((b,i)=>({c:4+i,st:i})):[],head:cpHead,fmt:["t","m","pc","m"].concat(M?BL.map(()=>"m"):[]),w:[380,150,110,160].concat(M?BL.map(()=>130):[]),fc:M?1:0,
-        t:"CHI PHÍ VẬN HÀNH SẢN XUẤT",n:kyT+(M&&BK.direct?" · Chi phí Bar nhập thẳng theo từng cửa hàng, mỗi cửa hàng gánh đúng số của mình":" · Tính vào giá vốn = Số tiền × % tính cho bộ phận (nhân công nhập riêng cho từng bộ phận nên tính 100%)"+(M?" · chia cho cửa hàng theo tỷ lệ số ly bán":""))+" · Tổng được phân bổ vào CP vận hành / 1 SP ở sheet COGS "+METH_PB[pm],rows:cpR},
+      cp:{stc:M?BL.map((b,i)=>({c:(DIR?2:4)+i,st:i})):[],head:cpHead,fmt:DIR?["t","pc"].concat(BL.map(()=>"m"),["m","m"]):["t","m","pc","m"].concat(M?BL.map(()=>"m"):[]),w:DIR?[380,110].concat(BL.map(()=>130),[150,160]):[380,150,110,160].concat(M?BL.map(()=>130):[]),fc:M?1:0,
+        t:"CHI PHÍ VẬN HÀNH SẢN XUẤT",n:kyT+(DIR?" · Bố cục như tab Chi phí vận hành của Bar trong app: số phát sinh nhập theo từng cửa hàng, % tính vào SX chung mỗi khoản, Ghi nhận = Phát sinh × % · phần còn lại là chi phí bán hàng, không tính vào giá vốn":" · Tính vào giá vốn = Số tiền × % tính cho bộ phận (nhân công nhập riêng cho từng bộ phận nên tính 100%)"+(M?" · chia cho cửa hàng theo tỷ lệ số ly bán":""))+" · Tổng được phân bổ vào CP vận hành / 1 SP ở sheet COGS "+METH_PB[pm],rows:cpR},
       dm:{head:hd(XD,Object.assign({},chHead,{nhom:"Nhóm",ma:"Mã TP / BTP",ten:"Tên thành phẩm / BTP",dvt:"ĐVT",loai:"Loại",nvl:"Mã NVL",tnvl:"Tên nguyên liệu",dvtn:"ĐVT NVL",dl:"Định lượng / 1 SP (BTP: / mẻ)",qd:"Quy đổi ĐVT",dg:"Đơn giá",tt:"Thành tiền",sd:"Sử dụng trong kỳ"})),
         fmt:hd(XD,{ch:"t",nhom:"t",ma:"t",ten:"t",dvt:"t",loai:"t",nvl:"t",tnvl:"t",dvtn:"t",dl:"q",qd:"q",dg:"p",tt:"m",sd:"q"}),w:hd(XD,Object.assign({},chW,{nhom:120,ma:90,ten:220,dvt:50,loai:80,nvl:90,tnvl:240,dvtn:60,dl:100,qd:70,dg:90,tt:100,sd:110})),fc:0,filter:true,
         t:"ĐỊNH MỨC NGUYÊN VẬT LIỆU",n:kyT+(M?" · mỗi cửa hàng liệt kê bộ định mức của cửa hàng đó (định mức riêng nếu có, không thì công thức gốc); đơn giá BTP tính riêng từng cửa hàng = tổng Thành tiền BTP của cửa hàng ÷ sản lượng mẻ":"")+" · Đơn giá tra từ sheet Đơn giá NVL · Thành tiền = Định lượng × Quy đổi ĐVT × Đơn giá · Sử dụng trong kỳ = Định lượng × Quy đổi ĐVT × Sản lượng ở COGS (dòng BTP để trống, BTP được tính như một nguyên liệu của thành phẩm)",rows:dmRows},
