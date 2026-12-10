@@ -10529,6 +10529,9 @@ function thView(){
   return{k,groups:groups.concat(bbGroups),grand,filtered:!!(q||$("#th-grp").value)};
 }
 
+/* thẻ Chi phí vận hành ở Giá vốn Bar: cho biết số ghi nhận là bao nhiêu % của số phát sinh (bảng CP Bar theo cửa hàng) */
+function cpKpiTxt(k,on){if(!on||GBP!=="bar"||!k||!cpDirect(k))return"";const c=cpSum(k,chCur());if(!(c.raw>0))return"";
+  return' · ghi nhận '+pcTxt(c.rec/c.raw*100)+' của '+m0(c.raw)+' phát sinh, chi phí bán hàng '+m0(c.raw-c.rec)+' không vào giá vốn'}
 function renderCogs(k,ch){
   if(!isLoaded()||mode==="loading"){$("#ledger-cells").innerHTML="";$("#cogs-note").innerHTML="";$("#cogs-list").innerHTML='<div class="empty"><p>Đang tải dữ liệu…</p></div>';return}
   if(!Object.keys(D.dm).length){$("#ledger-cells").innerHTML="";$("#cogs-note").innerHTML="";$("#cogs-list").innerHTML='<div class="empty"><p>Chưa có dữ liệu. Nhập file COST BAKERY để lấy định mức, bảng đơn giá, danh mục món, sản lượng và chi phí sản xuất.</p><button class="btn amber" data-act="import">Nhập file Excel</button></div>';return}
@@ -10544,7 +10547,7 @@ function renderCogs(k,ch){
   $("#ledger-cells").innerHTML=[
     ["Sản lượng",f0.format(sumVolF),prod.length+" sản phẩm có sản xuất"+(filtered?" (theo bộ lọc)":"")],
     ["Chi phí NVL",m0(tNvl),"%M/P bình quân "+pillLv(A.mp,S.mp)],
-    ["Chi phí vận hành sản xuất",m0(tOh),"%/giá bán bình quân "+pc(A.oh)+(unTxt?" · gồm chưa phân bổ do chưa có sản lượng: "+unTxt:"")],
+    ["Chi phí vận hành sản xuất",m0(tOh),"%/giá bán bình quân "+pc(A.oh)+(unTxt?" · gồm chưa phân bổ do chưa có sản lượng: "+unTxt:"")+cpKpiTxt(k,!q&&!grp)],
     ["Giá vốn (COGS)",m0(tNvl+tOh),"%C/P bình quân "+pillLv(A.cp,S.cp)]
   ].map(x=>'<div><div class="l">'+x[0]+'</div><div class="v">'+x[1]+'</div><div class="s">'+x[2]+'</div></div>').join("");
   const notes=[];
@@ -12890,7 +12893,7 @@ setTimeout(tkLoad,0);
    - Định mức, Tổng hợp NVL, Đơn giá NVL, Chi phí vận hành, Danh mục: ô "Bộ phận" chọn Bakery / Bar (nhớ lựa chọn).
    - Các trang Inventory luôn là Bakery.
    - Sản lượng Bar theo cửa hàng, theo ngày: ky/<kỳ>/data/sxd {items:{"YYYY-MM-DD@@<idCH>":{mã:số ly,_m:{mã:1 nếu sửa tay}}}}; tự lấy từ Fabi.
-   - Chi phí vận hành Bar nhập thẳng theo cửa hàng: ky/<kỳ>.cpCh=[{ten,v:{<idCH>:số tiền}}]. Có số thì thay cho cách cũ (% và chia theo sản lượng). */
+   - Chi phí vận hành Bar nhập thẳng theo cửa hàng: ky/<kỳ>.cpCh=[{ten,pt:<% tính vào SX, thiếu = 100>,v:{<idCH>:số tiền phát sinh}}]. Có số thì thay cho cách cũ (% và chia theo sản lượng); giá vốn chỉ nhận số × pt/100. */
 const BPT={cogs:1,bom:1,th:1,nl:1,kp:1,dm:1,ton:1};
 let BPSEL="bakery";try{if(localStorage.getItem("giavonbanh:bpsel")==="bar")BPSEL="bar"}catch(e){}
 function bpWant(t){if(t==="cogsb"){BPSEL="bar";try{localStorage.setItem("giavonbanh:bpsel","bar")}catch(e){}return"bar"}if(t==="sxb")return"bar";if(BPT[t])return BPSEL;return"bakery"}
@@ -13127,10 +13130,20 @@ document.addEventListener("change",async e=>{const x=e.target;if(!x||!x.matches|
   try{await saveSxCell(d,ch,m,v);x.closest("td").classList.add("man");toast("Đã lưu "+(v==null?"(trống)":f0.format(v))+" ly · Giá vốn Bar đã cập nhật")}catch(er){failed(er)}});
 document.addEventListener("keydown",e=>{const x=e.target;if(e.key==="Enter"&&x&&x.matches&&x.matches("#sxb-body input[data-sx]")){e.preventDefault();x.blur()}});
 
-/* ---- chi phí vận hành Bar theo cửa hàng (nhập thẳng) ---- */
+/* ---- chi phí vận hành Bar theo cửa hàng (nhập thẳng) ----
+   Mỗi khoản có % tính vào SX (pt, thiếu = 100): chỉ phần ghi nhận = số phát sinh × pt/100 vào giá vốn Bar; phần còn lại là chi phí bán hàng.
+   cpOf = số ghi nhận (dùng cho giá vốn), cpRaw = số phát sinh. */
 function cpRows(k){const kr=(k&&k.__r)||k||{};return Array.isArray(kr.cpCh)?kr.cpCh:[]}
+function cpPct(r){const p=r&&r.pt;return p==null||p===""||!isFinite(+p)?100:Math.max(0,Math.min(100,+p))}
 function cpDirect(k){return cpRows(k).some(r=>r&&r.v&&Object.keys(r.v).some(c=>(Number(r.v[c])||0)>0))}
-function cpOf(k,ch){return cpRows(k).reduce((s,r)=>s+((r&&r.v&&Number(r.v[ch]))||0),0)}
+function cpRaw(k,ch){return cpRows(k).reduce((s,r)=>s+((r&&r.v&&Number(r.v[ch]))||0),0)}
+function cpOf(k,ch){return cpRows(k).reduce((s,r)=>s+((r&&r.v&&Number(r.v[ch]))||0)*cpPct(r)/100,0)}
+/* tổng phát sinh / ghi nhận của một cửa hàng, hoặc mọi cửa hàng khi ch = "all" */
+function cpSum(k,ch){const L=ch==="all"?chList().map(c=>c.id):[ch];return{raw:L.reduce((s,c)=>s+cpRaw(k,c),0),rec:L.reduce((s,c)=>s+cpOf(k,c),0)}}
+/* kỳ chưa có bảng: lấy danh sách khoản và % của kỳ gần nhất trước đó (số tiền để trống) */
+function cpPrev(kr){let best=null;Object.keys(D.ky||{}).forEach(id=>{const x=D.ky[id],r=(x&&x.__r)||x;if(!r||r===kr||!Array.isArray(r.cpCh)||!r.cpCh.length||!(r.tu<kr.tu))return;if(!best||r.tu>best.tu)best=r});
+  return best?best.cpCh.map(r=>({ten:r.ten||"",pt:cpPct(r),v:{}})):null}
+function pcTxt(x){return(Math.round(x*10)/10).toLocaleString("vi-VN")+"%"}
 let CPT=null;
 function renderKpBar(k){
   const box=$("#kpb-body");if(!box)return;const v=$("#v-kp");
@@ -13140,26 +13153,34 @@ function renderKpBar(k){
   const kr=k.__r||k,L=chList(),dir=cpDirect(kr);
   const oldBar=(kr.nhanCong||[]).reduce((s,x)=>s+(x.bar||0),0)+(kr.chiPhi||[]).reduce((s,x)=>s+(x.soTien||0)*(x.tyLeBar==null?0:x.tyLeBar)/100,0);
   if(v){v.classList.add("kpb-on");v.classList.toggle("kpb-old",!dir&&oldBar>0)}
-  let rows=cpRows(kr);if(!rows.length){const seen=new Set();rows=[];(kr.nhanCong||[]).concat(kr.chiPhi||[]).forEach(x=>{const t=(x.ten||"").trim();if(t&&!seen.has(t)){seen.add(t);rows.push({ten:t,v:{}})}});if(!rows.length)rows=[{ten:"Chi phí lương nhân viên",v:{}},{ten:"Điện",v:{}},{ten:"Nước",v:{}},{ten:"Mặt bằng",v:{}}]}
+  let rows=cpRows(kr);if(!rows.length)rows=cpPrev(kr)||[];if(!rows.length){const seen=new Set();(kr.nhanCong||[]).concat(kr.chiPhi||[]).forEach(x=>{const t=(x.ten||"").trim();if(t&&!seen.has(t)){seen.add(t);rows.push({ten:t,v:{}})}});if(!rows.length)rows=[{ten:"Chi phí lương nhân viên",v:{}},{ten:"Điện",v:{}},{ten:"Nước",v:{}},{ten:"Mặt bằng",v:{}}]}
   if(!L.length){box.innerHTML='<div class="panel empty"><p>Chưa có cửa hàng Bar. Bấm “Cửa hàng Bar” ở trên để thêm.</p></div>';return}
-  const tot=L.map(c=>rows.reduce((s,r)=>s+((r.v&&Number(r.v[c.id]))||0),0)),gt=tot.reduce((a,b)=>a+b,0);
-  let h='<h3 style="margin-top:4px">Chi phí vận hành Bar theo cửa hàng</h3><div class="panel scroll"><table class="ed kpb-t"><thead><tr><th>Khoản mục</th>'+L.map(c=>'<th class="n">'+esc(c.ten.replace(/^Foremost\s*/i,""))+'</th>').join("")+'<th class="n">Tổng</th><th></th></tr></thead><tbody id="kpb-rows">';
-  rows.forEach((r,i)=>{const s=L.reduce((a,c)=>a+((r.v&&Number(r.v[c.id]))||0),0);h+='<tr data-i="'+i+'"><td><input type="text" data-cf="ten" value="'+esc(r.ten||"")+'" aria-label="Khoản mục"></td>'+L.map(c=>'<td class="n"><input type="text" inputmode="decimal" class="money" data-cf="'+esc(c.id)+'" value="'+((r.v&&Number(r.v[c.id]))?m0(Number(r.v[c.id])):"")+'" placeholder="0" aria-label="'+esc(r.ten||"")+' · '+esc(c.ten)+'"></td>').join("")+'<td class="n" data-o="rs">'+m0(s)+'</td><td><button class="btn sm" data-act="cprm" data-i="'+i+'">Xóa</button></td></tr>'});
-  h+='</tbody><tfoot><tr class="tot"><td>Tổng chi phí Bar</td>'+tot.map(x=>'<td class="n">'+m0(x)+'</td>').join("")+'<td class="n">'+m0(gt)+'</td><td></td></tr></tfoot></table></div>';
-  h+='<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" data-act="cpadd">Thêm khoản mục</button><span class="code kpb-save">'+(dir?'Mỗi cửa hàng gánh đúng số tiền của mình, chia cho các món theo cách phân bổ đang chọn ở Giá vốn Bar.':'Nhập số tiền từng cửa hàng. Khi có số, Giá vốn Bar dùng bảng này thay cho cách chia cũ.')+'</span></div>';
+  let h='<h3 style="margin-top:4px">Chi phí vận hành Bar theo cửa hàng</h3><div class="kpb-sum" id="kpb-sum"></div><div class="panel scroll"><table class="ed kpb-t"><thead><tr><th>Khoản mục</th><th class="n kpb-pc">% tính vào SX</th>'+L.map(c=>'<th class="n">'+esc(c.ten.replace(/^Foremost\s*/i,""))+'</th>').join("")+'<th class="n">Tổng phát sinh</th><th class="n">Ghi nhận vào giá vốn</th><th></th></tr></thead><tbody id="kpb-rows">';
+  rows.forEach((r,i)=>{h+='<tr data-i="'+i+'"><td><input type="text" data-cf="ten" value="'+esc(r.ten||"")+'" aria-label="Khoản mục"></td><td class="n"><span class="kpb-pin"><input type="text" inputmode="decimal" data-cf="pt" value="'+String(cpPct(r)).replace(".",",")+'" aria-label="% tính vào SX · '+esc(r.ten||"")+'">%</span></td>'+L.map(c=>'<td class="n"><input type="text" inputmode="decimal" class="money" data-cf="'+esc(c.id)+'" value="'+((r.v&&Number(r.v[c.id]))?m0(Number(r.v[c.id])):"")+'" placeholder="0" aria-label="'+esc(r.ten||"")+' · '+esc(c.ten)+'"><div class="kpb-rc" data-rc="'+esc(c.id)+'"></div></td>').join("")+'<td class="n kpb-tt" data-o="rs"></td><td class="n kpb-tr" data-o="rr"></td><td><button class="btn sm" data-act="cprm" data-i="'+i+'">Xóa</button></td></tr>'});
+  h+='</tbody><tfoot id="kpb-foot"></tfoot></table></div>';
+  h+='<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" data-act="cpadd">Thêm khoản mục</button><span class="code kpb-save">'+(dir?'Chỉ phần ghi nhận (số phát sinh × % tính vào SX) vào giá vốn Bar; mỗi cửa hàng gánh phần của mình, chia cho các món theo cách phân bổ đang chọn ở Giá vốn Bar. Phần còn lại là chi phí bán hàng.':'Nhập số tiền phát sinh từng cửa hàng và % tính vào sản xuất của mỗi khoản. Khi có số, Giá vốn Bar dùng bảng này thay cho cách chia cũ.')+'</span></div>';
   if(!dir&&oldBar>0)h+='<div class="notice" style="margin-top:12px"><b>Kỳ này chưa nhập bảng trên</b>, nên Giá vốn Bar đang tạm dùng cách cũ: '+m0(oldBar)+' đ chi phí Bar (cột Bar ở bảng bên dưới) chia cho cửa hàng theo số ly bán. Nhập số vào bảng trên thì cách cũ tự thôi áp dụng.</div>';
-  box.innerHTML=h}
-function readCp(){const L=chList();return[...document.querySelectorAll("#kpb-rows tr[data-i]")].map(tr=>{const o={ten:tr.querySelector('[data-cf="ten"]').value.trim(),v:{}};L.forEach(c=>{const el=tr.querySelector('[data-cf="'+c.id+'"]');const n=el?E.numv(el.value):0;if(n)o.v[c.id]=n});return o})}
+  box.innerHTML=h;cpCalc()}
+/* tính lại số ghi nhận, các dòng tổng và ô tóm tắt từ số đang hiện trong bảng (không vẽ lại ô nhập) */
+function cpCalc(){const body=$("#kpb-rows");if(!body)return;const rows=readCp(),L=chList(),T=L.map(()=>0),G=L.map(()=>0);
+  [...body.querySelectorAll("tr[data-i]")].forEach((tr,i)=>{const r=rows[i],p=cpPct(r);let a=0,b=0;
+    L.forEach((c,j)=>{const x=(r.v[c.id]||0),g=x*p/100;T[j]+=x;G[j]+=g;a+=x;b+=g;const el=tr.querySelector('[data-rc="'+c.id+'"]');if(el){el.textContent=x?(p>=100?"toàn bộ vào SX":"→ "+m0(g)):"";el.classList.toggle("full",p>=100)}});
+    tr.querySelector('[data-o="rs"]').textContent=m0(a);tr.querySelector('[data-o="rr"]').textContent=m0(b)});
+  const ta=T.reduce((s,x)=>s+x,0),ga=G.reduce((s,x)=>s+x,0),pr=ta>0?ga/ta*100:100;
+  const ft=$("#kpb-foot");if(ft)ft.innerHTML='<tr class="tot"><td>Tổng phát sinh</td><td></td>'+T.map(x=>'<td class="n">'+m0(x)+'</td>').join("")+'<td class="n">'+m0(ta)+'</td><td></td><td></td></tr>'+
+    '<tr class="kpb-rec"><td><span class="kpb-c">Ghi nhận vào giá vốn (SX)</span></td><td class="n"><span class="kpb-c">'+pcTxt(pr)+'</span></td>'+G.map(x=>'<td class="n"><span class="kpb-c">'+m0(x)+'</span></td>').join("")+'<td></td><td class="n"><span class="kpb-c">'+m0(ga)+'</span></td><td></td></tr>'+
+    '<tr class="kpb-sale"><td><span class="kpb-c">Còn lại: chi phí bán hàng</span></td><td class="n"><span class="kpb-c">'+pcTxt(100-pr)+'</span></td>'+T.map((x,j)=>'<td class="n"><span class="kpb-c">'+m0(x-G[j])+'</span></td>').join("")+'<td class="n"><span class="kpb-c">'+m0(ta-ga)+'</span></td><td></td><td></td></tr>';
+  const sm=$("#kpb-sum");if(sm)sm.innerHTML='<div><div class="l">Tổng chi phí phát sinh</div><div class="v">'+m0(ta)+' đ</div></div><div class="rec"><div class="l">Ghi nhận vào giá vốn ('+pcTxt(pr)+')</div><div class="v">'+m0(ga)+' đ</div></div><div class="sale"><div class="l">Chi phí bán hàng (không vào giá vốn)</div><div class="v">'+m0(ta-ga)+' đ</div></div>'}
+function readCp(){const L=chList();return[...document.querySelectorAll("#kpb-rows tr[data-i]")].map(tr=>{const pe=tr.querySelector('[data-cf="pt"]'),pv=pe?pe.value.trim():"";
+  const o={ten:tr.querySelector('[data-cf="ten"]').value.trim(),pt:pv===""?100:Math.max(0,Math.min(100,E.numv(pv)||0)),v:{}};L.forEach(c=>{const el=tr.querySelector('[data-cf="'+c.id+'"]');const n=el?E.numv(el.value):0;if(n)o.v[c.id]=n});return o})}
 async function saveCp(rows){const kid=CFG.kyId,k=realKy();if(!kid||!k)return;const n=clone(k);delete n.__r;n.cpCh=rows.filter(r=>r.ten||Object.keys(r.v||{}).length);
   document.querySelectorAll(".kpb-save").forEach(x=>x.textContent="Đang lưu…");
   try{await setDoc("ky/"+kid,n);document.querySelectorAll(".kpb-save").forEach(x=>x.textContent="Đã lưu lúc "+new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})+" · Giá vốn Bar đã cập nhật")}catch(e){failed(e)}}
-document.addEventListener("input",e=>{const x=e.target;if(!x||!x.closest||!x.closest("#kpb-rows"))return;const tr=x.closest("tr"),L=chList();
-  if(tr){let s=0;L.forEach(c=>{const el=tr.querySelector('[data-cf="'+c.id+'"]');s+=el?E.numv(el.value):0});const o=tr.querySelector('[data-o="rs"]');if(o)o.textContent=m0(s)}
-  clearTimeout(CPT);CPT=setTimeout(()=>saveCp(readCp()),700)});
-document.addEventListener("focusout",e=>{const x=e.target;if(x&&x.matches&&x.matches("#kpb-rows input.money")){const n=E.numv(x.value);x.value=n?m0(n):""}});
+document.addEventListener("input",e=>{const x=e.target;if(!x||!x.closest||!x.closest("#kpb-rows"))return;cpCalc();clearTimeout(CPT);CPT=setTimeout(()=>saveCp(readCp()),700)});
+document.addEventListener("focusout",e=>{const x=e.target;if(!x||!x.matches)return;if(x.matches("#kpb-rows input.money")){const n=E.numv(x.value);x.value=n?m0(n):""}else if(x.matches('#kpb-rows [data-cf="pt"]')){const v=x.value.trim();x.value=String(v===""?100:Math.max(0,Math.min(100,E.numv(v)||0))).replace(".",",")}});
 document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest('[data-act="cpadd"],[data-act="cprm"]');if(!b)return;const rows=readCp();
-  if(b.dataset.act==="cpadd")rows.push({ten:"Khoản mới",v:{}});else{const r=rows[+b.dataset.i];if(r&&Object.keys(r.v).length&&!await confirmBox('Xóa khoản "'+(r.ten||"")+'" khỏi chi phí Bar của kỳ này?',{title:"Xóa khoản mục",ok:"Xóa",danger:true}))return;rows.splice(+b.dataset.i,1)}
-  clearTimeout(CPT);const a=document.activeElement;if(a&&a.blur)a.blur();await saveCp(rows);const k=curKy();viewed(()=>renderKpBar(curKy()));if(b.dataset.act==="cpadd"){const ins=document.querySelectorAll('#kpb-rows [data-cf="ten"]');if(ins.length){ins[ins.length-1].focus();ins[ins.length-1].select()}}});
+  if(b.dataset.act==="cpadd")rows.push({ten:"Khoản mới",pt:100,v:{}});else{const r=rows[+b.dataset.i];if(r&&Object.keys(r.v).length&&!await confirmBox('Xóa khoản "'+(r.ten||"")+'" khỏi chi phí Bar của kỳ này?',{title:"Xóa khoản mục",ok:"Xóa",danger:true}))return;rows.splice(+b.dataset.i,1)}
+  clearTimeout(CPT);const a=document.activeElement;if(a&&a.blur)a.blur();await saveCp(rows);viewed(()=>renderKpBar(curKy()));if(b.dataset.act==="cpadd"){const ins=document.querySelectorAll('#kpb-rows [data-cf="ten"]');if(ins.length){ins[ins.length-1].focus();ins[ins.length-1].select()}}});
 
 /* ---- định mức Bar: mỗi cửa hàng một bộ đầy đủ ---- */
 function bomBarMissing(){const L=chList(),out=[];if(!L.length)return out;const R=realDm();Object.keys(R).forEach(id=>{if(R[id]&&R[id].bp==="bar")L.forEach(c=>{if(!D.dv[dvKey(id,c.id)])out.push([id,c.id])})});return out}
@@ -16870,6 +16891,19 @@ html[data-ui]:not(#_#_#_#_#_#_#_#_#_#_#_#_) .content:not(.pdfkr)>section#v-kk ta
 #v-kp.kpb-on #kp-body .toolbar{display:none}
 .kpb-oldh{margin:20px 0 6px;font-weight:700;font-size:13px;color:var(--muted)}
 .kpb-t td:first-child input{min-width:200px;width:100%}
+.kpb-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 12px}
+.kpb-sum>div{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.kpb-sum .l{color:var(--muted);font-size:13px}.kpb-sum .v{font-size:20px;font-weight:600;white-space:nowrap}
+.kpb-sum .rec{border-color:var(--cy-rec);background:var(--cy-recbg)}.kpb-sum .rec .v{color:var(--cy-rec)}
+.kpb-sum .sale .v{color:var(--cp-sale)}
+.kpb-pin{display:inline-flex;align-items:center;gap:4px}#v-kp .kpb-pin input{width:68px;text-align:right;border-color:var(--cy-rec)}
+.kpb-rc{font-size:12px;color:var(--cy-rec);margin-top:2px;white-space:nowrap}.kpb-rc.full{color:var(--muted)}
+.kpb-tt{font-weight:600;white-space:nowrap}.kpb-tr{color:var(--cy-rec);font-weight:600;white-space:nowrap}
+.kpb-t tr.kpb-rec .kpb-c{color:var(--cy-rec)}
+.kpb-t tr.kpb-sale .kpb-c{color:var(--cp-sale)}
+#v-kp{--cy-rec:#0E7F9E;--cy-recbg:#E6F6FA;--cp-sale:#9A5B12}
+html[data-pd=dark] #v-kp{--cy-rec:#3EC6E6;--cy-recbg:#12323F;--cp-sale:#E2A85A}
+@media(max-width:700px){.kpb-sum{grid-template-columns:minmax(0,1fr)}}
 .kpb-t input.money{width:130px;text-align:right}
 #b-bp{display:none!important}
 .bpchm{align-self:center}
