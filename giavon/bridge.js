@@ -104,6 +104,9 @@
       set: function (d, o) { return r.set(clean(d), o); },
       /* Ghi gộp sâu giống db artifact cũ: chỉ đổi đúng các ô gửi lên, giữ nguyên các ô khác trong cùng bản đồ (rows, items…). */
       update: function (d) { return r.set(clean(d), { merge: true }); },
+      /* Thay hẳn từng trường cấp 1 được gửi lên (VD cả bản đồ items/rows), giữ nguyên các trường khác của tài liệu.
+         Dùng khi khoá bị bỏ đi phải mất thật (gộp mã, đổi mã, hoàn tác gộp): update() gộp sâu không xoá được khoá cũ. */
+      replace: function (d) { return r.update(clean(d)); },
       delete: function () { return r.delete(); },
       onSnapshot: function (ok, err) { return r.onSnapshot(function (s) { ok(wSnap(s)); }, err); },
       collection: function (p) { return wQuery(r.collection(p)); }
