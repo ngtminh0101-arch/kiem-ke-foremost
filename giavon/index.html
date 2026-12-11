@@ -1075,7 +1075,7 @@ tr.tot td{font-size:13px;padding-top:7px;padding-bottom:7px}
 :is(#cogs-list,#sp-list,#nl-list,#th-list,#ton-list) td:first-child{font-weight:500;color:var(--ink)}
 :is(#cogs-list,#sp-list,#nl-list,#th-list,#ton-list) td:first-child .code,.content td .code{font-size:11.5px;font-weight:400;}
 
-#cogs-list td:nth-child(6){font-weight:700;color:var(--ink)}
+#cogs-list td:nth-child(7){font-weight:700;color:var(--ink)}
 #cogs-list th:last-child,#cogs-list td:last-child{min-width:100px}
 .pbar,#cogs-list .pbar{width:90px;height:8px;border-radius:4px}
 .gbar{width:100px;height:8px}
@@ -8872,11 +8872,11 @@ window.__tkBoot=(function(boot){return function(root,host){
 <dialog id="d-rules" class="narrow"><div class="dh"><h2>Quy tắc tính &amp; ngưỡng</h2><button class="btn sm" data-close><svg class="ic k-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Đóng<span class="kr">닫기</span></button></div>
   <div class="db">
     <h3 style="margin-top:0">Giá bán và VAT</h3>
-    <div class="grid" style="align-items:end"><label class="chk" style="grid-column:span 2"><input type="checkbox" id="ru-truvat"><span>Giá bán trên FABI đã gồm VAT, trừ VAT khi tính %M/P và %C/P</span></label>
+    <div class="grid" style="align-items:end"><label class="chk" style="grid-column:span 2"><input type="checkbox" id="ru-truvat" checked disabled><span>Giá bán trên FABI đã gồm VAT. Doanh thu, %M/P và %C/P luôn tính trên giá trước VAT (giá bán ÷ (1 + thuế suất))</span></label>
       <div class="field"><label for="ru-vat">Thuế suất VAT (%)</label><input type="text" inputmode="decimal" id="ru-vat"></div></div>
     <h3>Mức an toàn của kỳ đang xem</h3>
-    <div class="grid"><div class="field"><label for="ru-mp">% M/P (NVL / giá bán)</label><input type="text" inputmode="decimal" id="ru-mp"></div>
-      <div class="field"><label for="ru-cp">% C/P (giá vốn / giá bán)</label><input type="text" inputmode="decimal" id="ru-cp"></div>
+    <div class="grid"><div class="field"><label for="ru-mp">% M/P (NVL / giá trước VAT)</label><input type="text" inputmode="decimal" id="ru-mp"></div>
+      <div class="field"><label for="ru-cp">% C/P (giá vốn / giá trước VAT)</label><input type="text" inputmode="decimal" id="ru-cp"></div>
       <div class="field"><label for="ru-band">Dải vàng ± (điểm %)</label><input type="text" inputmode="decimal" id="ru-band"><div class="hint">Trong khoảng mức an toàn ± giá trị này hiện vàng</div></div></div>
     <h3>Ngưỡng cảnh báo</h3>
     <div class="grid"><div class="field"><label for="ru-drift">Giá chuẩn lệch lần nhập gần nhất (%)</label><input type="text" inputmode="decimal" id="ru-drift"></div>
@@ -9459,7 +9459,9 @@ const $=s=>document.querySelector(s);
 /* 04/12/2026: bảng lớn (Kiểm kê, Định mức, Vật tư) chỉ thay nội dung khi HTML thật sự khác lần vẽ trước. Trước đây mỗi lần có số mới (của mình hay người khác, kể cả tài liệu không liên quan) là dựng lại cả bảng 20.000 ô, máy đứng gần 1 giây. Nội dung vẫn là bảng đã vẽ (con đầu tiên chưa bị thay) mới được bỏ qua. */
 function putHtml(el,h){if(!el)return false;if(el.__ph===h&&el.__pf&&el.firstChild===el.__pf)return false;el.innerHTML=h;el.__ph=h;el.__pf=el.firstChild;return true}
 const D={kho:["Kho khô"],dmh:{on:false,items:{}},sp:{},cat:{},gb:{},mh:{items:{},rows:{}},gc:{},dm:{},dv:{},chs:[{id:"ch1",ten:"Cửa hàng 1"},{id:"ch2",ten:"Cửa hàng 2"},{id:"ch3",ten:"Cửa hàng 3"}],ky:{},per:{},ton:{},huy:{}};
-let CFG={kyId:"",gia:"chuan",bqTu:"",bqDen:"",phanBo:"deu",truVat:false,vat:8,antMP:35,antCP:80};
+let CFG={kyId:"",gia:"chuan",bqTu:"",bqDen:"",phanBo:"deu",vat:8,antMP:35,antCP:80};
+/* 11/12/2026: giá bán trên FABI luôn gồm VAT, nên doanh thu, %M/P, %C/P luôn tính trên giá trước VAT (giá bán / (1 + VAT)) cho cả Bakery và Drink. truVat cố định true: cài đặt cũ lưu false, khôi phục nhật ký hay bản lưu trên máy đều không tắt được, nên không bao giờ trừ VAT hai lần hay quên trừ. */
+Object.defineProperty(CFG,"truVat",{get:()=>true,set(){},enumerable:true});
 let db=null,downloads=null,mode="loading";
 const LS="giavonbanh:v2";
 const SH_LS="giavonbanh:sheet",SH_KEY="report";
@@ -9910,7 +9912,7 @@ const KR={
   "Giá chuẩn lệch hơn 5% so với lần nhập gần nhất":"기준 단가가 최근 입고가와 5% 이상 차이",
   "Kỳ sản lượng và kỳ chi phí có khớp nhau không":"생산량 기간과 비용 기간이 일치하는지",
   "Nguyên liệu":"원재료","Đơn giá":"단가","Định lượng 1 SP":"1개당 소요량","Thành tiền":"금액","Tỷ trọng":"비중",
-  "Tổng":"합계","Giá bán":"판매가","NVL / SP":"원재료비/제품","Chi phí vận hành SX / SP":"제조간접비/제품",
+  "Tổng":"합계","Giá bán":"판매가","Giá trước VAT":"부가세 제외 판매가","NVL / SP":"원재료비/제품","Chi phí vận hành SX / SP":"제조간접비/제품",
   "Giá vốn / SP":"매출원가/제품","% M/P":"원가율","% C/P":"매출원가율","Sản lượng kỳ":"기간 생산량",
   "Mã thành phẩm (FABI)":"완제품 코드 (FABI)","Tên sản phẩm":"제품명","Bộ phận":"부서",
   "Sản lượng 1 mẻ (g/ml)":"1회분 생산량 (g/ml)","Giá bán FABI":"FABI 판매가",
@@ -10200,7 +10202,7 @@ async function init(){
     db.doc("master/muahang").onSnapshot(d=>{const x=d.exists?d.data():null;D.mh=x?{items:x.items||{},rows:x.rows||{}}:{items:{},rows:{}};markSync("master")},err);
     db.collection("ky").onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=clone(d.data())});D.ky=m;KYS=clone(m);try{invOverlay()}catch(e){}pullPeriodCfg();markSync("ky")},err);
     /* số Bếp sản xuất: lấy từ tab Inventory trong cùng trang (xem tkFeed) */
-    db.doc("caidat/chung").onSnapshot(d=>{if(d.exists){const x=d.data();CFG.kyId=x.kyId||CFG.kyId;if(x.truVat!=null)CFG.truVat=x.truVat;if(x.vat!=null)CFG.vat=x.vat;
+    db.doc("caidat/chung").onSnapshot(d=>{if(d.exists){const x=d.data();CFG.kyId=x.kyId||CFG.kyId;if(x.vat!=null)CFG.vat=x.vat;
       if(x.gia&&!(D.ky[activeKy]&&D.ky[activeKy].cfg))PCFG.forEach(f=>{if(x[f]!=null)CFG[f]=x[f]});syncCfgInputs()}markSync("caidat")},err);
     db.doc("caidat/tuybien").onSnapshot(d=>{CUS=cusNorm(d.exists?d.data():null);CUS_PREV=clone(CUS);applyCus(true)},err);
     {let lsU=null,lsFull=false,lsSnap=null,lsT=0;
@@ -10602,22 +10604,22 @@ function renderCogs(k,ch){
   const groups={};rows.forEach(r=>{(groups[r.nhom||"Chưa phân nhóm"]=groups[r.nhom||"Chưa phân nhóm"]||[]).push(r)});
   const gnames=Object.keys(groups).sort((a,b)=>a==="Chưa phân nhóm"?1:b==="Chưa phân nhóm"?-1:cmpVi(a,b));
   if(!rows.length){$("#cogs-list").innerHTML='<div class="empty"><p>Không có sản phẩm khớp bộ lọc.</p></div>';return}
-  let h='<table><thead><tr><th>Sản phẩm<span class="kr">제품명</span></th><th class="n">Sản lượng<span class="kr">생산량</span></th><th class="n">Giá bán<span class="kr">판매가</span></th><th class="n">NVL / SP<span class="kr">원재료비/제품</span></th><th class="n">Chi phí vận hành SX / SP<span class="kr">제조간접비/제품</span></th><th class="n">Giá vốn / SP<span class="kr">매출원가/제품</span></th><th class="n">Tổng NVL<span class="kr">총 원재료비</span></th><th class="n">Tổng Chi phí vận hành SX<span class="kr">총 제조간접비</span></th><th class="n">% M/P<span class="kr">원가율</span></th><th class="n">% C/P<span class="kr">매출원가율</span></th><th>Cơ cấu<span class="kr">구성비</span></th></tr></thead><tbody>';
+  let h='<table><thead><tr><th>Sản phẩm<span class="kr">제품명</span></th><th class="n">Sản lượng<span class="kr">생산량</span></th><th class="n">Giá bán<span class="kr">판매가</span></th><th class="n">Giá trước VAT<span class="kr">부가세 제외 판매가</span></th><th class="n">NVL / SP<span class="kr">원재료비/제품</span></th><th class="n">Chi phí vận hành SX / SP<span class="kr">제조간접비/제품</span></th><th class="n">Giá vốn / SP<span class="kr">매출원가/제품</span></th><th class="n">Tổng NVL<span class="kr">총 원재료비</span></th><th class="n">Tổng Chi phí vận hành SX<span class="kr">총 제조간접비</span></th><th class="n">% M/P<span class="kr">원가율</span></th><th class="n">% C/P<span class="kr">매출원가율</span></th><th>Cơ cấu<span class="kr">구성비</span></th></tr></thead><tbody>';
   for(const g of gnames){
     const list=groups[g].sort((a,b)=>cmpVi(a.ten,b.ten));
     const gs=aggr(list);
-    h+='<tr class="grp"><td>'+esc(g)+' <span class="code">'+list.length+' SP</span></td><td class="n">'+f0.format(gs.sl)+'</td><td></td><td></td><td></td><td></td><td class="n">'+m0(gs.n)+'</td><td class="n">'+m0(gs.o)+'</td><td class="n">'+pillLv(gs.mp,S.mp)+'</td><td class="n">'+pillLv(gs.cp,S.cp)+'</td><td></td></tr>';
+    h+='<tr class="grp"><td>'+esc(g)+' <span class="code">'+list.length+' SP</span></td><td class="n">'+f0.format(gs.sl)+'</td><td></td><td></td><td></td><td></td><td></td><td class="n">'+m0(gs.n)+'</td><td class="n">'+m0(gs.o)+'</td><td class="n">'+pillLv(gs.mp,S.mp)+'</td><td class="n">'+pillLv(gs.cp,S.cp)+'</td><td></td></tr>';
     for(const r of list){
       const w1=r.net>0?Math.min(r.nvl/r.net,1)*100:0,w2=r.net>0?Math.min(r.oh/r.net,1-Math.min(r.nvl/r.net,1))*100:0;
       h+='<tr class="click" data-det="'+esc(r.id)+'"><td>'+esc(r.ten)+bpTag(r.ma)+(r.missing?' <span class="miss" title="'+r.missing+' dòng NVL chưa có giá">●</span>':"")+krN(r.ma,r.ten)+'<div class="code">'+esc(r.ma)+'</div></td>'+
-        '<td class="n">'+(r.sl?f0.format(r.sl):'<span class="code">0</span>')+'</td><td class="n">'+(r.gia?m0(r.gia):'<span class="miss">—</span>')+'</td>'+
+        '<td class="n">'+(r.sl?f0.format(r.sl):'<span class="code">0</span>')+'</td><td class="n">'+(r.gia?m0(r.gia):'<span class="miss">—</span>')+'</td><td class="n">'+(r.net>0?m0(r.net):'<span class="miss">—</span>')+'</td>'+
         '<td class="n">'+m0(r.nvl)+'</td><td class="n">'+(r.sl?m0(r.oh):'<span class="code">—</span>')+'</td><td class="n"><b>'+m0(r.cogs)+'</b></td>'+
         '<td class="n">'+m0(r.totNvl)+'</td><td class="n">'+m0(r.totOh)+'</td><td class="n">'+pillLv(r.mp,S.mp)+'</td><td class="n">'+(r.sl?pillLv(r.cp,S.cp):'<span class="code">—</span>')+'</td>'+
         '<td><div class="pbar'+(r.cp*100>S.cp+RU().band?" over":"")+'"><span class="a" style="width:'+w1+'%"></span><span class="b" style="left:'+w1+'%;width:'+w2+'%"></span></div></td></tr>';
     }
   }
   const T=aggr(rows);
-  h+='<tr class="tot"><td>Tổng cộng</td><td class="n">'+f0.format(T.sl)+'</td><td></td><td></td><td></td><td></td><td class="n">'+m0(T.n)+'</td><td class="n">'+m0(T.o)+'</td><td class="n">'+pillLv(T.mp,S.mp)+'</td><td class="n">'+pillLv(T.cp,S.cp)+'</td><td></td></tr>';
+  h+='<tr class="tot"><td>Tổng cộng</td><td class="n">'+f0.format(T.sl)+'</td><td></td><td></td><td></td><td></td><td></td><td class="n">'+m0(T.n)+'</td><td class="n">'+m0(T.o)+'</td><td class="n">'+pillLv(T.mp,S.mp)+'</td><td class="n">'+pillLv(T.cp,S.cp)+'</td><td></td></tr>';
   $("#cogs-list").innerHTML=h+"</tbody></table>";
 }
 
@@ -13643,7 +13645,7 @@ function openDet(id){
   const b0=D.dm[id];if(!b0)return;const b=(chStore()&&D.dv[dvKey(id,chStore())])||b0;detId=id;
   const k=curKy(),R=curReport(k),r=R.rows.find(x=>x.id===id),c=E.productCost(b,Object.assign({},D,{dm:chDm(chCur())}),CFG);
   $("#det-t").innerHTML=esc(r.ten)+bpTag(b.ma)+krN(b.ma,r.ten)+'<span class="code">'+esc(b.ma)+' · '+esc(r.nhom||"")+'</span>';
-  let h='<div class="kv">'+[["Giá bán",r.gia?m0(r.gia):"—"],["NVL / SP",m0(r.nvl)],["Chi phí vận hành SX / SP",r.sl?m0(r.oh):"—"],["Giá vốn / SP",m0(r.cogs)],["% M/P",pillLv(r.mp,safe().mp)],["% C/P",r.sl?pillLv(r.cp,safe().cp):"—"],["Sản lượng kỳ",f0.format(r.sl)]].map(x=>'<div><div class="l">'+x[0]+kr(x[0])+'</div><div class="v">'+x[1]+'</div></div>').join("")+'</div>';
+  let h='<div class="kv">'+[["Giá bán",r.gia?m0(r.gia):"—"],["Giá trước VAT",r.net>0?m0(r.net):"—"],["NVL / SP",m0(r.nvl)],["Chi phí vận hành SX / SP",r.sl?m0(r.oh):"—"],["Giá vốn / SP",m0(r.cogs)],["% M/P",pillLv(r.mp,safe().mp)],["% C/P",r.sl?pillLv(r.cp,safe().cp):"—"],["Sản lượng kỳ",f0.format(r.sl)]].map(x=>'<div><div class="l">'+x[0]+kr(x[0])+'</div><div class="v">'+x[1]+'</div></div>').join("")+'</div>';
   h+='<div class="panel scroll"><table><thead><tr><th>Mã'+kr("Mã")+'</th><th>Nguyên liệu<span class="kr">원재료명</span></th><th>ĐVT</th><th class="n">Đơn giá<span class="kr">원재료 단가</span></th><th class="n">Định lượng 1 SP<span class="kr">1개당 소요량</span></th><th class="n">Thành tiền'+kr("Thành tiền")+'</th><th class="n">Tỷ trọng'+kr("Tỷ trọng")+'</th></tr></thead><tbody>';
   const lines=c.lines.slice().sort((a,b)=>b.cost-a.cost);
   for(const x of lines){const l=x.l;h+='<tr'+(l.ma&&l.ma[0]!=="#"?' class="click" data-nl="'+esc(l.ma)+'"':"")+'><td>'+esc(l.ma)+'</td><td>'+esc(l.ten)+(l.ma&&D.mh.items[l.ma]&&D.mh.items[l.ma].ten!==l.ten?'<div class="code">'+esc(D.mh.items[l.ma].ten)+'</div>':"")+'</td><td>'+esc(l.dvt)+'</td><td class="n">'+(x.pi.p?mU(x.pi.p):"")+srcHtml(x.pi)+'</td><td class="n">'+f2.format(l.dl)+'</td><td class="n">'+m0(x.cost)+'</td><td class="n">'+(c.nvl?pc(x.cost/c.nvl):"")+'</td></tr>'}
@@ -15991,7 +15993,7 @@ $("#ru-exp").addEventListener("click",e=>{const b=e.target.closest("[data-rx]");
 function saveRules(){
   const vat=E.numv($("#ru-vat").value),mp=E.numv($("#ru-mp").value),cp=E.numv($("#ru-cp").value);
   if(!(vat>=0&&mp>0&&cp>0)){toast("Kiểm tra lại VAT và mức an toàn");return}
-  CFG.truVat=$("#ru-truvat").checked;CFG.vat=vat;CFG.antMP=mp;CFG.antCP=cp;saveCfg();
+  CFG.vat=vat;CFG.antMP=mp;CFG.antCP=cp;saveCfg();
   CUS.rules={band:E.numv($("#ru-band").value),drift:E.numv($("#ru-drift").value),minDays:E.numv($("#ru-days").value),exp:EXP.filter(x=>(x.ten||"").trim()).map(x=>({ten:x.ten.trim(),tyLe:isFinite(x.tyLe)?x.tyLe:100}))};
   saveCus();$("#d-rules").close();toast("Đã lưu quy tắc");schedule()}
 
