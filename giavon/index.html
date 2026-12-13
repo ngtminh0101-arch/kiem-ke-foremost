@@ -1504,10 +1504,10 @@ html[data-pd=dark] .ic.k-g{color:#4ADE80}html[data-pd=dark] .ic.k-r{color:#F8717
 <section id="v-cogs" class="hidden">
     <div id="cogs-note"></div>
     <div class="ledger" id="ledger">
-      <div class="safe" title="Mức an toàn %M/P và %C/P của kỳ">
-        <div class="inp"><label><span>M/P</span><input type="text" inputmode="decimal" id="safe-mp" aria-label="Mức an toàn % M/P"><i>%</i></label>
-        <label><span>C/P</span><input type="text" inputmode="decimal" id="safe-cp" aria-label="Mức an toàn % C/P"><i>%</i></label></div>
-        <ul class="lg"><li><b class="dot ok"></b><span>dưới mức<span class="kr">기준 이하</span></span></li><li><b class="dot warn"></b>±<span id="band-v">1</span></li><li><b class="dot bad"></b><span>vượt mức<span class="kr">기준 초과</span></span></li></ul></div>
+      <div class="safe" title="Ngưỡng giới hạn %M/P và %C/P của kỳ">
+        <div class="inp"><label><span>M/P</span><input type="text" inputmode="decimal" id="safe-mp" aria-label="Ngưỡng giới hạn % M/P"><i>%</i></label>
+        <label><span>C/P</span><input type="text" inputmode="decimal" id="safe-cp" aria-label="Ngưỡng giới hạn % C/P"><i>%</i></label></div>
+        <ul class="lg"><li><b class="dot ok"></b><span>trong ngưỡng<span class="kr">기준 이하</span></span></li><li><b class="dot warn"></b>±<span id="band-v">1</span></li><li><b class="dot bad"></b><span>vượt ngưỡng<span class="kr">기준 초과</span></span></li></ul></div>
       <div id="ledger-cells" style="display:contents"></div>
     </div>
     <div class="toolbar">
@@ -1522,7 +1522,7 @@ html[data-pd=dark] .ic.k-g{color:#4ADE80}html[data-pd=dark] .ic.k-r{color:#F8717
       <label class="chk"><input type="checkbox" id="c-all"><span>Hiện cả SP không sản xuất<span class="kr">미생산 제품도 표시</span></span></label>
 <div class="dd"><button type="button" class="ib dd-t" aria-haspopup="true" aria-expanded="false" aria-label="Xuất file" data-tip="Xuất file" data-kr="파일 내보내기"><svg class="ic k-c" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4"/><path d="M7.5 8.5L12 4l4.5 4.5"/><path d="M4 14v5.5h16V14"/></svg></button><div class="ddm hidden"><button class="btn" id="c-exp"><svg class="ic k-g" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M4 15h16M10 4v16"/></svg>Excel (.xlsx)<span class="kr">엑셀</span></button><button class="btn" id="c-pdf"><svg class="ic k-r" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8.5h5"/><path d="M9 13h6M9 16.5h4"/></svg>PDF<span class="kr">PDF</span></button><button class="btn" id="c-gs" title="Ghi báo cáo giá vốn kỳ đang xem vào Google Sheet riêng (COGS, Định mức, Đơn giá NVL, Định lượng SD, GAP), các sheet nối với nhau bằng công thức"><svg class="ic k-g" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8.5h5"/><path d="M9 12h7v5.5H9zM12.5 12v5.5M9 14.7h7"/></svg>Google Sheet<span class="kr">구글 시트</span></button></div></div>
     </div>
-    <div class="legend" style="margin:-4px 0 8px"><span><i style="background:var(--bar-nvl)"></i>NVL<span class="kr">원재료</span></span><span><i style="background:var(--bar-oh)"></i>Chi phí vận hành SX<span class="kr">제조간접비</span></span><span>Cả thanh = giá bán; vạch đỏ ở mép phải = %C/P vượt mức an toàn<span class="kr">막대 전체 = 판매가; 오른쪽 빨간 선 = %C/P 안전기준 초과</span></span></div>
+    <div class="legend" style="margin:-4px 0 8px"><span><i style="background:var(--bar-nvl)"></i>NVL<span class="kr">원재료</span></span><span><i style="background:var(--bar-oh)"></i>Chi phí vận hành SX<span class="kr">제조간접비</span></span><span>Cả thanh = giá bán; vạch đỏ ở mép phải = %C/P vượt ngưỡng giới hạn<span class="kr">막대 전체 = 판매가; 오른쪽 빨간 선 = %C/P 안전기준 초과</span></span></div>
     <div class="panel scroll" id="cogs-list"></div>
   </section>
 
@@ -8843,7 +8843,7 @@ window.__tkBoot=(function(boot){return function(root,host){
     <p class="code" style="margin:0 0 10px">Cấu hình được lưu chung trên claude.ai nên mọi người mở cùng đường dẫn đều thấy thay đổi. Cột hiển thị và bộ lọc mặc định chỉnh bằng nút “Cột &amp; bộ lọc” ở đầu mỗi tab.</p>
     <div class="cus-cards">
       <button class="cus-card" data-cus="menu"><b>Menu &amp; nhóm</b><span>Đổi tên, ẩn / hiện, sắp xếp tab và tạo nhóm menu riêng.</span></button>
-      <button class="cus-card" data-cus="rules"><b>Quy tắc tính &amp; ngưỡng</b><span>VAT, mức an toàn, ngưỡng cảnh báo, khoản chi phí mặc định của kỳ mới.</span></button>
+      <button class="cus-card" data-cus="rules"><b>Quy tắc tính &amp; ngưỡng</b><span>VAT, ngưỡng giới hạn %M/P và %C/P, ngưỡng cảnh báo, khoản chi phí mặc định của kỳ mới.</span></button>
       <button class="cus-card" data-del="open"><b>Chọn &amp; xoá dữ liệu</b><span>Chọn từng sản phẩm, định mức, giá chuẩn, tồn kho, sản lượng, kỳ… để xoá.</span></button>
       <button class="cus-card" data-cus="newrp"><b>Tạo báo cáo riêng</b><span>Chọn nguồn dữ liệu, cột, nhóm theo, sắp xếp và điều kiện lọc.</span></button>
     </div>
@@ -8874,10 +8874,10 @@ window.__tkBoot=(function(boot){return function(root,host){
     <h3 style="margin-top:0">Giá bán và VAT</h3>
     <div class="grid" style="align-items:end"><label class="chk" style="grid-column:span 2"><input type="checkbox" id="ru-truvat" checked disabled><span>Giá bán trên FABI đã gồm VAT. Doanh thu, %M/P và %C/P luôn tính trên giá trước VAT (giá bán ÷ (1 + thuế suất))</span></label>
       <div class="field"><label for="ru-vat">Thuế suất VAT (%)</label><input type="text" inputmode="decimal" id="ru-vat"></div></div>
-    <h3>Mức an toàn của kỳ đang xem</h3>
+    <h3>Ngưỡng giới hạn của kỳ đang xem</h3>
     <div class="grid"><div class="field"><label for="ru-mp">% M/P (NVL / giá trước VAT)</label><input type="text" inputmode="decimal" id="ru-mp"></div>
       <div class="field"><label for="ru-cp">% C/P (giá vốn / giá trước VAT)</label><input type="text" inputmode="decimal" id="ru-cp"></div>
-      <div class="field"><label for="ru-band">Dải vàng ± (điểm %)</label><input type="text" inputmode="decimal" id="ru-band"><div class="hint">Trong khoảng mức an toàn ± giá trị này hiện vàng</div></div></div>
+      <div class="field"><label for="ru-band">Dải vàng ± (điểm %)</label><input type="text" inputmode="decimal" id="ru-band"><div class="hint">Trong khoảng ngưỡng giới hạn ± giá trị này hiện vàng</div></div></div>
     <h3>Ngưỡng cảnh báo</h3>
     <div class="grid"><div class="field"><label for="ru-drift">Giá chuẩn lệch lần nhập gần nhất (%)</label><input type="text" inputmode="decimal" id="ru-drift"></div>
       <div class="field"><label for="ru-days">Cảnh báo kỳ ngắn hơn (ngày)</label><input type="text" inputmode="decimal" id="ru-days"><div class="hint">Khi có CPSX nhưng kỳ sản lượng ngắn hơn số ngày này</div></div></div>
@@ -9459,7 +9459,7 @@ const $=s=>document.querySelector(s);
 /* 04/12/2026: bảng lớn (Kiểm kê, Định mức, Vật tư) chỉ thay nội dung khi HTML thật sự khác lần vẽ trước. Trước đây mỗi lần có số mới (của mình hay người khác, kể cả tài liệu không liên quan) là dựng lại cả bảng 20.000 ô, máy đứng gần 1 giây. Nội dung vẫn là bảng đã vẽ (con đầu tiên chưa bị thay) mới được bỏ qua. */
 function putHtml(el,h){if(!el)return false;if(el.__ph===h&&el.__pf&&el.firstChild===el.__pf)return false;el.innerHTML=h;el.__ph=h;el.__pf=el.firstChild;return true}
 const D={kho:["Kho khô"],dmh:{on:false,items:{}},sp:{},cat:{},gb:{},mh:{items:{},rows:{}},gc:{},dm:{},dv:{},chs:[{id:"ch1",ten:"Cửa hàng 1"},{id:"ch2",ten:"Cửa hàng 2"},{id:"ch3",ten:"Cửa hàng 3"}],ky:{},per:{},ton:{},huy:{}};
-let CFG={kyId:"",gia:"chuan",bqTu:"",bqDen:"",phanBo:"deu",vat:8,antMP:35,antCP:80};
+let CFG={kyId:"",gia:"chuan",bqTu:"",bqDen:"",phanBo:"deu",vat:8,antMP:35,antCP:70};
 /* 11/12/2026: giá bán trên FABI luôn gồm VAT, nên doanh thu, %M/P, %C/P luôn tính trên giá trước VAT (giá bán / (1 + VAT)) cho cả Bakery và Drink. truVat cố định true: cài đặt cũ lưu false, khôi phục nhật ký hay bản lưu trên máy đều không tắt được, nên không bao giờ trừ VAT hai lần hay quên trừ. */
 Object.defineProperty(CFG,"truVat",{get:()=>true,set(){},enumerable:true});
 let db=null,downloads=null,mode="loading";
@@ -9561,7 +9561,7 @@ function lsHookSet(path,data){
 const spN=x=>({ten:(x&&x.ten)||"",nhom:(x&&x.nhom)||"",loai:(x&&x.loai)||"",dvt:(x&&x.dvt)||"",gia:(x&&x.gia)||0});
 const cfgPick=()=>({truVat:CFG.truVat,vat:CFG.vat,gia:CFG.gia,phanBo:CFG.phanBo,bqTu:CFG.bqTu||"",bqDen:CFG.bqDen||"",antMP:CFG.antMP,antCP:CFG.antCP});
 function lsCfgSync(){CFGP={ky:activeKy,v:cfgPick()}}
-function lsCfg(){const cur=cfgPick();if(CFGP&&CFGP.ky===activeKy&&!lsSame(CFGP.v,cur))lsLog("cfg",activeKy||"*",CFGP.v,cur,{lb:"Cách tính & mức an toàn"});CFGP={ky:activeKy,v:cur}}
+function lsCfg(){const cur=cfgPick();if(CFGP&&CFGP.ky===activeKy&&!lsSame(CFGP.v,cur))lsLog("cfg",activeKy||"*",CFGP.v,cur,{lb:"Cách tính & ngưỡng giới hạn"});CFGP={ky:activeKy,v:cur}}
 function lsCus(o){const p=CUS_PREV;CUS_PREV=clone(o);if(!p)return;
   const nm={menu:"Menu & nhóm",cols:"Cột hiển thị",defs:"Bộ lọc mặc định",rules:"Quy tắc & ngưỡng"};
   Object.keys(nm).forEach(s=>{if(!lsSame(p[s],o[s]))lsLog("cus",s,p[s]==null?{}:p[s],o[s]==null?{}:o[s],{lb:nm[s],ky:""})});
@@ -9664,8 +9664,8 @@ $("#ls-q").addEventListener("input",schedQ);$("#ls-k").addEventListener("change"
 function aggr(list){const s={sl:0,n:0,o:0,rev:0,mp:NaN,cp:NaN,oh:NaN};let c=0,a1=0,a2=0,a3=0;
   list.forEach(r=>{s.sl+=r.sl;s.n+=r.totNvl;s.o+=r.totOh;s.rev+=r.net*r.sl;if(r.net>0){c++;a1+=r.nvl/r.net;a2+=r.cogs/r.net;a3+=r.oh/r.net}});
   if(c){s.mp=a1/c;s.cp=a2/c;s.oh=a3/c}return s}
-/* mức an toàn %M/P, %C/P (theo kỳ): dưới mức −1 điểm = xanh, trong khoảng ±1 = vàng, vượt mức +1 = đỏ */
-function safe(){const mp=parseFloat(CFG.antMP),cp=parseFloat(CFG.antCP);return{mp:isFinite(mp)?mp:35,cp:isFinite(cp)?cp:80}}
+/* ngưỡng giới hạn %M/P, %C/P (theo kỳ): dưới ngưỡng −1 điểm = xanh, trong khoảng ±1 = vàng, vượt ngưỡng +1 = đỏ */
+function safe(){const mp=parseFloat(CFG.antMP),cp=parseFloat(CFG.antCP);return{mp:isFinite(mp)?mp:35,cp:isFinite(cp)?cp:70}}
 function lv(ratio,lim){if(!isFinite(ratio))return"";const v=ratio*100,b=RU().band;return v>lim+b?"bad":v>=lim-b?"warn":"ok"}
 function pillLv(ratio,lim){if(!isFinite(ratio))return'<span class="code">—</span>';return'<span class="pill '+lv(ratio,lim)+'">'+pc(ratio)+'</span>'}
 const SRC={chuan:"chuẩn",gn:"nhập gần nhất",bq:"BQ",nk:"nhập kỳ này",nkt:"nhập kỳ trước",free:"không tính",none:"thiếu giá",btp:"BTP",btpest:"BTP (SL mẻ ước tính)",loop:"tham chiếu vòng"};
@@ -10639,11 +10639,11 @@ function flowHtml(k,R){
   return cards.map(x=>'<button class="fcard" data-go="'+x.tab+'" style="border-top-color:'+x.c+'"><span class="ft">'+x.t+'</span><span class="fv">'+esc(x.v)+'</span><span class="fs'+(x.bad?" miss":"")+'">'+esc(x.s)+'</span>'+(x.u?'<span class="fu">'+ago(x.u)+'</span>':"")+'<span class="fgo">Mở tab</span></button>').join('<span class="fplus" aria-hidden="true">+</span>')+
     '<span class="fplus" aria-hidden="true">=</span><div class="fcard res"><span class="ft">Giá vốn (COGS)</span><span class="fv">'+m0(R.rows.filter(r=>r.sl>0).reduce((s,r)=>s+r.totCogs,0))+' đ</span><span class="fs">Tự tính lại ngay khi 4 tab bên trái thay đổi</span></div>';
 }
-/* ---------- mức an toàn ---------- */
+/* ---------- ngưỡng giới hạn ---------- */
 function syncSafeInputs(){const S=safe();[["#safe-mp",S.mp],["#safe-cp",S.cp]].forEach(([s,v])=>{const el=$(s);if(el&&document.activeElement!==el)el.value=String(v).replace(".",",")})}
 function commitSafe(){const mp=E.numv($("#safe-mp").value),cp=E.numv($("#safe-cp").value);
-  if(!(mp>0)||!(cp>0)){toast("Mức an toàn phải lớn hơn 0");syncSafeInputs();return}
-  if(mp===safe().mp&&cp===safe().cp)return;CFG.antMP=mp;CFG.antCP=cp;saveCfg();toast("Đã cập nhật mức an toàn cho kỳ này")}
+  if(!(mp>0)||!(cp>0)){toast("Ngưỡng giới hạn phải lớn hơn 0");syncSafeInputs();return}
+  if(mp===safe().mp&&cp===safe().cp)return;CFG.antMP=mp;CFG.antCP=cp;saveCfg();toast("Đã cập nhật ngưỡng giới hạn cho kỳ này")}
 ["#safe-mp","#safe-cp"].forEach(s=>{$(s).addEventListener("change",commitSafe);$(s).addEventListener("keydown",e=>{if(e.key==="Enter")e.target.blur()})});
 
 /* thông tin sản phẩm (mã món, nhóm, loại, ĐVT, giá bán theo kỳ) nay nằm chung trong tab Danh mục hàng (xem renderDm / openDmh) */
@@ -14058,7 +14058,7 @@ function styleTable(ws,r0,r1,cols){
   const rng=XLSX.utils.decode_range(ws["!ref"]);rng.e.r=Math.max(rng.e.r,r1);rng.e.c=Math.max(rng.e.c,cols.length-1);ws["!ref"]=XLSX.utils.encode_range(rng);
   ws["!rows"]=ws["!rows"]||[];ws["!rows"][r0]={hpt:32};
 }
-/* tô màu chữ ô tỷ lệ % (không tô nền, giống PDF): đỏ vượt mức, vàng trong dải, xanh dưới mức */
+/* tô màu chữ ô tỷ lệ % (không tô nền, giống PDF): đỏ vượt ngưỡng, vàng trong dải, xanh dưới ngưỡng */
 function tintPct(ws,r,c,v,lim){const P=pal(),cell=cellAt(ws,r,c);if(v===""||v==null||!isFinite(v))return;
   const bnd=RU().band,[fg,bg]=v>lim+bnd?[P.bad,P.badSoft]:v>=lim-bnd?[P.brown,P.amberSoft]:[P.teal,P.tealSoft];
   cell.s=Object.assign({},cell.s,{font:Object.assign({},cell.s&&cell.s.font,{bold:true,color:{rgb:fg}})})}
@@ -14255,7 +14255,7 @@ $("#c-exp").onclick=async()=>{
   const V=cogsView(),k=V.k,R=V.R,wb=XLSX.utils.book_new();
   const idsF=new Set(V.rows.map(r=>r.id));
   /* COGS */
-  const cogs=[["COGS - GIÁ VỐN THÀNH PHẨM - 제품매출원가"],["Kỳ: "+(k?k.ten:"")+" · Đơn giá: "+methGia()+" · Phân bổ Chi phí vận hành SX: "+METH_PB[R.method]+" · Mức an toàn: M/P "+safe().mp+"%, C/P "+safe().cp+"%"+" · M/P = NVL/giá bán, C/P = giá vốn/giá bán; dòng tổng là bình quân % của các sản phẩm"+(V.filtered?" · Đã lọc theo màn hình":"")],
+  const cogs=[["COGS - GIÁ VỐN THÀNH PHẨM - 제품매출원가"],["Kỳ: "+(k?k.ten:"")+" · Đơn giá: "+methGia()+" · Phân bổ Chi phí vận hành SX: "+METH_PB[R.method]+" · Ngưỡng giới hạn: M/P "+safe().mp+"%, C/P "+safe().cp+"%"+" · M/P = NVL/giá bán, C/P = giá vốn/giá bán; dòng tổng là bình quân % của các sản phẩm"+(V.filtered?" · Đã lọc theo màn hình":"")],
     [],[],[],
     ["NHÓM - 상품 분류","Mã","TÊN SẢN PHẨM - 제품명","Sản lượng - 생산량","PRICE (VND)","MATERIAL COST (VND)","PRODUCTION OVERHEAD","COGS (VND)","TOTAL MATERIAL COST (VND)","TOTAL PRODUCTION OVERHEAD","% M/P","% C/P"]];
   const kind={};
@@ -14653,7 +14653,7 @@ function gvgWrite(G,ids,stamp){
       i=j}
     /* định dạng số riêng của từng ô (vd. dòng tỷ lệ % cửa hàng ở Chi phí vận hành) */
     S.rows.forEach((r,i)=>{if(r.pf)Object.keys(r.pf).forEach(c=>{const nf=GVG_NF[r.pf[c]];if(nf)out.push({repeatCell:{range:rg(4+i,5+i,+c,+c+1),cell:{userEnteredFormat:{numberFormat:nf}},fields:"userEnteredFormat.numberFormat"}})})});
-    /* COGS: màu cột %M/P và %C/P như trong app (mức an toàn của kỳ ±dải): vượt mức+dải = đỏ, trong dải = xanh cyan, dưới mức−dải = xanh lá */
+    /* COGS: màu cột %M/P và %C/P như trong app (ngưỡng giới hạn của kỳ ±dải): vượt ngưỡng+dải = đỏ, trong dải = xanh cyan, dưới ngưỡng−dải = xanh lá */
     if(key==="cogs"&&nav){const sf=safe(),bn=RU().band,cr=(c,lim)=>{const rng=[rg(4,end,c,c+1)],ref=gvgCol(c)+"5",v=Math.round(lim*100),w=Math.round(bn*100),
         cf=(f,col)=>out.push({addConditionalFormatRule:{index:0,rule:{ranges:rng,booleanRule:{condition:{type:"CUSTOM_FORMULA",values:[{userEnteredValue:f}]},format:{textFormat:{bold:true,foregroundColorStyle:{rgbColor:col}}}}}}});
         /* số nguyên (ref×10000) để không phụ thuộc dấu thập phân của ngôn ngữ file */
@@ -15036,7 +15036,7 @@ $("#c-pdf").onclick=()=>{
     g.list.forEach(r=>lines.push('<tr><td class="l">'+esc(r.ten)+'</td><td class="c">'+esc(r.ma)+'</td><td>'+f0.format(r.sl)+'</td><td>'+(r.gia?m0(r.gia):"—")+'</td><td>'+m0(r.nvl)+'</td><td>'+(r.sl?m0(r.oh):"—")+'</td><td><b>'+m0(r.cogs)+'</b></td><td>'+m0(r.totNvl)+'</td><td>'+m0(r.totOh)+'</td>'+pcell(r.mp,S.mp)+(r.sl?pcell(r.cp,S.cp):'<td>—</td>')+'</tr>'))});
   lines.push('<tr class="t"><td class="l" colspan="2">TỔNG CỘNG</td><td>'+f0.format(V.T.sl)+'</td><td></td><td></td><td></td><td></td><td>'+m0(V.T.n)+'</td><td>'+m0(V.T.o)+'</td>'+pcell(V.T.mp,S.mp)+pcell(V.T.cp,S.cp)+'</tr>');
   makePdf({btn:$("#c-pdf"),title:"BÁO CÁO GIÁ VỐN THÀNH PHẨM (COGS)",short:k?k.ten:"",sign:true,file:"Baocaosanxuat_GiaVon_"+expStamp()+".pdf",
-    meta:esc(k?k.ten:"Chưa chọn kỳ")+' · Đơn giá: '+methGia()+' · Phân bổ Chi phí vận hành SX: '+METH_PB[R.method]+' · Mức an toàn: M/P '+S.mp+'%, C/P '+S.cp+'%'+(V.filtered?" · Đã lọc theo màn hình":""),
+    meta:esc(k?k.ten:"Chưa chọn kỳ")+' · Đơn giá: '+methGia()+' · Phân bổ Chi phí vận hành SX: '+METH_PB[R.method]+' · Ngưỡng giới hạn: M/P '+S.mp+'%, C/P '+S.cp+'%'+(V.filtered?" · Đã lọc theo màn hình":""),
     kpis:[["Sản lượng",f0.format(V.T.sl)],["Chi phí NVL",m0(V.T.n)],["Chi phí vận hành SX",m0(V.T.o)],["Giá vốn (COGS)",m0(V.T.n+V.T.o)]],kpiCols:4,
     head:'<tr><th class="l">Sản phẩm</th><th>Mã</th><th>Sản lượng</th><th>Giá bán</th><th>NVL / SP</th><th>Chi phí vận hành SX / SP</th><th>Giá vốn / SP</th><th>Tổng NVL</th><th>Tổng Chi phí vận hành SX</th><th>% M/P</th><th>% C/P</th></tr>',lines});
 };
@@ -15207,7 +15207,7 @@ $("#th-pdf").onclick=()=>{
 /* Mỗi kỳ được tính bằng đúng cách tính đơn giá / phân bổ CPSX đã lưu cho kỳ đó (k.cfg); kỳ đang chọn dùng cấu hình hiện hành. */
 const PT={a:"",b:"",auto:true,sig:""};
 function ptCfg(id){const k=D.ky[id];if(id===CFG.kyId)return CFG;return Object.assign({},CFG,(k&&k.cfg)||{},{gkKy:id})}
-function ptSafe(cfg){const mp=parseFloat(cfg.antMP),cp=parseFloat(cfg.antCP);return{mp:isFinite(mp)?mp:35,cp:isFinite(cp)?cp:80}}
+function ptSafe(cfg){const mp=parseFloat(cfg.antMP),cp=parseFloat(cfg.antCP);return{mp:isFinite(mp)?mp:35,cp:isFinite(cp)?cp:70}}
 function ptOrder(){return Object.keys(D.ky).sort((x,y)=>cmpVi(D.ky[x].den||D.ky[x].tu||"",D.ky[y].den||D.ky[y].tu||"")||cmpVi(x,y))}
 let _ptC={rv:-1,m:{}};
 function ptReport(id){
@@ -15992,7 +15992,7 @@ $("#ru-exp").addEventListener("input",e=>{const t=e.target,i=+t.dataset.i;if(t.d
 $("#ru-exp").addEventListener("click",e=>{const b=e.target.closest("[data-rx]");if(b){EXP.splice(+b.dataset.rx,1);drawExp()}});
 function saveRules(){
   const vat=E.numv($("#ru-vat").value),mp=E.numv($("#ru-mp").value),cp=E.numv($("#ru-cp").value);
-  if(!(vat>=0&&mp>0&&cp>0)){toast("Kiểm tra lại VAT và mức an toàn");return}
+  if(!(vat>=0&&mp>0&&cp>0)){toast("Kiểm tra lại VAT và ngưỡng giới hạn");return}
   CFG.vat=vat;CFG.antMP=mp;CFG.antCP=cp;saveCfg();
   CUS.rules={band:E.numv($("#ru-band").value),drift:E.numv($("#ru-drift").value),minDays:E.numv($("#ru-days").value),exp:EXP.filter(x=>(x.ten||"").trim()).map(x=>({ten:x.ten.trim(),tyLe:isFinite(x.tyLe)?x.tyLe:100}))};
   saveCus();$("#d-rules").close();toast("Đã lưu quy tắc");schedule()}
@@ -16595,7 +16595,7 @@ html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#
   .toolbar>.btn,.toolbar>.dd{flex:1 1 calc(50% - 4px)!important;min-width:0}
   .toolbar>.dd>.btn{width:100%}
   .toolbar>label:has(input[type=checkbox]){flex:1 1 100%}
-  /* ô tổng hợp Giá vốn: một hàng ngang mỏng, vuốt sang để xem tiếp; mức an toàn M/P, C/P xếp cuối hàng */
+  /* ô tổng hợp Giá vốn: một hàng ngang mỏng, vuốt sang để xem tiếp; ngưỡng giới hạn M/P, C/P xếp cuối hàng */
   .ledger{flex-wrap:nowrap!important;overflow-x:auto;gap:6px!important;padding-bottom:2px!important;-webkit-overflow-scrolling:touch}
   .ledger::-webkit-scrollbar{display:none}
   #ledger-cells>div{flex:0 0 auto;padding:5px 10px!important;min-height:0!important;border-radius:8px!important;border-top-width:2px!important;max-width:210px}
