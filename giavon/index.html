@@ -10413,7 +10413,7 @@ function checks(){
   out.push({id:"dltext",title:"Định lượng không phải số",n:txtLines.length,soft:true,
     why:"Các dòng ghi định lượng dạng chữ (VD: “Full”, để trống) đang được tính 0. Nếu nguyên liệu có giá (như đá viên mua ngoài), hãy điền số gram/ml cụ thể.",
     head:["Sản phẩm","Nguyên liệu","Mã NVL","Ghi trong file"],rows:txtLines.map(x=>({act:"bom:"+E.docId(x.b.ma),c:[x.b.ma+" · "+x.b.ten,x.l.ten,x.l.ma,x.l.dlText]}))});
-  const drift=[];for(const c in D.gc){const lp=E.latestPurchase(c,D);if(lp&&D.gc[c]>0){const d=lp[4]/D.gc[c]-1;if(Math.abs(d)>RU().drift/100)drift.push({c,d,lp})}}
+  const drift=[];for(const c in D.gc){const lp=lastBuy(c);if(lp&&D.gc[c]>0){const d=lp[4]/D.gc[c]-1;if(Math.abs(d)>RU().drift/100)drift.push({c,d,lp})}}
   drift.sort((a,b)=>Math.abs(b.d)-Math.abs(a.d));
   out.push({id:"drift",title:RU().drift===5?"Giá chuẩn lệch hơn 5% so với lần nhập gần nhất":"Giá chuẩn lệch hơn "+RU().drift+"% so với lần nhập gần nhất",n:drift.length,soft:true,
     why:"Giá chuẩn đang lấy theo dòng đầu tiên của mỗi mã trong ĐGNL (giống hàm VLOOKUP trong file), không phải lần nhập mới nhất. Xem xét cập nhật nếu giá đã thay đổi thật.",
@@ -10742,13 +10742,13 @@ $("#bom-list").addEventListener("keydown",e=>{if(e.key!=="Enter")return;const t=
 function allMatCodes(){const s=new Set(Object.keys(D.mh.rows).filter(c=>!isBB(c)));Object.keys(D.gc).forEach(c=>s.add(c));for(const id in D.dm)for(const l of D.dm[id].dong||[])if(l.ma&&l.ma[0]!=="#")s.add(l.ma);return[...s].filter(c=>!isBB(c))}
 function renderNl(k){
   const gkO=gkOn(activeKy),gkI=gkO?gkIdx(activeKy):null;
-  $("#p-meth").value=CFG.gia;$("#p-meth").disabled=gkO;document.querySelectorAll(".field.bq").forEach(e=>e.classList.toggle("hidden",gkO||CFG.gia!=="bq"));
+  {const sel=$("#p-meth");let o=sel.querySelector('option[value="gk"]');if(gkO&&!o){o=document.createElement("option");o.value="gk";o.textContent="Bình quân nhập mua của kỳ (áp dụng từ kỳ 11/2026)";sel.appendChild(o)}if(!gkO&&o)o.remove();sel.value=gkO?"gk":CFG.gia;sel.disabled=gkO}document.querySelectorAll(".field.bq").forEach(e=>e.classList.toggle("hidden",gkO||CFG.gia!=="bq"));
   $("#p-gk").classList.toggle("hidden",!gkO);
   if(gkO)$("#p-gk").innerHTML='Từ kỳ tháng 11/2026, đơn giá mỗi mã = <b>bình quân nhập mua của kỳ</b> (Σ thành tiền ÷ Σ SL quy đổi ra ĐVT của mã ở Tổng hợp nhập, không tính dòng DV). Kỳ không nhập mã đó thì lấy bình quân của <b>kỳ gần nhất trước đó có nhập</b>, không có thì lấy <b>giá chuẩn</b>. Cột “Đang dùng để tính” ghi rõ nguồn; rê chuột để xem phép tính. Lựa chọn bên trên chỉ áp dụng cho các kỳ trước tháng 11/2026.'+(gkI&&gkI.wait?' <span class="code">Đang tải nhập mua các kỳ trước…</span>':'');
   const U=usageE(k,gbpDmIds()),q=$("#n-q").value.trim().toLowerCase(),f=$("#n-f").value,so=$("#n-sort").value;
   const usedIn={};for(const id of gbpDmIds())for(const l of D.dm[id].dong||[])if(l.ma&&!isBB(l.ma))(usedIn[l.ma]=usedIn[l.ma]||new Set()).add(D.dm[id].ma);
-  let list=allMatCodes().map(c=>{const pi=E.priceOf(c,D,CFG),lp=E.latestPurchase(c,D),gc=D.gc[c]||0,u=U[c];
-    return{c,ten:matName(c),dvt:matDvt(c),pi,lp,gc,drift:lp&&gc>0?lp[4]/gc-1:NaN,qty:u?u.qty:0,val:u?u.val:0,n:usedIn[c]?usedIn[c].size:0}});
+  let list=allMatCodes().map(c=>{const pi=E.priceOf(c,D,CFG),lp=lastBuy(c),gc=D.gc[c]||0,u=U[c];
+    return{c,ten:matName(c),dvt:matDvt(c),pi,lp,gc,drift:nlDrift(pi,lp,gc),qty:u?u.qty:0,val:u?u.val:0,n:usedIn[c]?usedIn[c].size:0}});
   const bmG=matBpMap();list=list.filter(x=>gbpHas(bmG[x.c]||"")&&(f==="all"||(f==="used"&&x.n)||(f==="none"&&x.n&&x.pi.src==="none")||(f==="drift"&&Math.abs(x.drift)>RU().drift/100))&&(!q||x.c.toLowerCase().includes(q)||(x.ten||"").toLowerCase().includes(q)));
   list.sort(so==="val"?(a,b)=>b.val-a.val||cmpVi(a.c,b.c):(a,b)=>cmpVi(a.c,b.c));
   if(!allMatCodes().length){$("#nl-list").innerHTML='<div class="empty"><p>Chưa có đơn giá. Nhập sheet ĐGNL (chi tiết mua hàng xuất từ MISA).</p><button class="btn amber" data-act="import"><svg class="ic k-c" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4 14v5.5h16V14"/></svg>Nhập file Excel</button></div>';return}
@@ -10756,7 +10756,7 @@ function renderNl(k){
   for(const x of list.slice(0,600)){
     h+='<tr class="click" data-nl="'+esc(x.c)+'"><td>'+esc(x.c)+'</td><td>'+esc(x.ten)+krN(x.c,x.ten)+'</td><td>'+esc(x.dvt)+'</td><td class="n">'+(x.gc?mU(x.gc):'<span class="code">—</span>')+'</td>'+
       '<td class="n">'+(x.lp?mU(x.lp[4])+'<div class="code">'+dmy(x.lp[0])+'</div>':'<span class="code">—</span>')+'</td>'+
-      '<td class="n">'+(isFinite(x.drift)&&Math.abs(x.drift)>0.005?'<span class="'+(x.drift>0?"up":"down")+'">'+(x.drift>0?"+":"")+pc(x.drift)+'</span>':"")+'</td>'+
+      '<td class="n">'+(isFinite(x.drift)&&Math.abs(x.drift)>0.005?'<span class="'+(Math.abs(x.drift)>RU().drift/100?(x.drift>0?"up":"down"):"code")+'" title="So với giá chuẩn '+esc(mU(x.gc))+'">'+(x.drift>0?"+":"−")+pc(Math.abs(x.drift))+'</span>':"")+'</td>'+
       '<td class="n"><b>'+(x.pi.p?mU(x.pi.p):"")+'</b>'+srcHtml(x.pi)+'</td>'+
       '<td class="n">'+(x.qty?f0.format(x.qty)+" "+esc(x.dvt):"")+'</td><td class="n">'+(x.val?m0(x.val):"")+'</td><td class="n">'+(x.n?x.n+" SP":'<span class="code">—</span>')+'</td></tr>'}
   $("#nl-list").innerHTML=h+'</tbody></table>'+(list.length>600?'<div class="empty">Đang hiện 600/'+list.length+' mã, hãy lọc thêm.</div>':list.length?"":'<div class="empty"><p>Không có mã khớp bộ lọc.</p></div>');
@@ -11632,6 +11632,16 @@ function gkIdx(id){id=id||activeKy;if(_gk.rv!==RV)_gk={rv:RV,m:{},mm:{}};if(_gk.
     if(r.wait)nmphLoad()}
   return _gk.m[id]=r}
 D.gkf=gkIdx;
+/* lần nhập gần nhất của một mã: lấy mới nhất giữa Đơn giá NVL (MISA) và Chi tiết nhập mua của các kỳ đã tải (kỳ đang mở + kỳ trước), trả về [ngày,,,,đơn giá theo ĐVT của mã] như E.latestPurchase */
+let _lb={rv:-1,ky:null,m:null};
+function lastBuyIdx(){if(_lb.rv===RV&&_lb.ky===activeKy&&_lb.m)return _lb.m;const CL=nmCatLow(),m={};
+  const scan=items=>{for(const id in items||{}){const l=items[id];if(!l||!l.ma||!l.ngay||nmIsDv(l))continue;const key=CL[String(l.ma).trim().toLowerCase()];if(!key)continue;
+    const q=(+l.sl||0)*nmHs(l),v=+l.tt||0;if(!(q>0&&v>0))continue;const b=m[key];if(!b||l.ngay>b[0])m[key]=[l.ngay,"","","",v/q,String(l.ncc||"").trim()]}};
+  if(dataLoaded)scan(D.nmct);for(const x in NMPH)if(x!==activeKy&&NMPH[x])scan(NMPH[x].items);
+  _lb={rv:RV,ky:activeKy,m};return m}
+function lastBuy(c){const a=E.latestPurchase(c,D),b=lastBuyIdx()[c];if(!b)return a;if(!a)return b;return String(b[0])>String(a[0]||"")?b:a}
+/* % lệch so với giá chuẩn: so giá đang dùng để tính (khi không phải giá chuẩn), không có thì so lần nhập gần nhất */
+function nlDrift(pi,lp,gc){if(!(gc>0))return NaN;if(pi&&pi.p>0&&pi.src!=="chuan"&&pi.src!=="none")return pi.p/gc-1;return lp&&lp[4]>0?lp[4]/gc-1:NaN}
 async function nmphLoad(){if(NMPH_BUSY)return;const ids=Object.keys(D.ky).filter(x=>x!==activeKy&&!NMPH[x]&&!D.ky[x].__r);if(!ids.length)return;NMPH_BUSY=true;
   try{for(const id of ids){
     if(!db){const p=D.per[id];NMPH[id]={items:(p&&p.nmct)||{}};continue}
@@ -13446,10 +13456,10 @@ function kkDone(){const ls=$("#kk-list");if(ls)ls.style.opacity=""}
 document.addEventListener("click",function(e){const b=e.target.closest&&e.target.closest("[data-kkky]");if(!b||b.disabled)return;const id=b.getAttribute("data-kkky");if(id){const bx=b.closest(".kknav"),tt=bx&&bx.querySelector(".kkttl");if(tt&&D.ky[id])tt.innerHTML="<b>"+esc(D.ky[id].ten||id)+"</b>";const ls=$("#kk-list");if(ls)ls.style.opacity=".45";CFG.kyId=id;saveCfg()}});
 $("#c-pb").onchange=e=>{if(!activeKy){toast("Chọn kỳ trước khi đổi cách phân bổ");e.target.value=CFG.phanBo;return}CFG.phanBo=e.target.value;saveCfg();toast("Đã đổi cách phân bổ của kỳ "+((D.ky[activeKy]&&D.ky[activeKy].ten)||activeKy))};
 $("#c-pbinfo").onclick=()=>go("kp");
-$("#p-meth").onchange=e=>{CFG.gia=e.target.value;saveCfg();toast("Đã đổi cách tính đơn giá · Giá vốn đã cập nhật")};
+$("#p-meth").onchange=e=>{if(e.target.value==="gk")return;CFG.gia=e.target.value;saveCfg();toast("Đã đổi cách tính đơn giá · Giá vốn đã cập nhật")};
 $("#p-tu").onchange=e=>{CFG.bqTu=e.target.value;saveCfg()};
 $("#p-den").onchange=e=>{CFG.bqDen=e.target.value;saveCfg()};
-function syncCfgInputs(){lsCfgSync();$("#c-pb").value=CFG.phanBo;{const v=$("#c-pbinfo-v");if(v)v.textContent=METH_PB[CFG.phanBo]||METH_PB.deu}$("#p-meth").value=CFG.gia;$("#p-tu").value=CFG.bqTu||"";$("#p-den").value=CFG.bqDen||""}
+function syncCfgInputs(){lsCfgSync();$("#c-pb").value=CFG.phanBo;{const v=$("#c-pbinfo-v");if(v)v.textContent=METH_PB[CFG.phanBo]||METH_PB.deu}$("#p-meth").value=gkOn(activeKy)&&$("#p-meth").querySelector('option[value="gk"]')?"gk":CFG.gia;$("#p-tu").value=CFG.bqTu||"";$("#p-den").value=CFG.bqDen||""}
 /* 02/12/2026: ô tìm kiếm chờ người dùng ngừng gõ ~180 ms rồi mới vẽ lại (trước đây mỗi phím vẽ lại cả bảng, gây đứng hình) */
 function schedQ(){clearTimeout(schedQ.t);schedQ.t=setTimeout(schedule,180)}
 ["#c-q","#b-q","#n-q","#th-q","#dm-q"].forEach(s=>$(s).addEventListener("input",schedQ));
@@ -14934,7 +14944,7 @@ async function allxBuild(keys,forPdf){
       nl:async()=>{if(!allMatCodes().length)return null;
         const U=usageE(k,gbpDmIds()),bm=matBpMap(),list=allMatCodes().filter(c=>gbpHas(bm[c]||"")).sort(cmpVi);
         const rows=[["ĐƠN GIÁ NGUYÊN VẬT LIỆU"],["Kỳ: "+kyName],[],["Mã","Tên hàng","ĐVT","Giá chuẩn","Nhập gần nhất","Ngày nhập gần nhất","Đang dùng để tính","Nguồn giá","SD trong kỳ","Giá trị SD"]];
-        list.forEach(c=>{const pi=E.priceOf(c,D,CFG),lp=E.latestPurchase(c,D),gc=D.gc[c]||0,u=U[c];
+        list.forEach(c=>{const pi=E.priceOf(c,D,CFG),lp=lastBuy(c),gc=D.gc[c]||0,u=U[c];
           rows.push([c,matName(c),matDvt(c),gc||"",lp?r2(lp[4]):"",lp?dmy(lp[0]):"",pi.p?r2(pi.p):"",srcLbl(pi),u&&u.qty?r2(u.qty):"",u&&u.val?r2(u.val):""])});
         const ws=sheet(rows,[16,44,8,14,14,16,16,18,14,16]);styleTitle(ws,0,10);styleNote(ws,1);
         styleTable(ws,3,rows.length-1,[{},{},{align:"center"},{align:"right",fmt:M},{align:"right",fmt:M},{align:"center"},{align:"right",fmt:M},{},{align:"right",fmt:M},{align:"right",fmt:Q}]);
@@ -16054,10 +16064,10 @@ const RP_SRC={
   bom:{name:"Định mức (từng dòng nguyên liệu)",cols:[["sp","Mã món","s"],["tensp","Tên sản phẩm","s"],["nhom","Nhóm","s"],["bp","Bộ phận","s"],["ma","Mã NVL","s"],["ten","Tên NVL","s"],["dvt","ĐVT","s"],["dl","Định lượng","n"]],
     dflt:{cols:["sp","tensp","ma","ten","dvt","dl"],fl:[],sort:"",dir:"asc"},
     rows(){const out=[];for(const id in D.dm){const b=D.dm[id],sp=D.sp[b.ma];if((b.bp==="bar"?"bar":"bakery")!==GBP)continue;(b.dong||[]).forEach(l=>out.push({sp:b.ma,tensp:(sp&&sp.ten)||b.ten||"",nhom:(sp&&sp.nhom)||b.nhom||"",bp:b.bp==="bar"?"Drink":"Bakery",ma:l.ma||"",ten:l.tenKT||l.ten||"",dvt:l.dvt||"",dl:l.dl||0}))}return out}},
-  nl:{name:"Đơn giá nguyên vật liệu",cols:[["ma","Mã NVL","s"],["ten","Tên NVL","s"],["dvt","ĐVT","s"],["gia","Đơn giá đang dùng","m"],["gc","Giá chuẩn","m"],["lastp","Giá nhập gần nhất","m"],["drift","Lệch chuẩn / nhập","p"],["qty","Lượng dùng trong kỳ","n"],["val","Giá trị dùng trong kỳ","m"],["n","Số SP dùng","n"]],
+  nl:{name:"Đơn giá nguyên vật liệu",cols:[["ma","Mã NVL","s"],["ten","Tên NVL","s"],["dvt","ĐVT","s"],["gia","Đơn giá đang dùng","m"],["gc","Giá chuẩn","m"],["lastp","Giá nhập gần nhất","m"],["drift","Lệch so với giá chuẩn","p"],["qty","Lượng dùng trong kỳ","n"],["val","Giá trị dùng trong kỳ","m"],["n","Số SP dùng","n"]],
     dflt:{cols:["ma","ten","dvt","gia","gc","lastp","drift","val"],fl:[],sort:"val",dir:"desc"},
     rows(){const k=curKy(),U=usageE(k,gbpDmIds()),used={};for(const id of gbpDmIds())for(const l of D.dm[id].dong||[])if(l.ma&&!isBB(l.ma))(used[l.ma]=used[l.ma]||new Set()).add(D.dm[id].ma);
-      const bm=matBpMap();return allMatCodes().filter(c=>gbpHas(bm[c]||"")).map(c=>{const pi=E.priceOf(c,D,CFG),lp=E.latestPurchase(c,D),gc=D.gc[c]||0,u=U[c];return{ma:c,ten:matName(c),dvt:matDvt(c),gia:pi.p,gc,lastp:lp?lp[4]:NaN,drift:lp&&gc>0?lp[4]/gc-1:NaN,qty:u?u.qty:0,val:u?u.val:0,n:used[c]?used[c].size:0}})}},
+      const bm=matBpMap();return allMatCodes().filter(c=>gbpHas(bm[c]||"")).map(c=>{const pi=E.priceOf(c,D,CFG),lp=lastBuy(c),gc=D.gc[c]||0,u=U[c];return{ma:c,ten:matName(c),dvt:matDvt(c),gia:pi.p,gc,lastp:lp?lp[4]:NaN,drift:nlDrift(pi,lp,gc),qty:u?u.qty:0,val:u?u.val:0,n:used[c]?used[c].size:0}})}},
   th:{name:"Nguyên liệu dùng trong kỳ",cols:[["ma","Mã NVL","s"],["ten","Tên NVL","s"],["dvt","ĐVT","s"],["qty","Lượng dùng","n"],["gia","Đơn giá","m"],["val","Giá trị","m"],["nsp","Số SP dùng","n"]],
     dflt:{cols:["ma","ten","dvt","qty","gia","val"],fl:[],sort:"val",dir:"desc"},
     rows(){const k=curKy(),U=usageDeep(k,gbpDmIds());return Object.keys(U).map(key=>{const u=U[key];return{ma:u.ma||"",ten:u.ma?matName(u.ma):u.ten,dvt:u.dvt||"",qty:u.qty,gia:u.pi.p,val:u.val,nsp:u.nsp}})}},
