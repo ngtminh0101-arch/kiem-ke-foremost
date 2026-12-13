@@ -1283,7 +1283,7 @@ dialog .src{font-size:11px;padding:0 5px}
   /* thanh công cụ gọn: ô tìm kiếm đầy dòng, các nút chia đôi hàng */
   .toolbar{gap:6px}
   .toolbar>select{flex:1 1 calc(50% - 3px)}
-  .toolbar>#c-pb{flex:1 1 100%}
+  .toolbar>#c-pbinfo{flex:none}
   
   
   
@@ -1514,11 +1514,7 @@ html[data-pd=dark] .ic.k-g{color:#4ADE80}html[data-pd=dark] .ic.k-r{color:#F8717
       <input type="search" id="c-q" class="grow" placeholder="Tìm sản phẩm hoặc mã">
       <select id="c-bp" aria-label="Bộ phận"><option value="">All</option><option value="bakery">Bakery</option><option value="bar">Bar</option></select>
       <select id="c-grp"><option value="">Tất cả nhóm</option></select>
-      <select id="c-pb" title="Cách phân bổ chi phí sản xuất chung">
-        <option value="deu">Phân bổ Chi phí vận hành SX: chia đều theo sản lượng</option>
-        <option value="nvl">Phân bổ Chi phí vận hành SX: theo tỷ trọng chi phí NVL</option>
-        <option value="doanhthu">Phân bổ Chi phí vận hành SX: theo doanh thu</option>
-      </select>
+      <button type="button" class="btn sm c-pbinfo" id="c-pbinfo" title="Cách phân bổ chi phí vận hành của kỳ này. Bấm để đổi ở trang Chi phí vận hành">Phân bổ: <b id="c-pbinfo-v">chia đều theo sản lượng</b></button>
       <label class="chk"><input type="checkbox" id="c-all"><span>Hiện cả SP không sản xuất<span class="kr">미생산 제품도 표시</span></span></label>
 <div class="dd"><button type="button" class="ib dd-t" aria-haspopup="true" aria-expanded="false" aria-label="Xuất file" data-tip="Xuất file" data-kr="파일 내보내기"><svg class="ic k-c" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4"/><path d="M7.5 8.5L12 4l4.5 4.5"/><path d="M4 14v5.5h16V14"/></svg></button><div class="ddm hidden"><button class="btn" id="c-exp"><svg class="ic k-g" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M4 15h16M10 4v16"/></svg>Excel (.xlsx)<span class="kr">엑셀</span></button><button class="btn" id="c-pdf"><svg class="ic k-r" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8.5h5"/><path d="M9 13h6M9 16.5h4"/></svg>PDF<span class="kr">PDF</span></button><button class="btn" id="c-gs" title="Ghi báo cáo giá vốn kỳ đang xem vào Google Sheet riêng (COGS, Định mức, Đơn giá NVL, Định lượng SD, GAP), các sheet nối với nhau bằng công thức"><svg class="ic k-g" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8.5h5"/><path d="M9 12h7v5.5H9zM12.5 12v5.5M9 14.7h7"/></svg>Google Sheet<span class="kr">구글 시트</span></button></div></div>
     </div>
@@ -1664,7 +1660,16 @@ html[data-pd=dark] .ic.k-g{color:#4ADE80}html[data-pd=dark] .ic.k-r{color:#F8717
   </section>
 
   <section id="v-ky" class="hidden"><div id="ky-body"></div></section>
-  <section id="v-kp" class="hidden"><div id="kpb-body"></div><div id="kp-old-h" class="kpb-oldh">Cách cũ: chi phí chung chia % và nhân công Bar (chỉ dùng khi bảng trên còn trống)</div><div id="kp-body"></div></section>
+  <section id="v-kp" class="hidden"><div class="kp-pb" id="kp-pb">
+      <div class="kp-pb-h"><b>Phân bổ chi phí vận hành vào giá vốn</b><span class="kp-pb-ky" id="kp-pb-ky"></span></div>
+      <div class="kp-pb-r"><label for="c-pb">Cách phân bổ của kỳ này</label>
+      <select id="c-pb">
+        <option value="deu">Chia đều theo sản lượng</option>
+        <option value="nvl">Theo tỷ trọng chi phí NVL</option>
+        <option value="doanhthu">Theo doanh thu (giá trước VAT)</option>
+      </select><span class="kp-pb-t" id="kp-pb-t"></span></div>
+      <div class="kp-pb-hint">Mỗi kỳ lưu cách phân bổ riêng. Đổi ở đây chỉ áp dụng cho kỳ đang chọn; các kỳ khác giữ nguyên cách đã chọn.</div>
+    </div><div id="kpb-body"></div><div id="kp-old-h" class="kpb-oldh">Cách cũ: chi phí chung chia % và nhân công Bar (chỉ dùng khi bảng trên còn trống)</div><div id="kp-body"></div></section>
   <section id="v-sxb" class="hidden"><div id="sxb-body"></div></section>
 
   <section id="v-pt" class="hidden">
@@ -10148,7 +10153,12 @@ async function loadLegacy(){
 }
 /* cài đặt cách tính (đơn giá, phân bổ) cũng lưu theo từng kỳ */
 const PCFG=["gia","phanBo","bqTu","bqDen","antMP","antCP"];
-function pullPeriodCfg(){const k=D.ky[activeKy];if(k&&k.cfg)PCFG.forEach(f=>{if(k.cfg[f]!=null)CFG[f]=k.cfg[f]});syncCfgInputs()}
+/* 13/12/2026: cách phân bổ và ngưỡng giới hạn là của riêng từng kỳ. Kỳ chưa lưu giá trị thì lấy giá trị mặc định
+   (cài đặt chung cũ nếu có, không thì chia đều theo sản lượng / 35% / 70%), không mượn giá trị của kỳ vừa xem trước đó. */
+let CFG_LEG={};
+const PCFG_OWN={phanBo:"deu",antMP:35,antCP:70};
+function periodOwn(k,f){const v=k&&k.cfg?k.cfg[f]:null;if(v!=null&&v!=="")return v;return CFG_LEG[f]!=null&&CFG_LEG[f]!==""?CFG_LEG[f]:PCFG_OWN[f]}
+function pullPeriodCfg(){const k=D.ky[activeKy];if(k&&k.cfg)PCFG.forEach(f=>{if(k.cfg[f]!=null)CFG[f]=k.cfg[f]});if(k)Object.keys(PCFG_OWN).forEach(f=>{CFG[f]=periodOwn(k,f)});syncCfgInputs()}
 let cfgT=null;
 function saveCfg(){clearTimeout(cfgT);cfgT=setTimeout(async()=>{
   try{
@@ -10203,7 +10213,7 @@ async function init(){
     db.collection("ky").onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=clone(d.data())});D.ky=m;KYS=clone(m);try{invOverlay()}catch(e){}pullPeriodCfg();markSync("ky")},err);
     /* số Bếp sản xuất: lấy từ tab Inventory trong cùng trang (xem tkFeed) */
     db.doc("caidat/chung").onSnapshot(d=>{if(d.exists){const x=d.data();CFG.kyId=x.kyId||CFG.kyId;if(x.vat!=null)CFG.vat=x.vat;
-      if(x.gia&&!(D.ky[activeKy]&&D.ky[activeKy].cfg))PCFG.forEach(f=>{if(x[f]!=null)CFG[f]=x[f]});syncCfgInputs()}markSync("caidat")},err);
+      if(x.gia){CFG_LEG={};PCFG.forEach(f=>{if(x[f]!=null)CFG_LEG[f]=x[f]})}if(x.gia&&!(D.ky[activeKy]&&D.ky[activeKy].cfg))PCFG.forEach(f=>{if(x[f]!=null)CFG[f]=x[f]});syncCfgInputs()}markSync("caidat")},err);
     db.doc("caidat/tuybien").onSnapshot(d=>{CUS=cusNorm(d.exists?d.data():null);CUS_PREV=clone(CUS);applyCus(true)},err);
     {let lsU=null,lsFull=false,lsSnap=null,lsT=0;
       /* 04/12/2026: nhiều lần báo liền nhau (VD dọn lịch sử xoá hàng trăm mục, mỗi mục một lần báo) chỉ xử lý lần cuối, sau 150 ms; trước đây mỗi lần đều dựng và sắp xếp lại cả 2.700 mục nên trang Lịch sử đứng hàng chục giây */
@@ -10455,6 +10465,7 @@ function render0(){
   if(tab==="cogs"||tab==="cogsb")renderCogs(k,ch);
   if(tab==="sxb")try{renderSxb(k)}catch(e){console.error(e)}
   if(tab==="kp")try{renderKpBar(k)}catch(e){console.error(e)}
+  if(tab==="kp")try{kpPbSync(k)}catch(e){console.error(e)}
   if(tab==="bom")try{bomBarNote()}catch(e){console.error(e)}
   if(tab==="hom")try{renderHom(k,ch)}catch(e){console.error(e)}
   if(tab==="bom")renderBom();
@@ -13360,7 +13371,7 @@ function renderKpBar(k){
   let h='<h3 style="margin-top:4px">Chi phí vận hành Bar theo cửa hàng</h3><div class="kpb-sum" id="kpb-sum"></div><div class="panel scroll"><table class="ed kpb-t"><thead><tr><th>Khoản mục</th><th class="n kpb-pc">% tính vào SX</th>'+L.map(c=>'<th class="n">'+esc(c.ten.replace(/^Foremost\s*/i,""))+'</th>').join("")+'<th class="n">Tổng phát sinh</th><th class="n">Ghi nhận vào giá vốn</th><th></th></tr></thead><tbody id="kpb-rows">';
   rows.forEach((r,i)=>{h+='<tr data-i="'+i+'"><td><input type="text" data-cf="ten" value="'+esc(r.ten||"")+'" aria-label="Khoản mục"></td><td class="n"><span class="kpb-pin"><input type="text" inputmode="decimal" data-cf="pt" value="'+String(cpPct(r)).replace(".",",")+'" aria-label="% tính vào SX · '+esc(r.ten||"")+'">%</span></td>'+L.map(c=>'<td class="n"><input type="text" inputmode="decimal" class="money" data-cf="'+esc(c.id)+'" value="'+((r.v&&Number(r.v[c.id]))?m0(Number(r.v[c.id])):"")+'" placeholder="0" aria-label="'+esc(r.ten||"")+' · '+esc(c.ten)+'"><div class="kpb-rc" data-rc="'+esc(c.id)+'"></div></td>').join("")+'<td class="n kpb-tt" data-o="rs"></td><td class="n kpb-tr" data-o="rr"></td><td><button class="btn sm" data-act="cprm" data-i="'+i+'"><svg class="ic k-r" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5M14 11v5.5"/></svg>Xóa</button></td></tr>'});
   h+='</tbody><tfoot id="kpb-foot"></tfoot></table></div>';
-  h+='<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" data-act="cpadd">Thêm khoản mục</button><span class="code kpb-save">'+(dir?'Chỉ phần ghi nhận (số phát sinh × % tính vào SX) vào giá vốn Bar; mỗi cửa hàng gánh phần của mình, chia cho các món theo cách phân bổ đang chọn ở Giá vốn Bar. Phần còn lại là chi phí bán hàng.':'Nhập số tiền phát sinh từng cửa hàng và % tính vào sản xuất của mỗi khoản. Khi có số, Giá vốn Bar dùng bảng này thay cho cách chia cũ.')+'</span></div>';
+  h+='<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" data-act="cpadd">Thêm khoản mục</button><span class="code kpb-save">'+(dir?'Chỉ phần ghi nhận (số phát sinh × % tính vào SX) vào giá vốn Bar; mỗi cửa hàng gánh phần của mình, chia cho các món theo cách phân bổ của kỳ chọn ở đầu trang này. Phần còn lại là chi phí bán hàng.':'Nhập số tiền phát sinh từng cửa hàng và % tính vào sản xuất của mỗi khoản. Khi có số, Giá vốn Bar dùng bảng này thay cho cách chia cũ.')+'</span></div>';
   if(!dir&&oldBar>0)h+='<div class="notice" style="margin-top:12px"><b>Kỳ này chưa nhập bảng trên</b>, nên Giá vốn Bar đang tạm dùng cách cũ: '+m0(oldBar)+' đ chi phí Bar (cột Bar ở bảng bên dưới) chia cho cửa hàng theo số ly bán. Nhập số vào bảng trên thì cách cũ tự thôi áp dụng.</div>';
   box.innerHTML=h;cpCalc()}
 /* tính lại số ghi nhận, các dòng tổng và ô tóm tắt từ số đang hiện trong bảng (không vẽ lại ô nhập) */
@@ -13416,11 +13427,12 @@ $("#tabs-pop").addEventListener("click",e=>{const b=e.target.closest("button[dat
 $("#ky-sel").onchange=e=>{CFG.kyId=e.target.value;saveCfg()};
 function kkDone(){const ls=$("#kk-list");if(ls)ls.style.opacity=""}
 document.addEventListener("click",function(e){const b=e.target.closest&&e.target.closest("[data-kkky]");if(!b||b.disabled)return;const id=b.getAttribute("data-kkky");if(id){const bx=b.closest(".kknav"),tt=bx&&bx.querySelector(".kkttl");if(tt&&D.ky[id])tt.innerHTML="<b>"+esc(D.ky[id].ten||id)+"</b>";const ls=$("#kk-list");if(ls)ls.style.opacity=".45";CFG.kyId=id;saveCfg()}});
-$("#c-pb").onchange=e=>{CFG.phanBo=e.target.value;saveCfg()};
+$("#c-pb").onchange=e=>{if(!activeKy){toast("Chọn kỳ trước khi đổi cách phân bổ");e.target.value=CFG.phanBo;return}CFG.phanBo=e.target.value;saveCfg();toast("Đã đổi cách phân bổ của kỳ "+((D.ky[activeKy]&&D.ky[activeKy].ten)||activeKy))};
+$("#c-pbinfo").onclick=()=>go("kp");
 $("#p-meth").onchange=e=>{CFG.gia=e.target.value;saveCfg();toast("Đã đổi cách tính đơn giá · Giá vốn đã cập nhật")};
 $("#p-tu").onchange=e=>{CFG.bqTu=e.target.value;saveCfg()};
 $("#p-den").onchange=e=>{CFG.bqDen=e.target.value;saveCfg()};
-function syncCfgInputs(){lsCfgSync();$("#c-pb").value=CFG.phanBo;$("#p-meth").value=CFG.gia;$("#p-tu").value=CFG.bqTu||"";$("#p-den").value=CFG.bqDen||""}
+function syncCfgInputs(){lsCfgSync();$("#c-pb").value=CFG.phanBo;{const v=$("#c-pbinfo-v");if(v)v.textContent=METH_PB[CFG.phanBo]||METH_PB.deu}$("#p-meth").value=CFG.gia;$("#p-tu").value=CFG.bqTu||"";$("#p-den").value=CFG.bqDen||""}
 /* 02/12/2026: ô tìm kiếm chờ người dùng ngừng gõ ~180 ms rồi mới vẽ lại (trước đây mỗi phím vẽ lại cả bảng, gây đứng hình) */
 function schedQ(){clearTimeout(schedQ.t);schedQ.t=setTimeout(schedule,180)}
 ["#c-q","#b-q","#n-q","#th-q","#dm-q"].forEach(s=>$(s).addEventListener("input",schedQ));
@@ -14154,6 +14166,11 @@ const METH_GIA={chuan:"giá chuẩn",gn:"giá nhập gần nhất",bq:"bình qu�
 /* từ kỳ tháng 11/2026 đơn giá NVL theo nhập mua từng kỳ, không theo lựa chọn ở Đơn giá NVL */
 function methGia(){return gkOn(activeKy)?"bình quân nhập mua của kỳ (kỳ không nhập → kỳ trước gần nhất có nhập → giá chuẩn)":METH_GIA[CFG.gia]}
 const METH_PB={deu:"chia đều theo sản lượng",nvl:"theo tỷ trọng chi phí NVL",doanhthu:"theo doanh thu"};
+/* khối "Phân bổ chi phí vận hành vào giá vốn" ở đầu trang Chi phí vận hành: tên kỳ và tổng chi phí sẽ phân bổ */
+function kpPbSync(k){const box=$("#kp-pb");if(!box)return;box.hidden=!k;if(!k)return;
+  $("#kp-pb-ky").textContent="Kỳ "+(k.ten||activeKy);const sel=$("#c-pb");if(sel&&document.activeElement!==sel)sel.value=CFG.phanBo;
+  let t="";try{const R=curReport(k);if(R&&isFinite(R.oh))t="Tổng chi phí vận hành SX của kỳ: "+m0(R.oh)+" đ"}catch(e){}
+  $("#kp-pb-t").textContent=t}
 const pp=x=>isFinite(x)?r2(x*100):"";
 /* kẻ bảng cho sheet xuất: rowKind[r] = "grp" | "tot" | "sub" */
 function boxSheet(ws,r0,r1,cols,rowKind){
@@ -15206,7 +15223,7 @@ $("#th-pdf").onclick=()=>{
 /* ---------- phân tích chỉ số giữa các kỳ ---------- */
 /* Mỗi kỳ được tính bằng đúng cách tính đơn giá / phân bổ CPSX đã lưu cho kỳ đó (k.cfg); kỳ đang chọn dùng cấu hình hiện hành. */
 const PT={a:"",b:"",auto:true,sig:""};
-function ptCfg(id){const k=D.ky[id];if(id===CFG.kyId)return CFG;return Object.assign({},CFG,(k&&k.cfg)||{},{gkKy:id})}
+function ptCfg(id){const k=D.ky[id];if(id===CFG.kyId)return CFG;const own={};Object.keys(PCFG_OWN).forEach(f=>own[f]=periodOwn(k,f));return Object.assign({},CFG,(k&&k.cfg)||{},own,{gkKy:id})}
 function ptSafe(cfg){const mp=parseFloat(cfg.antMP),cp=parseFloat(cfg.antCP);return{mp:isFinite(mp)?mp:35,cp:isFinite(cp)?cp:70}}
 function ptOrder(){return Object.keys(D.ky).sort((x,y)=>cmpVi(D.ky[x].den||D.ky[x].tu||"",D.ky[y].den||D.ky[y].tu||"")||cmpVi(x,y))}
 let _ptC={rv:-1,m:{}};
@@ -17908,6 +17925,17 @@ html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#
 #sync-pill{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid #E3E7EE;border-radius:8px;background:#F7F8FA;color:#6D777E;font-size:12px;font-weight:500;white-space:nowrap;cursor:help;flex:none}
 #sync-pill::before{content:"";width:7px;height:7px;border-radius:50%;flex:none}
 #sync-pill.ok::before{background:#3E9B6A}
+#kp-pb{border:1px solid #E3E7EE;border-radius:10px;background:#fff;padding:12px 14px;margin:0 0 14px}
+#kp-pb[hidden]{display:none}
+#kp-pb .kp-pb-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:14px;color:#1F2937}
+#kp-pb .kp-pb-ky{font-size:12.5px;color:#6B7280}
+#kp-pb .kp-pb-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:13px}
+#kp-pb .kp-pb-r label{color:#374151}
+#kp-pb .kp-pb-r select{min-width:260px}
+#kp-pb .kp-pb-t{color:#374151;font-variant-numeric:tabular-nums}
+#kp-pb .kp-pb-hint{margin-top:6px;font-size:12px;color:#6B7280}
+html[data-pd=dark] #kp-pb{background:transparent;border-color:rgba(255,255,255,.12)}
+html[data-pd=dark] #kp-pb .kp-pb-h,html[data-pd=dark] #kp-pb .kp-pb-r label,html[data-pd=dark] #kp-pb .kp-pb-t{color:inherit}
 #sync-pill.warn::before{background:#D98A1C}
 #sync-pill.bad::before{background:#C62828}
 #sync-pill[hidden]{display:none!important}
@@ -17921,7 +17949,7 @@ html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#
     function upd(){var t=(n.textContent||"").replace(/\s+/g," ").trim();if(!t){var st0=document.getElementById("status");t=st0?(st0.textContent||"").replace(/\s+/g," ").trim():""}if(!t){p.hidden=true;return}
       p.hidden=false;p.title=t;
       /* 13/12/2026: trạng thái lấy từ lớp của #status (on / wait / off) do syncStatus() đặt, không đoán theo chữ; chỉ "on" mới tô xanh */
-      var st=document.getElementById("status"),c=st?st.className:"",note=(n.textContent||"").trim(),k=/\boff\b/.test(c)||/không đồng bộ được|mất kết nối|lỗi/i.test(note)?"bad":note||/\bwait\b/.test(c)?"warn":/\bon\b/.test(c)?"ok":"warn";
+      var st=document.getElementById("status"),c=st?st.className:"",note=(n.textContent||"").trim(),k=/trình duyệt/i.test(t)&&!/không đồng bộ được|lỗi/i.test(note)?"warn":/\boff\b/.test(c)||/không đồng bộ được|mất kết nối|lỗi/i.test(note)?"bad":note||/\bwait\b/.test(c)?"warn":/\bon\b/.test(c)?"ok":"warn";
       var tm=/lúc (\d\d:\d\d)/.exec(st?st.textContent:""),s=k==="ok"?(/Google Sheet/.test(t)?"Đã lưu Google Sheet":"Đã lưu"+(tm?" "+tm[1]:"")):/trình duyệt/i.test(t)?"Chỉ lưu trên máy này":/^Chưa/.test(t)?"Chưa đồng bộ":k==="bad"?(/Google Sheet/.test(t)?"Lỗi Google Sheet":"Mất kết nối"):/đang/i.test(t)?"Đang tải…":t.length>28?t.slice(0,26)+"…":t;
       p.classList.toggle("ok",k==="ok");p.classList.toggle("warn",k==="warn");p.classList.toggle("bad",k==="bad");p.firstChild.textContent=s;p.setAttribute("aria-label",t)}
     p.addEventListener("click",function(e){e.stopPropagation();var q=document.getElementById("sync-pop");if(q){q.remove();return}q=document.createElement("div");q.id="sync-pop";var rc=p.getBoundingClientRect();q.textContent=p.title;q.setAttribute("style","position:fixed;z-index:9999;top:"+(rc.bottom+6)+"px;right:"+Math.max(8,innerWidth-rc.right)+"px;max-width:min(460px,calc(100vw - 16px));background:#fff;color:#374151;border:1px solid #E3E7EE;border-radius:10px;box-shadow:0 10px 28px rgba(20,28,48,.16);padding:10px 12px;font-size:12.5px;line-height:1.45");document.body.appendChild(q)});document.addEventListener("click",function(){var q=document.getElementById("sync-pop");if(q)q.remove()});
