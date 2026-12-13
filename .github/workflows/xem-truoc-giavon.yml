@@ -1,0 +1,20 @@
+name: Link xem thử app giá vốn (nhánh sửa lỗi, không đụng web chính)
+on:
+  push:
+    branches: [fix/sua-loi-danh-gia]
+  workflow_dispatch:
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: deploy
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: kiemke-foremost
+          target: giavon-foremost
+          channelId: xem-truoc-sua-loi
+          expires: 7d
+      - run: echo "LINK XEM THU ${{ steps.deploy.outputs.details_url }}"
