@@ -9480,6 +9480,8 @@ const fx2=new Intl.NumberFormat("vi-VN",{minimumFractionDigits:2,maximumFraction
 const r2=v=>Math.round((v+Number.EPSILON)*100)/100;
 const m0=v=>isFinite(v)?fx2.format(r2(v)):"—";
 const mU=m0;
+/* 13/12/2026: số tiền hiển thị trên màn hình (bảng Giá vốn, thẻ tổng, Chi phí vận hành) làm tròn đến đồng; ô nhập, đơn giá và file xuất giữ 2 số lẻ như cũ */
+const mV=v=>isFinite(v)?f0.format(Math.round(v)):"—";
 const pc=v=>isFinite(v)?fx2.format(r2(v*100))+"%":"—";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
@@ -10548,9 +10550,9 @@ function thDetail(k,u,cols){
   const G={};P.forEach(p=>{(G[p.loai]=G[p.loai]||[]).push(p)});
   const gk=Object.keys(G).sort((a,b)=>G[b].reduce((t,p)=>t+p.val,0)-G[a].reduce((t,p)=>t+p.val,0)||cmpVi(a,b));
   gk.forEach(g=>{const L=G[g],sl=L.reduce((t,p)=>t+p.sl,0),q=L.reduce((t,p)=>t+p.qty,0),v=L.reduce((t,p)=>t+p.val,0);
-    h+='<tr class="grp"><td><b>'+esc(g)+'</b> <span class="code">'+L.length+' SP</span></td><td class="n"><b>'+f0.format(sl)+'</b></td><td class="n">'+pu(q,sl)+'</td><td class="n"><b>'+f2.format(q)+'</b></td><td class="n"><b>'+m0(v)+'</b></td><td class="n"><b>'+pc(u.qty>0?q/u.qty:0)+'</b></td></tr>';
-    L.forEach(p=>{h+='<tr><td style="padding-left:18px">'+esc(p.ten)+krN(p.ma,p.ten)+'<div class="code">'+esc(p.ma)+'</div></td><td class="n">'+f0.format(p.sl)+'</td><td class="n">'+pu(p.qty,p.sl)+'</td><td class="n">'+f2.format(p.qty)+'</td><td class="n">'+m0(p.val)+'</td><td class="n">'+pc(p.pct)+'</td></tr>'})});
-  h+='<tr class="tot"><td><b>Tổng ('+P.length+' sản phẩm)</b></td><td class="n"><b>'+f0.format(P.reduce((t,p)=>t+p.sl,0))+'</b></td><td></td><td class="n"><b>'+f2.format(u.qty)+'</b></td><td class="n"><b>'+m0(u.val)+'</b></td><td></td></tr></tbody></table></td></tr>';
+    h+='<tr class="grp"><td><b>'+esc(g)+'</b> <span class="code">'+L.length+' SP</span></td><td class="n"><b>'+f0.format(sl)+'</b></td><td class="n">'+pu(q,sl)+'</td><td class="n"><b>'+f2.format(q)+'</b></td><td class="n"><b>'+mV(v)+'</b></td><td class="n"><b>'+pc(u.qty>0?q/u.qty:0)+'</b></td></tr>';
+    L.forEach(p=>{h+='<tr><td style="padding-left:18px">'+esc(p.ten)+krN(p.ma,p.ten)+'<div class="code">'+esc(p.ma)+'</div></td><td class="n">'+f0.format(p.sl)+'</td><td class="n">'+pu(p.qty,p.sl)+'</td><td class="n">'+f2.format(p.qty)+'</td><td class="n">'+mV(p.val)+'</td><td class="n">'+pc(p.pct)+'</td></tr>'})});
+  h+='<tr class="tot"><td><b>Tổng ('+P.length+' sản phẩm)</b></td><td class="n"><b>'+f0.format(P.reduce((t,p)=>t+p.sl,0))+'</b></td><td></td><td class="n"><b>'+f2.format(u.qty)+'</b></td><td class="n"><b>'+mV(u.val)+'</b></td><td></td></tr></tbody></table></td></tr>';
   return h;
 }
 function renderTh(k){
@@ -10561,12 +10563,12 @@ function renderTh(k){
   let h='<table><thead><tr><th>Nguyên liệu<span class="kr">원재료</span></th><th>ĐVT<span class="kr">단위</span></th><th class="n">SD trong kỳ<span class="kr">기간 사용량</span></th><th class="n">Đơn giá<span class="kr">단가</span></th><th class="n">Giá trị<span class="kr">사용 금액</span></th><th class="n">Số SP dùng<span class="kr">사용 제품 수</span></th></tr></thead><tbody>';
   V.groups.forEach(g=>{
     let bpHtml='';
-    g.list.forEach(u=>{const tk=g.bp+"|"+(u.ma||u.ten),op=THX.has(tk);bpHtml+='<tr data-thk="'+esc(tk)+'" style="cursor:pointer" title="Bấm để xem sản phẩm sử dụng"><td><span class="code">'+(op?"▾":"▸")+'</span> '+esc(u.ten||u.ma)+'<div class="code">'+esc(u.ma)+'</div></td><td>'+esc(u.dvt)+'</td><td class="n">'+f2.format(u.qty)+'</td><td class="n">'+(u.pi.p?mU(u.pi.p):"")+'</td><td class="n">'+m0(u.val)+'</td><td class="n">'+u.nsp+'</td></tr>';if(op)bpHtml+=thDetail(k,u,6)});
-    h+='<tr class="grp" style="border-top:2px solid var(--ink)"><td colspan="6"><b>'+esc(g.name)+'</b> <span class="code">'+g.list.length+(g.bb?' mã bao bì':' mã NVL')+'</span></td></tr>'+bpHtml+'<tr class="tot"><td colspan="4"><b>Cộng '+esc(g.name)+'</b></td><td class="n"><b>'+m0(g.val)+'</b></td><td></td></tr>';
+    g.list.forEach(u=>{const tk=g.bp+"|"+(u.ma||u.ten),op=THX.has(tk);bpHtml+='<tr data-thk="'+esc(tk)+'" style="cursor:pointer" title="Bấm để xem sản phẩm sử dụng"><td><span class="code">'+(op?"▾":"▸")+'</span> '+esc(u.ten||u.ma)+'<div class="code">'+esc(u.ma)+'</div></td><td>'+esc(u.dvt)+'</td><td class="n">'+f2.format(u.qty)+'</td><td class="n">'+(u.pi.p?mU(u.pi.p):"")+'</td><td class="n">'+mV(u.val)+'</td><td class="n">'+u.nsp+'</td></tr>';if(op)bpHtml+=thDetail(k,u,6)});
+    h+='<tr class="grp" style="border-top:2px solid var(--ink)"><td colspan="6"><b>'+esc(g.name)+'</b> <span class="code">'+g.list.length+(g.bb?' mã bao bì':' mã NVL')+'</span></td></tr>'+bpHtml+'<tr class="tot"><td colspan="4"><b>Cộng '+esc(g.name)+'</b></td><td class="n"><b>'+mV(g.val)+'</b></td><td></td></tr>';
   });
   const bbV=V.groups.filter(g=>g.bb).reduce((t,g)=>t+g.val,0);
-  if(bbV>0)h+='<tr class="tot"><td colspan="4"><b>Trong đó: NVL (không gồm bao bì)</b></td><td class="n"><b>'+m0(V.grand-bbV)+'</b></td><td></td></tr><tr class="tot"><td colspan="4"><b>Trong đó: Bao bì</b></td><td class="n"><b>'+m0(bbV)+'</b></td><td></td></tr>';
-  h+='<tr class="tot" style="border-top:2px solid var(--ink)"><td colspan="4"><b>TỔNG CỘNG</b></td><td class="n"><b>'+m0(V.grand)+'</b></td><td></td></tr>';
+  if(bbV>0)h+='<tr class="tot"><td colspan="4"><b>Trong đó: NVL (không gồm bao bì)</b></td><td class="n"><b>'+mV(V.grand-bbV)+'</b></td><td></td></tr><tr class="tot"><td colspan="4"><b>Trong đó: Bao bì</b></td><td class="n"><b>'+mV(bbV)+'</b></td><td></td></tr>';
+  h+='<tr class="tot" style="border-top:2px solid var(--ink)"><td colspan="4"><b>TỔNG CỘNG</b></td><td class="n"><b>'+mV(V.grand)+'</b></td><td></td></tr>';
   $("#th-list").innerHTML=h+"</tbody></table>";
 }
 /* dữ liệu Tổng hợp NVL dùng chung cho màn hình và xuất Excel/PDF, theo đúng bộ lọc đang chọn trên màn hình */
@@ -10588,7 +10590,7 @@ function thView(){
 
 /* thẻ Chi phí vận hành ở Giá vốn Bar: cho biết số ghi nhận là bao nhiêu % của số phát sinh (bảng CP Bar theo cửa hàng) */
 function cpKpiTxt(k,on){if(!on||GBP!=="bar"||!k||!cpDirect(k))return"";const c=cpSum(k,chCur());if(!(c.raw>0))return"";
-  return' · ghi nhận '+pcTxt(c.rec/c.raw*100)+' của '+m0(c.raw)+' phát sinh, chi phí bán hàng '+m0(c.raw-c.rec)+' không vào giá vốn'}
+  return' · ghi nhận '+pcTxt(c.rec/c.raw*100)+' của '+mV(c.raw)+' phát sinh, chi phí bán hàng '+mV(c.raw-c.rec)+' không vào giá vốn'}
 function renderCogs(k,ch){
   if(!isLoaded()||mode==="loading"){$("#ledger-cells").innerHTML="";$("#cogs-note").innerHTML="";$("#cogs-list").innerHTML='<div class="empty"><p>Đang tải dữ liệu…</p></div>';return}
   if(!Object.keys(D.dm).length){$("#ledger-cells").innerHTML="";$("#cogs-note").innerHTML="";$("#cogs-list").innerHTML='<div class="empty"><p>Chưa có dữ liệu. Nhập file COST BAKERY để lấy định mức, bảng đơn giá, danh mục món, sản lượng và chi phí sản xuất.</p><button class="btn amber" data-act="import"><svg class="ic k-c" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4 14v5.5h16V14"/></svg>Nhập file Excel</button></div>';return}
@@ -10599,13 +10601,13 @@ function renderCogs(k,ch){
   const sumVolF=prod.reduce((s,r)=>s+r.sl,0),tNvl=prod.reduce((s,r)=>s+r.totNvl,0),tOhA=prod.reduce((s,r)=>s+r.totOh,0),A=aggr(prod);
   /* chi phí vận hành của bộ phận chưa có sản lượng thì chưa được phân bổ cho sản phẩm nào: vẫn cộng vào thẻ theo bộ lọc bộ phận (không áp dụng khi đang lọc nhóm/tìm kiếm) */
   const unBk=(!grp&&!q&&(!bpF||bpF==="bakery")&&!(R.sumVol>0))?(R.ohBk||0):0,unBar=(!grp&&!q&&(!bpF||bpF==="bar")&&!(R.sumVolBar>0))?(R.ohBar||0):0;
-  const tOh=tOhA+unBk+unBar,unTxt=[unBar>0?"Drink "+m0(unBar):"",unBk>0?"Bakery "+m0(unBk):""].filter(Boolean).join(" + ");
+  const tOh=tOhA+unBk+unBar,unTxt=[unBar>0?"Drink "+mV(unBar):"",unBk>0?"Bakery "+mV(unBk):""].filter(Boolean).join(" + ");
   const S=safe();syncSafeInputs();{const bv=$("#band-v");if(bv)bv.textContent=String(RU().band).replace(".",",")}
   $("#ledger-cells").innerHTML=[
     ["Sản lượng",f0.format(sumVolF),prod.length+" sản phẩm có sản xuất"+(filtered?" (theo bộ lọc)":"")],
-    ["Chi phí NVL",m0(tNvl),"%M/P bình quân "+pillLv(A.mp,S.mp)],
-    ["Chi phí vận hành sản xuất",m0(tOh),"%/giá bán bình quân "+pc(A.oh)+(unTxt?" · gồm chưa phân bổ do chưa có sản lượng: "+unTxt:"")+cpKpiTxt(k,!q&&!grp)],
-    ["Giá vốn (COGS)",m0(tNvl+tOh),"%C/P bình quân "+pillLv(A.cp,S.cp)]
+    ["Chi phí NVL",mV(tNvl),"%M/P bình quân "+pillLv(A.mp,S.mp)],
+    ["Chi phí vận hành sản xuất",mV(tOh),"%/giá bán bình quân "+pc(A.oh)+(unTxt?" · gồm chưa phân bổ do chưa có sản lượng: "+unTxt:"")+cpKpiTxt(k,!q&&!grp)],
+    ["Giá vốn (COGS)",mV(tNvl+tOh),"%C/P bình quân "+pillLv(A.cp,S.cp)]
   ].map(x=>'<div><div class="l">'+x[0]+'</div><div class="v">'+x[1]+'</div><div class="s">'+x[2]+'</div></div>').join("");
   const notes=[];
   if(!k)notes.push('<div class="notice">Chưa có kỳ sản lượng. Mở <b>Thiết lập → Quản lý kỳ</b> trên đầu trang để tạo kỳ.</div>');
@@ -10619,18 +10621,18 @@ function renderCogs(k,ch){
   for(const g of gnames){
     const list=groups[g].sort((a,b)=>cmpVi(a.ten,b.ten));
     const gs=aggr(list);
-    h+='<tr class="grp"><td>'+esc(g)+' <span class="code">'+list.length+' SP</span></td><td class="n">'+f0.format(gs.sl)+'</td><td></td><td></td><td></td><td></td><td></td><td class="n">'+m0(gs.n)+'</td><td class="n">'+m0(gs.o)+'</td><td class="n">'+pillLv(gs.mp,S.mp)+'</td><td class="n">'+pillLv(gs.cp,S.cp)+'</td><td></td></tr>';
+    h+='<tr class="grp"><td>'+esc(g)+' <span class="code">'+list.length+' SP</span></td><td class="n">'+f0.format(gs.sl)+'</td><td></td><td></td><td></td><td></td><td></td><td class="n">'+mV(gs.n)+'</td><td class="n">'+mV(gs.o)+'</td><td class="n">'+pillLv(gs.mp,S.mp)+'</td><td class="n">'+pillLv(gs.cp,S.cp)+'</td><td></td></tr>';
     for(const r of list){
       const w1=r.net>0?Math.min(r.nvl/r.net,1)*100:0,w2=r.net>0?Math.min(r.oh/r.net,1-Math.min(r.nvl/r.net,1))*100:0;
       h+='<tr class="click" data-det="'+esc(r.id)+'"><td>'+esc(r.ten)+bpTag(r.ma)+(r.missing?' <span class="miss" title="'+r.missing+' dòng NVL chưa có giá">●</span>':"")+krN(r.ma,r.ten)+'<div class="code">'+esc(r.ma)+'</div></td>'+
-        '<td class="n">'+(r.sl?f0.format(r.sl):'<span class="code">0</span>')+'</td><td class="n">'+(r.gia?m0(r.gia):'<span class="miss">—</span>')+'</td><td class="n">'+(r.net>0?m0(r.net):'<span class="miss">—</span>')+'</td>'+
-        '<td class="n">'+m0(r.nvl)+'</td><td class="n">'+(r.sl?m0(r.oh):'<span class="code">—</span>')+'</td><td class="n"><b>'+m0(r.cogs)+'</b></td>'+
-        '<td class="n">'+m0(r.totNvl)+'</td><td class="n">'+m0(r.totOh)+'</td><td class="n">'+pillLv(r.mp,S.mp)+'</td><td class="n">'+(r.sl?pillLv(r.cp,S.cp):'<span class="code">—</span>')+'</td>'+
+        '<td class="n">'+(r.sl?f0.format(r.sl):'<span class="code">0</span>')+'</td><td class="n">'+(r.gia?mV(r.gia):'<span class="miss">—</span>')+'</td><td class="n">'+(r.net>0?mV(r.net):'<span class="miss">—</span>')+'</td>'+
+        '<td class="n">'+mV(r.nvl)+'</td><td class="n">'+(r.sl?mV(r.oh):'<span class="code">—</span>')+'</td><td class="n"><b>'+mV(r.cogs)+'</b></td>'+
+        '<td class="n">'+mV(r.totNvl)+'</td><td class="n">'+mV(r.totOh)+'</td><td class="n">'+pillLv(r.mp,S.mp)+'</td><td class="n">'+(r.sl?pillLv(r.cp,S.cp):'<span class="code">—</span>')+'</td>'+
         '<td><div class="pbar'+(r.cp*100>S.cp+RU().band?" over":"")+'"><span class="a" style="width:'+w1+'%"></span><span class="b" style="left:'+w1+'%;width:'+w2+'%"></span></div></td></tr>';
     }
   }
   const T=aggr(rows);
-  h+='<tr class="tot"><td>Tổng cộng</td><td class="n">'+f0.format(T.sl)+'</td><td></td><td></td><td></td><td></td><td></td><td class="n">'+m0(T.n)+'</td><td class="n">'+m0(T.o)+'</td><td class="n">'+pillLv(T.mp,S.mp)+'</td><td class="n">'+pillLv(T.cp,S.cp)+'</td><td></td></tr>';
+  h+='<tr class="tot"><td>Tổng cộng</td><td class="n">'+f0.format(T.sl)+'</td><td></td><td></td><td></td><td></td><td></td><td class="n">'+mV(T.n)+'</td><td class="n">'+mV(T.o)+'</td><td class="n">'+pillLv(T.mp,S.mp)+'</td><td class="n">'+pillLv(T.cp,S.cp)+'</td><td></td></tr>';
   $("#cogs-list").innerHTML=h+"</tbody></table>";
 }
 
@@ -10645,10 +10647,10 @@ function flowHtml(k,R){
     {tab:"bom",c:"var(--amber)",t:"Định mức",v:dms.length+" sản phẩm · "+f0.format(nLines)+" dòng NVL",s:missP?missP+" SP có dòng thiếu giá ("+missSx+" đang sản xuất)":"Đủ đơn giá",bad:missP>0,u:lastDm},
     {tab:"nl",c:"var(--bar-nvl)",t:"Đơn giá NVL",v:"Tính theo "+meth,s:missCodes.size?missCodes.size+" mã chưa có giá":Object.keys(D.gc).length+" mã có giá chuẩn",bad:missCodes.size>0,u:(D.gcAt||"")},
     {tab:"tk",c:"var(--teal)",t:"Sản lượng",v:k?f0.format(R.sumVol)+" SP":"Chưa có kỳ",s:k?(GBP==="bar"?(k.ten||""):"Bếp sản xuất · Inventory"):"Tạo kỳ để tính sản lượng",bad:!k,u:k&&k.capNhat},
-    {tab:"kp",c:"var(--sky)",t:"Chi phí vận hành",v:k?"CPSX "+m0(R.oh)+" đ":"Chưa có kỳ",s:k?(k.ten||""):"Tạo kỳ để phân bổ Chi phí vận hành SX",bad:!k,u:k&&k.capNhat}
+    {tab:"kp",c:"var(--sky)",t:"Chi phí vận hành",v:k?"CPSX "+mV(R.oh)+" đ":"Chưa có kỳ",s:k?(k.ten||""):"Tạo kỳ để phân bổ Chi phí vận hành SX",bad:!k,u:k&&k.capNhat}
   ];
   return cards.map(x=>'<button class="fcard" data-go="'+x.tab+'" style="border-top-color:'+x.c+'"><span class="ft">'+x.t+'</span><span class="fv">'+esc(x.v)+'</span><span class="fs'+(x.bad?" miss":"")+'">'+esc(x.s)+'</span>'+(x.u?'<span class="fu">'+ago(x.u)+'</span>':"")+'<span class="fgo">Mở tab</span></button>').join('<span class="fplus" aria-hidden="true">+</span>')+
-    '<span class="fplus" aria-hidden="true">=</span><div class="fcard res"><span class="ft">Giá vốn (COGS)</span><span class="fv">'+m0(R.rows.filter(r=>r.sl>0).reduce((s,r)=>s+r.totCogs,0))+' đ</span><span class="fs">Tự tính lại ngay khi 4 tab bên trái thay đổi</span></div>';
+    '<span class="fplus" aria-hidden="true">=</span><div class="fcard res"><span class="ft">Giá vốn (COGS)</span><span class="fv">'+mV(R.rows.filter(r=>r.sl>0).reduce((s,r)=>s+r.totCogs,0))+' đ</span><span class="fs">Tự tính lại ngay khi 4 tab bên trái thay đổi</span></div>';
 }
 /* ---------- ngưỡng giới hạn ---------- */
 function syncSafeInputs(){const S=safe();[["#safe-mp",S.mp],["#safe-cp",S.cp]].forEach(([s,v])=>{const el=$(s);if(el&&document.activeElement!==el)el.value=String(v).replace(".",",")})}
@@ -12879,13 +12881,13 @@ function renderKy(k){
   const ncBarT=(k.nhanCong||[]).reduce((s,x)=>s+(x.bar||0),0),expBarT=(k.chiPhi||[]).reduce((s,x)=>s+(x.soTien||0)*(x.tyLeBar==null?0:x.tyLeBar)/100,0);
   h+='<h3 style="margin-top:4px">Chi phí vận hành sản xuất<span class="kr">생산 운영비</span></h3><h4 style="margin:6px 0">1. Chi phí nhân công<span class="kr">인건비</span></h4><div class="panel scroll"><table class="ed"><thead><tr><th>Khoản mục<span class="kr">항목</span></th><th class="n bpc-bakery">Bakery<span class="kr">베이커리</span></th><th class="n bpc-bar">Bar (cách cũ)<span class="kr">드링크</span></th><th></th></tr></thead><tbody id="k-nc">';
   (k.nhanCong||[]).forEach((x,i)=>{h+='<tr data-i="'+i+'"><td><input type="text" data-f="ten" value="'+esc(x.ten)+'"></td><td class="n bpc-bakery"><input type="text" inputmode="decimal" class="money" data-f="bakery" value="'+m0(x.bakery||0)+'" aria-label="Bakery"></td><td class="n bpc-bar"><input type="text" inputmode="decimal" class="money" data-f="bar" value="'+m0(x.bar||0)+'" aria-label="Bar"></td><td><button class="btn sm" data-act="rmnc" data-i="'+i+'"><svg class="ic k-r" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5M14 11v5.5"/></svg>Xóa<span class="kr">삭제</span></button></td></tr>'});
-  h+='</tbody><tfoot><tr class="tot"><td>Tổng nhân công<span class="kr">인건비 합계</span></td><td class="n bpc-bakery" id="k-nc-bk">'+m0(R.ncBk)+'</td><td class="n bpc-bar" id="k-nc-bar">'+m0(ncBarT)+'</td><td></td></tr></tfoot></table></div>';
+  h+='</tbody><tfoot><tr class="tot"><td>Tổng nhân công<span class="kr">인건비 합계</span></td><td class="n bpc-bakery" id="k-nc-bk">'+mV(R.ncBk)+'</td><td class="n bpc-bar" id="k-nc-bar">'+mV(ncBarT)+'</td><td></td></tr></tfoot></table></div>';
   h+='<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="addnc">Thêm khoản nhân công<span class="kr">인건비 항목 추가</span></button><span class="code" style="align-self:center">Nhập trực tiếp số tiền cho từng bộ phận, không phân bổ theo %. Nhân công Bakery tính cho sản phẩm bakery, nhân công Bar tính cho đồ uống Bar.</span></div>';
   h+='<h4 style="margin:14px 0 6px">2. Chi phí chung<span class="kr">공통비</span></h4><div class="panel scroll"><table class="ed"><thead><tr><th>Khoản mục<span class="kr">항목</span></th><th class="n">Số tiền phát sinh<span class="kr">발생 금액</span></th><th class="n bpc-bakery">% tính cho Bakery<span class="kr">베이커리 배부 (%)</span></th><th class="n bpc-bar">% tính cho Bar (cách cũ)<span class="kr">드링크 배부 (%)</span></th><th class="n bpc-bakery">Vào CPSX Bakery<span class="kr">베이커리 반영액</span></th><th class="n bpc-bar">Vào CPSX Bar<span class="kr">드링크 반영액</span></th><th></th></tr></thead><tbody id="k-exprows">';
-  (k.chiPhi||[]).forEach((x,i)=>{const tb=x.tyLe==null?100:x.tyLe,tr_=x.tyLeBar==null?0:x.tyLeBar;h+='<tr data-i="'+i+'"><td><input type="text" data-f="ten" value="'+esc(x.ten)+'"></td><td class="n"><input type="text" inputmode="decimal" class="money" data-f="soTien" value="'+m0(x.soTien||0)+'" aria-label="Số tiền phát sinh"></td><td class="n bpc-bakery"><input type="number" data-f="tyLe" step="any" value="'+tb+'"></td><td class="n bpc-bar"><input type="number" data-f="tyLeBar" step="any" value="'+tr_+'"></td><td class="n bpc-bakery" data-o="alloc">'+m0((x.soTien||0)*tb/100)+'</td><td class="n bpc-bar" data-o="allocBar">'+m0((x.soTien||0)*tr_/100)+'</td><td><button class="btn sm" data-act="rmexp" data-i="'+i+'"><svg class="ic k-r" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5M14 11v5.5"/></svg>Xóa<span class="kr">삭제</span></button></td></tr>'});
-  h+='</tbody><tfoot><tr class="tot"><td>Tổng<span class="kr">합계</span></td><td></td><td class="bpc-bakery"></td><td class="bpc-bar"></td><td class="n bpc-bakery" id="k-exp-t">'+m0(R.ohBk-R.ncBk)+'</td><td class="n bpc-bar" id="k-expb-t">'+m0(expBarT)+'</td><td></td></tr></tfoot></table></div>';
+  (k.chiPhi||[]).forEach((x,i)=>{const tb=x.tyLe==null?100:x.tyLe,tr_=x.tyLeBar==null?0:x.tyLeBar;h+='<tr data-i="'+i+'"><td><input type="text" data-f="ten" value="'+esc(x.ten)+'"></td><td class="n"><input type="text" inputmode="decimal" class="money" data-f="soTien" value="'+m0(x.soTien||0)+'" aria-label="Số tiền phát sinh"></td><td class="n bpc-bakery"><input type="number" data-f="tyLe" step="any" value="'+tb+'"></td><td class="n bpc-bar"><input type="number" data-f="tyLeBar" step="any" value="'+tr_+'"></td><td class="n bpc-bakery" data-o="alloc">'+mV((x.soTien||0)*tb/100)+'</td><td class="n bpc-bar" data-o="allocBar">'+mV((x.soTien||0)*tr_/100)+'</td><td><button class="btn sm" data-act="rmexp" data-i="'+i+'"><svg class="ic k-r" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5M14 11v5.5"/></svg>Xóa<span class="kr">삭제</span></button></td></tr>'});
+  h+='</tbody><tfoot><tr class="tot"><td>Tổng<span class="kr">합계</span></td><td></td><td class="bpc-bakery"></td><td class="bpc-bar"></td><td class="n bpc-bakery" id="k-exp-t">'+mV(R.ohBk-R.ncBk)+'</td><td class="n bpc-bar" id="k-expb-t">'+mV(expBarT)+'</td><td></td></tr></tfoot></table></div>';
   h+='<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="addexp">Thêm chi phí chung<span class="kr">공통비 추가</span></button><span class="code" style="align-self:center">Chi phí chung (điện, nước, mặt bằng…): mỗi khoản được chia theo % cho Bakery và Bar (có thể cộng ≤ 100%). Phần Bakery phân bổ cho sản phẩm bakery, phần Bar phân bổ cho đồ uống Bar để tính giá vốn. Ví dụ: điện 30% Bakery + 20% Bar.</span></div>';
-  if(chOn()){const sh=chShares(k),tb=ncBarT+expBarT;if(sh.tot>0&&tb>0)h+='<div class="notice" style="margin-top:12px"><b>Chi phí vận hành Bar chia cho cửa hàng theo tỷ lệ sản lượng:</b> '+sh.list.filter(x=>x.sl>0).map(x=>esc(x.ten)+' '+pc(x.share)+' ('+m0(tb*x.share)+' đ)').join(' · ')+'. Các ô nhập ở trên là tổng chi phí của cả Bar.</div>'}
+  if(chOn()){const sh=chShares(k),tb=ncBarT+expBarT;if(sh.tot>0&&tb>0)h+='<div class="notice" style="margin-top:12px"><b>Chi phí vận hành Bar chia cho cửa hàng theo tỷ lệ sản lượng:</b> '+sh.list.filter(x=>x.sl>0).map(x=>esc(x.ten)+' '+pc(x.share)+' ('+mV(tb*x.share)+' đ)').join(' · ')+'. Các ô nhập ở trên là tổng chi phí của cả Bar.</div>'}
   $("#kp-body").innerHTML=h;$("#ky-body").innerHTML="";
 }
 /* bộ lọc danh sách sản lượng thành phẩm: chỉ ẩn/hiện dòng, không vẽ lại để ô tìm kiếm giữ nguyên con trỏ */
@@ -13542,7 +13544,7 @@ document.addEventListener("focusout",e=>{const el=e.target;if(el.matches&&el.mat
 document.addEventListener("focusout",e=>{if(e.target.matches&&e.target.matches("input.money")){if(e.target.hasAttribute("data-empty-ok")&&e.target.value.trim()==="")return;const v=E.numv(e.target.value);e.target.value=m0(v)}});
 document.addEventListener("focusin",e=>{if(e.target.matches&&e.target.matches("input.money"))setTimeout(()=>e.target.select(),0)});
 document.addEventListener("focusout",e=>{if(e.target.closest&&e.target.closest("#ky-body,#kp-body")){setTimeout(()=>{if(!(document.activeElement&&document.activeElement.closest("#ky-body,#kp-body")))schedule()},50)}});
-document.addEventListener("input",e=>{if(!e.target.closest("#k-nc tr"))return;let a=0,b=0;document.querySelectorAll("#k-nc tr").forEach(r=>{a+=E.numv(r.querySelector('[data-f="bakery"]').value);b+=E.numv(r.querySelector('[data-f="bar"]').value)});$("#k-nc-bk").textContent=m0(a);$("#k-nc-bar").textContent=m0(b)});
+document.addEventListener("input",e=>{if(!e.target.closest("#k-nc tr"))return;let a=0,b=0;document.querySelectorAll("#k-nc tr").forEach(r=>{a+=E.numv(r.querySelector('[data-f="bakery"]').value);b+=E.numv(r.querySelector('[data-f="bar"]').value)});$("#k-nc-bk").textContent=mV(a);$("#k-nc-bar").textContent=mV(b)});
 document.addEventListener("click",e=>{const tr=e.target.closest("#th-list tr[data-thk]");if(!tr)return;const k=tr.dataset.thk;if(THX.has(k))THX.delete(k);else THX.add(k);schedule()});
 document.addEventListener("click",e=>{if(!e.target.closest("#th-xall"))return;const V=thView();const all=[];V.groups.forEach(g=>g.list.forEach(u=>all.push(g.bp+"|"+(u.ma||u.ten))));if(THX.size>=all.length&&all.length)THX.clear();else all.forEach(x=>THX.add(x));schedule()});
 /* sửa định mức một nguyên liệu cho nhiều công thức cùng lúc */
@@ -13591,8 +13593,8 @@ $("#bulk-save").onclick=async()=>{
     $("#d-bulk").close();toast("Đã sửa định mức "+ch.length+" dòng ("+list.length+" công thức)"+(nf?" · đã áp dụng cho kỳ sau":"")+" · Giá vốn đã cập nhật")}
   catch(e){failed(e)}};
 document.addEventListener("input",e=>{const tr=e.target.closest("#k-exprows tr");if(!tr)return;const rd=r=>[E.numv(r.querySelector('[data-f="soTien"]').value),num(r.querySelector('[data-f="tyLe"]').value),num(r.querySelector('[data-f="tyLeBar"]').value)];
-  const [s0,t0,b0]=rd(tr);tr.querySelector('[data-o="alloc"]').textContent=m0(s0*t0/100);tr.querySelector('[data-o="allocBar"]').textContent=m0(s0*b0/100);
-  let tk=0,tb=0;document.querySelectorAll("#k-exprows tr").forEach(r=>{const [a,b,c]=rd(r);tk+=a*b/100;tb+=a*c/100});$("#k-exp-t").textContent=m0(tk);$("#k-expb-t").textContent=m0(tb)});
+  const [s0,t0,b0]=rd(tr);tr.querySelector('[data-o="alloc"]').textContent=mV(s0*t0/100);tr.querySelector('[data-o="allocBar"]').textContent=mV(s0*b0/100);
+  let tk=0,tb=0;document.querySelectorAll("#k-exprows tr").forEach(r=>{const [a,b,c]=rd(r);tk+=a*b/100;tb+=a*c/100});$("#k-exp-t").textContent=mV(tk);$("#k-expb-t").textContent=mV(tb)});
 
 /* ---------- quản lý kỳ ---------- */
 let delArm=null;
@@ -14169,7 +14171,7 @@ const METH_PB={deu:"chia đều theo sản lượng",nvl:"theo tỷ trọng chi 
 /* khối "Phân bổ chi phí vận hành vào giá vốn" ở đầu trang Chi phí vận hành: tên kỳ và tổng chi phí sẽ phân bổ */
 function kpPbSync(k){const box=$("#kp-pb");if(!box)return;box.hidden=!k;if(!k)return;
   $("#kp-pb-ky").textContent="Kỳ "+(k.ten||activeKy);const sel=$("#c-pb");if(sel&&document.activeElement!==sel)sel.value=CFG.phanBo;
-  let t="";try{const R=curReport(k);if(R&&isFinite(R.oh))t="Tổng chi phí vận hành SX của kỳ: "+m0(R.oh)+" đ"}catch(e){}
+  let t="";try{const R=curReport(k);if(R&&isFinite(R.oh))t="Tổng chi phí vận hành SX của kỳ: "+mV(R.oh)+" đ"}catch(e){}
   $("#kp-pb-t").textContent=t}
 const pp=x=>isFinite(x)?r2(x*100):"";
 /* kẻ bảng cho sheet xuất: rowKind[r] = "grp" | "tot" | "sub" */
