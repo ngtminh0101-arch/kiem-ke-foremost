@@ -10175,7 +10175,9 @@ function saveCfg(){clearTimeout(cfgT);cfgT=setTimeout(async()=>{
     if(!db)persistLocal();
   }catch(e){failed(e)}},400);schedule()}
 function failed(e){console.error(e);toast(e&&e.code==="quota_exceeded"?"Hết dung lượng lưu trữ.":e&&e.code==="invalid_argument"?"Dữ liệu vượt giới hạn lưu của máy chủ (1 MB mỗi tài liệu).":(e&&e.message&&!e.code)?e.message:"Chưa lưu được, thử lại sau ít giây.")}
-let rT=0,RV=0;function schedule(){RV++;if(rT)return;rT=requestAnimationFrame(()=>{rT=0;if(CFG.kyId!==activeKy||!activeKy){curKy();if((CFG.kyId!==activeKy||(!activeKy&&!dataLoaded))&&(mode==="local"||loaded.ky))switchPeriod(CFG.kyId)}render()})}
+let rT=0,RV=0;function schedule(){RV++;if(rT)return;rT=requestAnimationFrame(()=>{rT=0;if(CFG.kyId!==activeKy||!activeKy){curKy();if((CFG.kyId!==activeKy||(!activeKy&&!dataLoaded))&&(mode==="local"||loaded.ky))switchPeriod(CFG.kyId)}try{render()}catch(e){rErr(e)}})}
+/* một phần màn hình vẽ hỏng: vẫn ghi console, và báo một dòng nhỏ (tối đa 1 lần mỗi 20 giây) để người dùng biết số trên màn hình có thể chưa đủ */
+let _rErrT=0;function rErr(e,where){console.error(e);const n=Date.now();if(n-_rErrT<20000)return;_rErrT=n;try{toast("Không vẽ được "+(where||"một phần màn hình")+". Số trên màn hình có thể chưa đủ, hãy tải lại trang; nếu vẫn lỗi, chụp màn hình gửi lại để sửa.")}catch(_){}}
 /* báo cáo COGS tốn kém khi tính lại cho toàn bộ sản phẩm; nhớ lại kết quả giữa các lần gọi liên tiếp cho cùng 1 kỳ (chỉ tính lại khi schedule() báo có thay đổi dữ liệu) để mở chi tiết/định mức không bị giật lag */
 let _repCache={k:null,rv:-1,sig:"",val:null};
 function curReport(k){
@@ -10468,7 +10470,7 @@ function dmTkSync(){const A=window.__tkApi;if(!A||!A.refresh||!A.getTab)return;c
   const w=$("#tk-wrap"),fe=w&&w.shadowRoot&&w.shadowRoot.activeElement;if(fe&&/^(INPUT|SELECT|TEXTAREA)$/.test(fe.tagName))return;
   DMTK_SIG=sig;if(A.getTab()==="entry")A.refresh()}
 function render0(){
-  try{syncPrevTon()}catch(e){console.error(e)}
+  try{syncPrevTon()}catch(e){rErr(e,"phần tồn đầu kỳ")}
   applyCatNames();
   try{bpForTab(tab)}catch(e){}try{sxdEnsure()}catch(e){}
   gbpApply();
@@ -10483,18 +10485,18 @@ function render0(){
   if(ch)chkBadge(ch);else chkLater();
   fillGroups();
   if(tab==="cogs"||tab==="cogsb")renderCogs(k,ch);
-  if(tab==="sxb")try{renderSxb(k)}catch(e){console.error(e)}
-  if(tab==="kp")try{renderKpBar(k)}catch(e){console.error(e)}
-  if(tab==="kp")try{kpPbSync(k)}catch(e){console.error(e)}
-  if(tab==="bom")try{bomBarNote()}catch(e){console.error(e)}
-  if(tab==="hom")try{renderHom(k,ch)}catch(e){console.error(e)}
+  if(tab==="sxb")try{renderSxb(k)}catch(e){rErr(e,"bảng sản xuất")}
+  if(tab==="kp")try{renderKpBar(k)}catch(e){rErr(e,"phần Drink của Chi phí vận hành")}
+  if(tab==="kp")try{kpPbSync(k)}catch(e){rErr(e,"phần phân bổ")}
+  if(tab==="bom")try{bomBarNote()}catch(e){rErr(e,"ghi chú định mức")}
+  if(tab==="hom")try{renderHom(k,ch)}catch(e){rErr(e,"trang tổng quan")}
   if(tab==="bom")renderBom();
   if(tab==="nl")renderNl(k);
   if(tab==="dm")renderDm();
   if(tab==="th")renderTh(k);
   if(tab==="ton"&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#ton-list")))renderTon(k);
-  if(tab==="ton")try{renderTonTp(k)}catch(e){console.error(e)}
-  if(tab==="nm"&&(NMV==="ct"||!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#nm-list"))))try{renderNm(k,true)}catch(e){console.error(e)}
+  if(tab==="ton")try{renderTonTp(k)}catch(e){rErr(e,"tồn thành phẩm")}
+  if(tab==="nm"&&(NMV==="ct"||!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#nm-list"))))try{renderNm(k,true)}catch(e){rErr(e,"bảng nhập mua")}
   if(tab==="huy"&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#huy-list")))renderHuy(k);
   if(tab==="kk"&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#kk-list")))renderKk(k);
   if((tab==="ky"||tab==="kp")&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#ky-body,#kp-body")))renderKy(k);
