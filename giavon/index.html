@@ -10171,7 +10171,7 @@ function saveCfg(){clearTimeout(cfgT);cfgT=setTimeout(async()=>{
     if(k){const pc={};PCFG.forEach(f=>pc[f]=CFG[f]||"");if(JSON.stringify(pc)!==JSON.stringify(k.cfg||{})){k.cfg=pc;if(db)await db.doc("ky/"+activeKy).update({cfg:pc})}}
     if(!db)persistLocal();
   }catch(e){failed(e)}},400);schedule()}
-function failed(e){console.error(e);toast(e&&e.code==="quota_exceeded"?"Hết dung lượng lưu trữ.":e&&e.code==="invalid_argument"?"Dữ liệu vượt giới hạn lưu (256 KB/tài liệu).":(e&&e.message&&!e.code)?e.message:"Chưa lưu được, thử lại sau ít giây.")}
+function failed(e){console.error(e);toast(e&&e.code==="quota_exceeded"?"Hết dung lượng lưu trữ.":e&&e.code==="invalid_argument"?"Dữ liệu vượt giới hạn lưu của máy chủ (1 MB mỗi tài liệu).":(e&&e.message&&!e.code)?e.message:"Chưa lưu được, thử lại sau ít giây.")}
 let rT=0,RV=0;function schedule(){RV++;if(rT)return;rT=requestAnimationFrame(()=>{rT=0;if(CFG.kyId!==activeKy||!activeKy){curKy();if((CFG.kyId!==activeKy||(!activeKy&&!dataLoaded))&&(mode==="local"||loaded.ky))switchPeriod(CFG.kyId)}render()})}
 /* báo cáo COGS tốn kém khi tính lại cho toàn bộ sản phẩm; nhớ lại kết quả giữa các lần gọi liên tiếp cho cùng 1 kỳ (chỉ tính lại khi schedule() báo có thay đổi dữ liệu) để mở chi tiết/định mức không bị giật lag */
 let _repCache={k:null,rv:-1,sig:"",val:null};
@@ -10627,7 +10627,7 @@ function renderCogs(k,ch){
   const notes=[];
   if(!k)notes.push('<div class="notice">Chưa có kỳ sản lượng. Mở <b>Thiết lập → Quản lý kỳ</b> trên đầu trang để tạo kỳ.</div>');
   const pe=ch.find(c=>c.id==="period");if(pe&&pe.n)notes.push('<div class="notice bad">'+pe.why+'</div>');
-  const ms=ch.find(c=>c.id==="miss");if(ms&&ms.n){const affected=prod.filter(r=>r.missing>0).length;notes.push('<div class="notice">'+ms.n+' mã NVL chưa có đơn giá, làm thiếu chi phí ở '+affected+' sản phẩm đang sản xuất. <a href="#" data-go="chk">Xem danh sách</a></div>')}
+  const ms=ch.find(c=>c.id==="miss");if(ms&&ms.n){const affected=prod.filter(r=>r.missing>0).length;notes.push('<div class="notice">'+ms.n+' mã NVL chưa có đơn giá'+(affected?', làm thiếu chi phí ở '+affected+' sản phẩm đang sản xuất':', chưa dùng trong sản phẩm nào có sản lượng ở kỳ này')+'. <a href="#" data-go="chk">Xem danh sách</a></div>')}
   $("#cogs-note").innerHTML=notes.join("");
   const groups={};rows.forEach(r=>{(groups[r.nhom||"Chưa phân nhóm"]=groups[r.nhom||"Chưa phân nhóm"]||[]).push(r)});
   const gnames=Object.keys(groups).sort((a,b)=>a==="Chưa phân nhóm"?1:b==="Chưa phân nhóm"?-1:cmpVi(a,b));
@@ -10716,7 +10716,7 @@ function renderBom(){
     if(sc!==lastSec){lastSec=sc;h+='<tr class="grp" style="border-top:2px solid var(--ink)"><td colspan="8"><b>'+SECN[sc]+'</b> <span class="code">'+secCnt[sc]+' định mức</span></td></tr>'}
     const c=E.productCost(x.b,D,CFG),gia=x.sp?x.sp.gia:0,net=CFG.truVat?gia/(1+CFG.vat/100):gia;
     const tot=(x.b.dong||[]).filter(l=>/^g$|^ml$/i.test(l.dvt||"")).reduce((s,l)=>s+(l.dl||0),0);
-    h+='<tr class="click" data-bom="'+esc(x.id)+'"><td>'+esc((x.sp&&x.sp.ten)||x.b.ten)+bpTag(x.b.ma)+chTag(x.id)+(!x.sp&&!x.btp?' <span class="pill bad" title="Mã này không có trong danh mục sản phẩm — có thể đã bị xóa">Không có trong danh mục</span>':'')+(x.btp?' <span class="pill">BTP</span>':'')+'<div class="code">'+esc(x.b.ma)+(x.b.me?' · mẻ '+f2.format(x.b.me):'')+'</div></td><td>'+esc((x.sp&&x.sp.nhom)||x.b.nhom||"")+'</td><td class="n">'+(x.b.dong||[]).length+'</td><td class="n">'+(tot?f0.format(tot)+" g":"")+'</td><td class="n">'+m0(c.nvl)+'</td><td class="n">'+(gia?m0(gia):"—")+'</td><td class="n">'+(net>0?pc(c.nvl/net):"—")+'</td><td>'+(c.missing?'<span class="pill bad">'+c.missing+' dòng thiếu giá</span>':"")+'</td></tr>'}
+    h+='<tr class="click" data-bom="'+esc(x.id)+'"><td>'+esc((x.sp&&x.sp.ten)||x.b.ten)+bpTag(x.b.ma)+chTag(x.id)+(!x.sp&&!x.btp?' <span class="pill bad" title="Mã này không có trong danh mục sản phẩm — có thể đã bị xóa">Không có trong danh mục</span>':'')+(x.btp?' <span class="pill">BTP</span>':'')+'<div class="code">'+esc(x.b.ma)+(x.b.me?' · mẻ '+f2.format(x.b.me):'')+'</div></td><td>'+esc((x.sp&&x.sp.nhom)||x.b.nhom||"")+'</td><td class="n">'+(x.b.dong||[]).length+'</td><td class="n">'+(tot?f0.format(tot)+" g":"")+'</td><td class="n">'+m0(c.nvl)+'</td><td class="n">'+(gia?m0(gia):"—")+'</td><td class="n">'+(net>0?pillLv(c.nvl/net,safe().mp):"—")+'</td><td>'+[c.missing?'<span class="pill bad">'+c.missing+' dòng thiếu giá</span>':"",!(x.b.dong||[]).length?'<span class="pill bad">Chưa có dòng NVL</span>':"",!x.btp&&x.sp&&!(gia>0)?'<span class="pill warn">Chưa có giá bán</span>':"",net>0&&(x.b.dong||[]).length&&c.nvl/net<0.1?'<span class="pill warn" title="Chi phí NVL thấp bất thường so với giá bán: kiểm tra định mức thiếu dòng, sai đơn vị hoặc thiếu đơn giá">%M/P dưới 10%</span>':""].filter(Boolean).join(" ")+'</td></tr>'}
   putHtml($("#bom-list"),h+'</tbody></table>'+(list.length?"":'<div class="empty"><p>Không có định mức khớp bộ lọc.</p></div>'));
 }
 
