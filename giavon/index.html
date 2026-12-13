@@ -1507,7 +1507,7 @@ html[data-pd=dark] .ic.k-g{color:#4ADE80}html[data-pd=dark] .ic.k-r{color:#F8717
       <div class="safe" title="Ngưỡng giới hạn %M/P và %C/P của kỳ">
         <div class="inp"><label><span>M/P</span><input type="text" inputmode="decimal" id="safe-mp" aria-label="Ngưỡng giới hạn % M/P"><i>%</i></label>
         <label><span>C/P</span><input type="text" inputmode="decimal" id="safe-cp" aria-label="Ngưỡng giới hạn % C/P"><i>%</i></label></div>
-        <ul class="lg"><li><b class="dot ok"></b><span>trong ngưỡng<span class="kr">기준 이하</span></span></li><li><b class="dot warn"></b>±<span id="band-v">1</span></li><li><b class="dot bad"></b><span>vượt ngưỡng<span class="kr">기준 초과</span></span></li></ul></div>
+        <ul class="lg"><li><b class="dot ok"></b><span>trong ngưỡng<span class="kr">기준 이하</span></span></li><li><b class="dot warn"></b><span>sát ngưỡng ±<span id="band-v">1</span><span class="kr">기준 근접</span></span></li><li><b class="dot bad"></b><span>vượt ngưỡng<span class="kr">기준 초과</span></span></li></ul></div>
       <div id="ledger-cells" style="display:contents"></div>
     </div>
     <div class="toolbar">
@@ -3283,7 +3283,7 @@ function renderChrome(){
   $$('#tabs .tab').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===S.tab)));
   const n=S.R?S.R.total:0,bd=$('#rbadge');if(bd){bd.hidden=!n;bd.textContent=n;}
   const note=$('#note')||{};
-  if(!db&&!S.boot){note.hidden=false;note.textContent='Đang ở chế độ chỉ xem vì chưa kết nối được kho dữ liệu (thường do chưa đăng nhập claude.ai). Đăng nhập rồi tải lại trang để nhập số.';}
+  if(!db&&!S.boot){note.hidden=false;note.textContent='Đang ở chế độ chỉ xem vì chưa kết nối được máy chủ dữ liệu (thường do chưa đăng nhập hoặc mất mạng). Đăng nhập rồi tải lại trang để nhập số.';}
   else if(S.ro){note.hidden=false;note.textContent='Bạn chỉ có quyền xem. Nhờ chủ file cấp quyền Contributor trở lên để nhập số.';}
   else note.hidden=true;
   setSync();
@@ -8840,7 +8840,7 @@ window.__tkBoot=(function(boot){return function(root,host){
 <!-- tuỳ biến -->
 <dialog id="d-cus" class="narrow"><div class="dh"><h2>Tuỳ biến<span class="kr">사용자 설정</span></h2><button class="btn sm" data-close><svg class="ic k-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Đóng<span class="kr">닫기</span></button></div>
   <div class="db">
-    <p class="code" style="margin:0 0 10px">Cấu hình được lưu chung trên claude.ai nên mọi người mở cùng đường dẫn đều thấy thay đổi. Cột hiển thị và bộ lọc mặc định chỉnh bằng nút “Cột &amp; bộ lọc” ở đầu mỗi tab.</p>
+    <p class="code" style="margin:0 0 10px">Cấu hình được lưu chung trên máy chủ nên mọi người mở cùng đường dẫn đều thấy thay đổi. Cột hiển thị và bộ lọc mặc định chỉnh bằng nút “Cột &amp; bộ lọc” ở đầu mỗi tab.</p>
     <div class="cus-cards">
       <button class="cus-card" data-cus="menu"><b>Menu &amp; nhóm</b><span>Đổi tên, ẩn / hiện, sắp xếp tab và tạo nhóm menu riêng.</span></button>
       <button class="cus-card" data-cus="rules"><b>Quy tắc tính &amp; ngưỡng</b><span>VAT, ngưỡng giới hạn %M/P và %C/P, ngưỡng cảnh báo, khoản chi phí mặc định của kỳ mới.</span></button>
@@ -10322,11 +10322,11 @@ function shBind(){if(shBound)return;shBound=true;
     if(SH.url){SH.dirty=true;shStore()}location.reload()}}
 function syncStatus(){
   if(mode==="loading")return{t:"Đang kết nối…",cls:"wait"};
-  if(mode==="local")return SH.url?{t:SH.err?"Lỗi đồng bộ Google Sheet":(SH.msg||"Đã kết nối Google Sheet"),cls:SH.err?"off":(shBusy?"wait":"on")}:{t:"Chưa đồng bộ: dữ liệu chỉ lưu trên trình duyệt này",cls:"off"};
+  if(mode==="local")return SH.url?{t:SH.err?"Lỗi đồng bộ Google Sheet":(SH.msg||"Đã kết nối Google Sheet"),cls:SH.err?"off":(shBusy?"wait":/^(Chưa|Google Sheet đang trống)/.test(SH.msg||"")?"wait":"on")}:{t:"Chưa đồng bộ: dữ liệu chỉ lưu trên trình duyệt này",cls:"off"};
   if(syncErr)return{t:"Mất kết nối đồng bộ ("+syncErr+"). Tải lại trang để thử lại",cls:"off"};
-  if(!isLoaded())return{t:"Đang đồng bộ dữ liệu từ claude.ai…",cls:"wait"};
+  if(!isLoaded())return{t:"Đang tải dữ liệu từ máy chủ…",cls:"wait"};
   const p=n=>(n<10?"0":"")+n,d=lastSync;
-  return{t:"Đã đồng bộ trên claude.ai"+(d?" · cập nhật "+p(d.getHours())+":"+p(d.getMinutes()):""),cls:"on"};
+  return{t:"Đã lưu lên máy chủ"+(d?" lúc "+p(d.getHours())+":"+p(d.getMinutes()):""),cls:"on"};
 }
 /* ---------- derived ---------- */
 function curKy(){
@@ -13483,7 +13483,7 @@ function readKy(){const ky=curKy();if(!ky||!$("#k-exprows"))return null;const n=
    Chỉ thêm mã mới và làm mới những mã trước đây đã lấy từ Inventory (x.inv===x.sl). Số nhập tay khác Inventory luôn giữ nguyên. */
 async function invSync(){
   const ky=curKy();if(!ky){toast("Chưa có kỳ nào. Hãy thêm kỳ trước");return}
-  if(!db){toast("Cần mở trong claude.ai để đọc dữ liệu Inventory");return}
+  if(!db){toast("Chưa kết nối máy chủ dữ liệu: đăng nhập rồi tải lại trang để đọc dữ liệu Inventory");return}
   if(!ky.tu||!ky.den){toast("Kỳ chưa có ngày bắt đầu và kết thúc");return}
   let snap;try{snap=await db.collection("tonkho/v1/days").get()}catch(e){failed(e);return}
   const tot={};let nd=0;
@@ -17908,6 +17908,8 @@ html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#
 #sync-pill{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid #E3E7EE;border-radius:8px;background:#F7F8FA;color:#6D777E;font-size:12px;font-weight:500;white-space:nowrap;cursor:help;flex:none}
 #sync-pill::before{content:"";width:7px;height:7px;border-radius:50%;flex:none}
 #sync-pill.ok::before{background:#3E9B6A}
+#sync-pill.warn::before{background:#D98A1C}
+#sync-pill.bad::before{background:#C62828}
 #sync-pill[hidden]{display:none!important}
 @media(max-width:640px){#sync-pill{height:26px;padding:0 8px;font-size:11px}#sync-pill span{display:none}}
 </style>
@@ -17917,8 +17919,11 @@ html:not(#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#_#
   function init(){var n=document.getElementById("sync-note"),r=document.querySelector(".band .right");if(!n||!r){setTimeout(init,500);return}
     var p=document.getElementById("sync-pill");if(!p){p=document.createElement("button");p.type="button";p.id="sync-pill";p.hidden=true;p.innerHTML="<span></span>";r.insertBefore(p,r.firstChild)}
     function upd(){var t=(n.textContent||"").replace(/\s+/g," ").trim();if(!t){var st0=document.getElementById("status");t=st0?(st0.textContent||"").replace(/\s+/g," ").trim():""}if(!t){p.hidden=true;return}
-      p.hidden=false;p.title=t;var s=/mất kết nối|lỗi/i.test(t)?"Mất kết nối":/đang tải|đang kết nối/i.test(t)?"Đang kết nối…":/trình duyệt/i.test(t)?"Chỉ lưu trên máy này":/đồng bộ|đã lưu|kho dùng chung/i.test(t)?"Đã đồng bộ":t.length>28?t.slice(0,26)+"…":t;
-      p.classList.toggle("ok",s==="Đã đồng bộ");p.firstChild.textContent=s;p.setAttribute("aria-label",t)}
+      p.hidden=false;p.title=t;
+      /* 13/12/2026: trạng thái lấy từ lớp của #status (on / wait / off) do syncStatus() đặt, không đoán theo chữ; chỉ "on" mới tô xanh */
+      var st=document.getElementById("status"),c=st?st.className:"",note=(n.textContent||"").trim(),k=/\boff\b/.test(c)||/không đồng bộ được|mất kết nối|lỗi/i.test(note)?"bad":note||/\bwait\b/.test(c)?"warn":/\bon\b/.test(c)?"ok":"warn";
+      var tm=/lúc (\d\d:\d\d)/.exec(st?st.textContent:""),s=k==="ok"?(/Google Sheet/.test(t)?"Đã lưu Google Sheet":"Đã lưu"+(tm?" "+tm[1]:"")):/trình duyệt/i.test(t)?"Chỉ lưu trên máy này":/^Chưa/.test(t)?"Chưa đồng bộ":k==="bad"?(/Google Sheet/.test(t)?"Lỗi Google Sheet":"Mất kết nối"):/đang/i.test(t)?"Đang tải…":t.length>28?t.slice(0,26)+"…":t;
+      p.classList.toggle("ok",k==="ok");p.classList.toggle("warn",k==="warn");p.classList.toggle("bad",k==="bad");p.firstChild.textContent=s;p.setAttribute("aria-label",t)}
     p.addEventListener("click",function(e){e.stopPropagation();var q=document.getElementById("sync-pop");if(q){q.remove();return}q=document.createElement("div");q.id="sync-pop";var rc=p.getBoundingClientRect();q.textContent=p.title;q.setAttribute("style","position:fixed;z-index:9999;top:"+(rc.bottom+6)+"px;right:"+Math.max(8,innerWidth-rc.right)+"px;max-width:min(460px,calc(100vw - 16px));background:#fff;color:#374151;border:1px solid #E3E7EE;border-radius:10px;box-shadow:0 10px 28px rgba(20,28,48,.16);padding:10px 12px;font-size:12.5px;line-height:1.45");document.body.appendChild(q)});document.addEventListener("click",function(){var q=document.getElementById("sync-pop");if(q)q.remove()});
     new MutationObserver(upd).observe(n,{subtree:true,childList:true,characterData:true});var st1=document.getElementById("status");if(st1)new MutationObserver(upd).observe(st1,{subtree:true,childList:true,characterData:true});upd()}
   init();
