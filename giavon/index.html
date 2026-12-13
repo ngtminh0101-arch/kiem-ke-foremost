@@ -10381,6 +10381,21 @@ function checks(){
   out.push({id:"unit",title:"ĐVT trong định mức khác ĐVT trên phiếu nhập",n:mgl.length,soft:true,
     why:"Đơn giá lấy theo ĐVT của phiếu nhập. Nếu định mức ghi gram mà giá tính theo ml (hoặc theo cái), thành tiền có thể sai. Với kem, sữa quy đổi ml ≈ g thường chấp nhận được; với bao bì, trái cây tính theo cái cần kiểm tra lại.",
     head:["Mã","Tên","ĐVT phiếu nhập","ĐVT định mức","Số dòng"],rows:mgl.map(m=>({act:"nl:"+m.ma,c:[m.ma,m.ten,m.dvtMua,[...m.dvtDm].join(", "),m.n]}))});
+  /* 13/12/2026: ĐVT định mức khác ĐVT của mã mà chưa có quy đổi: app đang tạm coi 1 đơn vị = 1 đơn vị nên thành tiền có thể sai nhiều */
+  {const noQd={},qf=(qd,n)=>{n=nu(n);if(!n)return 0;if(nu(qd.base)===n)return 1;for(const k in qd.u||{})if(nu(k)===n)return +qd.u[k]>0?+qd.u[k]:0;return 0};
+   for(const id in D.dm){const b=D.dm[id];for(const l of b.dong||[]){if(!l.ma||isBB(l.ma)||!l.dvt)continue;const sub=D.dm[E.docId(l.ma)];if(sub&&sub.ma===l.ma)continue;
+     const it=D.mh.items[l.ma];if(!it)continue;const base=it.dvt||(it.qd&&it.qd.base)||"";if(!base||nu(base)===nu(l.dvt))continue;
+     if(it.qd&&qf(it.qd,l.dvt)>0&&qf(it.qd,base)>0)continue;
+     const m=noQd[l.ma]||(noQd[l.ma]={ma:l.ma,ten:matName(l.ma),base,dvt:new Set(),sp:new Set()});m.dvt.add(l.dvt);m.sp.add(b.ma)}}
+   const nql=Object.values(noQd).sort((x,y)=>y.sp.size-x.sp.size);
+   out.push({id:"noqd",title:"ĐVT định mức khác ĐVT của mã nhưng chưa có quy đổi",n:nql.length,
+     why:"App đang tạm tính 1 đơn vị trong định mức bằng 1 đơn vị của mã (VD 1 g = 1 kg) nên giá vốn của các sản phẩm dùng mã này có thể sai nhiều. Bấm vào mã để thêm quy đổi đơn vị tính.",
+     head:["Mã","Tên","ĐVT của mã","ĐVT trong định mức","Số SP dùng"],rows:nql.map(m=>({act:"nl:"+m.ma,c:[m.ma,m.ten,m.base,[...m.dvt].join(", "),m.sp.size]}))})}
+  /* 13/12/2026: %M/P dưới 10% thường do định mức thiếu dòng, sai đơn vị hoặc thiếu đơn giá */
+  {const low=R.rows.filter(r=>r.sl>0&&r.net>0&&isFinite(r.mp)&&r.mp<0.1).sort((x,y)=>x.mp-y.mp);
+   out.push({id:"lowmp",title:"Sản phẩm có %M/P dưới 10%",n:low.length,soft:true,
+     why:"Chi phí NVL thấp bất thường so với giá bán, thường do định mức thiếu dòng nguyên liệu, ghi sai đơn vị tính hoặc nguyên liệu chưa có đơn giá. Bấm vào sản phẩm để xem chi tiết.",
+     head:["Mã","Tên","Giá trước VAT","NVL / SP","% M/P"],rows:low.map(r=>({act:"det:"+r.id,c:[r.ma,r.ten,mV(r.net),mV(r.nvl),pc(r.mp)]}))})}
   /* bán thành phẩm được dùng làm nguyên liệu nhưng chưa khai báo sản lượng mẻ */
   const btpUse={},loops=[],txtLines=[];
   for(const id in D.dm){const b=D.dm[id];for(const l of b.dong||[]){
