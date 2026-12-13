@@ -16252,6 +16252,17 @@ const DELT={
     list:()=>D.dmh.on?Object.keys(D.dmh.items).map(c=>({id:c,a:c,b:D.dmh.items[c].ten||"",c:D.dmh.items[c].loai==="nl"?"NVL":"Thành phẩm"})):[],
     del:async ids=>{const it=clone(D.dmh.items);ids.forEach(i=>delete it[i]);await saveDmh(it)}}
 };
+/* sao lưu trước khi xoá hàng loạt: tải về file JSON chứa nguyên dữ liệu các mục sắp xoá (để khôi phục khi cần), chỉ xoá khi đã tạo được file */
+function dlRaw(t,ids){const k=kyNow()||{},o={};
+  ids.forEach(i=>{let v;
+    if(t==="sp")v=D.sp[i];else if(t==="dm")v=D.dm[i];else if(t==="gc")v=D.gc[i];else if(t==="mh")v={item:D.mh.items[i]||null,rows:D.mh.rows[i]||[]};
+    else if(t==="ton")v=D.ton[i];else if(t==="huy")v=D.huy[i];else if(t==="sl")v=(k.sanLuong||{})[i];else if(t==="nc")v=(k.nhanCong||[])[+i];else if(t==="cp")v=(k.chiPhi||[])[+i];
+    else if(t==="dmh")v=D.dmh.items[i];else if(t==="ky")v=Object.assign({ky:D.ky[i]},i===CFG.kyId?{dm:D.dm,gc:D.gc,ton:D.ton,huy:D.huy}:{},D.per&&D.per[i]?{per:D.per[i]}:{});
+    o[i]=v===undefined?null:clone(v)});return o}
+async function dlBackup(t,ids){const T=DELT[t],d=new Date(),p2=n=>String(n).padStart(2,"0"),st=d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+"-"+p2(d.getHours())+p2(d.getMinutes());
+  const body={loai:T.name,pham_vi:T.scope(),ky:(kyNow()||{}).ten||"",luc:d.toISOString(),so_muc:ids.length,du_lieu:dlRaw(t,ids)};
+  const name="sao-luu-truoc-khi-xoa-"+t+"-"+st+".json",blob=new Blob([JSON.stringify(body,null,1)],{type:"application/json"});
+  if(downloads)await downloads.save({filename:name,data:blob});else browserDownload(name,blob)}
 let DLT="sp",DLS=new Set();
 function dlRows(){const q=$("#dl-q").value.trim().toLowerCase();return DELT[DLT].list().filter(r=>!q||(r.a+" "+r.b+" "+r.c).toLowerCase().includes(q))}
 function drawDl(){
@@ -16273,7 +16284,8 @@ document.addEventListener("click",async e=>{
   else if(a==="none"){DLS=new Set();drawDl()}
   else if(a==="go"){
     const T=DELT[DLT],ids=[...DLS];if(!ids.length)return;
-    if(!await confirmBox("Xoá "+ids.length+" mục thuộc “"+T.name+"”? "+T.scope()+". Không hoàn tác được. Nên bấm Xuất file → Excel ở các tab để sao lưu trước.",{title:"Xoá dữ liệu",ok:"Xoá "+ids.length+" mục",danger:true}))return;
+    if(!await confirmBox("Xoá "+ids.length+" mục thuộc “"+T.name+"”? "+T.scope()+". Không hoàn tác được trong app. Trước khi xoá, app sẽ tải về một file sao lưu (.json) chứa nguyên dữ liệu các mục này"+(DLT==="ky"?" (với kỳ khác kỳ đang xem, chỉ có thông tin kỳ; nên xuất Excel kỳ đó trước)":"")+".",{title:"Xoá dữ liệu",ok:"Sao lưu rồi xoá "+ids.length+" mục",danger:true}))return;
+    try{await dlBackup(DLT,ids)}catch(er){toast("Không tạo được file sao lưu nên chưa xoá gì");return}
     try{await T.del(ids);DLS=new Set();drawDl();toast("Đã xoá "+ids.length+" mục")}catch(er){failed(er)}}
 });
 
