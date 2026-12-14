@@ -118,18 +118,28 @@ async function godyn(){var t0=Date.now();while(!ready(FA)){if(Date.now()-t0>9000
  for(var i=0;i<tabs.length;i++){var btn=da.querySelector('#tabs-pop button[role=tab][data-tab="'+tabs[i]+'"]');if(btn)btn.click();await sleep(WAIT);
   da.documentElement.__cmpRules=null;da.__cmpRules=null;var n=dynPass(tabs[i],da,wa,false);var hosts=da.querySelectorAll('*');for(var j=0;j<hosts.length;j++){var sr=hosts[j].shadowRoot;if(sr){sr.__cmpRules=null;n+=dynPass(tabs[i],sr,wa,true)}}log(tabs[i]+': dyn '+n)}
  finish()}
-function winPass(tab,root,win,isSh){var n=0,els=root.querySelectorAll('*');
- for(var q=0;q<els.length;q++){var el=els[q];if(SKIP[el.tagName])continue;n++;
-  [null,'::before','::after'].forEach(function(pe){var ms=matchRules(el,pe);if(pe&&!ms.length)return;var best={};
-   ms.forEach(function(m){if(OLDL[m.r.lab])KEYS[m.r.lab+'|'+m.r.ix+'|@SEEN']=1;var st=m.r.st;for(var i=0;i<st.length;i++){var p=st[i];if(p.charCodeAt(0)===45&&p.charCodeAt(1)===45)continue;if(LOGI.test(p))continue;var v=st.getPropertyValue(p),pp=p;if(!v){var cs=SHC(p);for(var c=0;c<cs.length;c++){v=st.getPropertyValue(cs[c]);if(v){pp=cs[c];break}}}if(!v)continue;var imp=st.getPropertyPriority(pp)==='important';var ctx=m.ctx===-1?(imp?1:-1):0;var k=[imp?1:0,imp?ctx:-ctx].concat(m.r.sp,[m.r.o]);var b=best[p];if(!b||cmpK(k,b.k)>0)best[p]={k:k,key:m.r.lab+'|'+m.r.ix,lab:m.r.lab,v:v}}});
-   if(!pe&&el.style)for(var i=0;i<el.style.length;i++){var p=el.style[i];if(p.charCodeAt(0)===45&&p.charCodeAt(1)===45)continue;var imp2=el.style.getPropertyPriority(p)==='important';var k2=[imp2?1:0,0,1e3,0,0,1e9];var b=best[p];if(!b||cmpK(k2,b.k)>0)best[p]={k:k2,key:'inline',lab:'inline',v:el.style.getPropertyValue(p)}}
-   Object.keys(best).forEach(function(p){var b=best[p];if(OLDL[b.lab]){var kk=b.key+'|'+p;KEYS[kk]=(KEYS[kk]||0)+1}if(b.v.indexOf('var(')>=0){var acc=[];varKeys(el,b.v,acc,0);acc.forEach(function(x){if(x.charAt(0)!=='?')KEYS[x]=(KEYS[x]||0)+1})}})})}
+function winPass(tab,da,wa){var MAP=new Map(),n=0;
+ function ent(el){var e=MAP.get(el);if(!e){e={'':[],'::before':[],'::after':[]};MAP.set(el,e)}return e}
+ function addRoot(root,isSh){var R=rulesOf(root,wa,isSh);R.forEach(function(r){var pe=r.pe||'';if(pe&&pe!=='::before'&&pe!=='::after')return;var list;
+  try{if(r.host!==null){if(!isSh)return;var h=root.host;if(r.host&&!safeM(h,r.host))return;if(!r.rest){if(pe)return;ent(h)[''].push({r:r,ctx:-1});if(OLDL[r.lab])KEYS[r.lab+'|'+r.ix+'|@SEEN']=1;return}list=root.querySelectorAll(r.rest.replace(/^>\s*/,''))}else list=root.querySelectorAll(r.base)}catch(e){return}
+  if(!list.length)return;if(OLDL[r.lab])KEYS[r.lab+'|'+r.ix+'|@SEEN']=1;for(var i=0;i<list.length;i++)ent(list[i])[pe].push({r:r,ctx:0})});
+  root.querySelectorAll('[style]').forEach(function(el){ent(el)})}
+ addRoot(da,false);var hosts=da.querySelectorAll('*');for(var j=0;j<hosts.length;j++){var sr=hosts[j].shadowRoot;if(sr){sr.__cmpRules=null;addRoot(sr,true)}}
+ var BEST=new Map();
+ function bestOf(el,pe){var e=MAP.get(el);if(!e)return null;var ck=el;var bm=BEST.get(el);if(!bm){bm={};BEST.set(el,bm)}if(bm[pe])return bm[pe];var best={};
+  e[pe].forEach(function(m){var st=m.r.st;for(var i=0;i<st.length;i++){var p=st[i];var v=st.getPropertyValue(p),pp=p;if(!v&&!(p.charCodeAt(0)===45&&p.charCodeAt(1)===45)){var cs=SHC(p);for(var c=0;c<cs.length;c++){v=st.getPropertyValue(cs[c]);if(v){pp=cs[c];break}}}if(!v)continue;var imp=st.getPropertyPriority(pp)==='important';var ctx=m.ctx===-1?(imp?1:-1):0;var k=[imp?1:0,imp?ctx:-ctx].concat(m.r.sp,[m.r.o]);var b=best[p];if(!b||cmpK(k,b.k)>0)best[p]={k:k,key:m.r.lab+'|'+m.r.ix,lab:m.r.lab,v:v}}});
+  if(!pe&&el.style)for(var i=0;i<el.style.length;i++){var p=el.style[i];var imp2=el.style.getPropertyPriority(p)==='important';var k2=[imp2?1:0,0,1e3,0,0,1e9];var b=best[p];if(!b||cmpK(k2,b.k)>0)best[p]={k:k2,key:'inline',lab:'inline',v:el.style.getPropertyValue(p)}}
+  bm[pe]=best;return best}
+ var VC=new Map();
+ function vsrc(el,name){var e=el;while(e){var b=bestOf(e,'');if(b&&b[name])return {b:b[name],el:e};e=parentEl(e)}return null}
+ function vkeys(el,v,d){if(d>5)return;var mm=v.match(/var\(\s*(--[\w-]+)/g);if(!mm)return;mm.forEach(function(x){var nm=x.replace(/var\(\s*/,'');var s=vsrc(el,nm);if(!s)return;var ck=s.b.key+'|'+nm;if(OLDL[s.b.lab])KEYS[ck]=(KEYS[ck]||0)+1;var ve=VC.get(s.el);if(!ve){ve={};VC.set(s.el,ve)}if(ve[nm])return;ve[nm]=1;vkeys(s.el,s.b.v,d+1)})}
+ MAP.forEach(function(e,el){n++;['','::before','::after'].forEach(function(pe){if(pe&&!e[pe].length)return;var best=bestOf(el,pe);Object.keys(best).forEach(function(p){var b=best[p];var cust=p.charCodeAt(0)===45&&p.charCodeAt(1)===45;if(!cust&&!LOGI.test(p)&&OLDL[b.lab]){var kk=b.key+'|'+p;KEYS[kk]=(KEYS[kk]||0)+1}if(!cust&&b.v.indexOf('var(')>=0)vkeys(el,b.v,0)})})});
  return n}
 async function gowin(){var t0=Date.now();while(!ready(FA)){if(Date.now()-t0>90000){log('Hết thời gian chờ tải app');break}await sleep(500)}
  await sleep(4000);var da=FA.contentDocument,wa=FA.contentWindow;
  var tabs=[].map.call(da.querySelectorAll('#tabs-pop button[role=tab][data-tab]'),function(b){return b.getAttribute('data-tab')});if(ONLY)tabs=tabs.filter(function(t){return ONLY.split(',').indexOf(t)>=0});
  for(var i=0;i<tabs.length;i++){var btn=da.querySelector('#tabs-pop button[role=tab][data-tab="'+tabs[i]+'"]');if(btn)btn.click();await sleep(WAIT);
-  da.__cmpRules=null;da.querySelectorAll('*').forEach(function(e){e.__mr=null});var n=0;try{n=winPass(tabs[i],da,wa,false);var hosts=da.querySelectorAll('*');for(var j=0;j<hosts.length;j++){var sr=hosts[j].shadowRoot;if(sr){sr.__cmpRules=null;sr.querySelectorAll('*').forEach(function(e){e.__mr=null});n+=winPass(tabs[i],sr,wa,true)}}}catch(e){log('lỗi '+tabs[i]+': '+e)}TOT.els+=n;log(tabs[i]+': win '+n);await sleep(30)}
+  da.__cmpRules=null;var n=0;try{n=winPass(tabs[i],da,wa)}catch(e){log('lỗi '+tabs[i]+': '+e)}TOT.els+=n;log(tabs[i]+': win '+n);await sleep(30)}
  finish()}
 async function go(){var t0=Date.now();while(!(ready(FA)&&ready(FB))){if(Date.now()-t0>90000){log('Hết thời gian chờ tải app');break}await sleep(500)}
  await sleep(4000);var da=FA.contentDocument,db=FB.contentDocument;
