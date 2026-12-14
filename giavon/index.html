@@ -14200,7 +14200,7 @@ function methGia(){return gkOn(activeKy)?"bình quân nhập mua của kỳ (k�
 const METH_PB={deu:"chia đều theo sản lượng",nvl:"theo tỷ trọng chi phí NVL",doanhthu:"theo doanh thu"};
 /* khối "Phân bổ chi phí vận hành vào giá vốn" ở đầu trang Chi phí vận hành: tên kỳ và tổng chi phí sẽ phân bổ */
 function kpPbSync(k){const box=$("#kp-pb");if(!box)return;box.hidden=!k;if(!k)return;
-  $("#kp-pb-ky").textContent="Kỳ "+(k.ten||activeKy);const sel=$("#c-pb");if(sel&&document.activeElement!==sel)sel.value=CFG.phanBo;
+  {const tk=String(k.ten||activeKy||"");$("#kp-pb-ky").textContent=/^kỳ\s/i.test(tk)?tk:"Kỳ "+tk;}const sel=$("#c-pb");if(sel&&document.activeElement!==sel)sel.value=CFG.phanBo;
   let t="";try{const R=curReport(k);if(R&&isFinite(R.oh))t="Tổng chi phí vận hành SX của kỳ: "+mV(R.oh)+" đ"}catch(e){}
   $("#kp-pb-t").textContent=t}
 const pp=x=>isFinite(x)?r2(x*100):"";
