@@ -24,7 +24,7 @@ if(P.get('exp')){var acc=localStorage.getItem('sosanh:keys')||'{}';var obj=JSON.
  var cv=document.createElement('canvas');cv.width=CW;cv.height=CH;cv.style.cssText='position:fixed;left:0;top:0;width:'+CW+'px;height:'+CH+'px;z-index:99999;image-rendering:pixelated';
  var cx=cv.getContext('2d'),id=cx.createImageData(CW,CH);for(var i=0;i<CW*CH;i++){id.data[i*4]=(nib[i*3]||0)*17;id.data[i*4+1]=(nib[i*3+1]||0)*17;id.data[i*4+2]=(nib[i*3+2]||0)*17;id.data[i*4+3]=255}
  cx.putImageData(id,0,0);document.body.appendChild(cv);document.title='EXP '+Object.keys(obj).length+' '+n+' '+CH;return}
-var MODE=P.get('m')||'';var FA=mk(A_SRC),FB=MODE==='dyn'?null:mk(B_SRC);
+var MODE=P.get('m')||'';var FA=mk(A_SRC),FB=(MODE==='dyn'||MODE==='win')?null:mk(B_SRC);
 function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
 function ready(f){try{var d=f.contentDocument;if(!d||d.readyState!=='complete')return false;var b=d.getElementById('apboot');if(b&&!b.classList.contains('out')&&b.style.display!=='none'&&getComputedStyle(b).display!=='none'&&getComputedStyle(b).opacity!=='0')return false;return !!d.querySelector('#tabs-pop [data-tab]')}catch(e){return false}}
 function splitTop(s,sep){var out=[],d=0,q=null,cur='';for(var i=0;i<s.length;i++){var c=s[i];if(q){cur+=c;if(c===q&&s[i-1]!=='\\')q=null;continue}if(c==='"'||c==="'"){q=c;cur+=c;continue}if(c==='('||c==='[')d++;if(c===')'||c===']')d--;if(c===sep&&d===0){out.push(cur);cur='';continue}cur+=c}out.push(cur);return out.map(function(x){return x.trim()}).filter(Boolean)}
@@ -118,6 +118,19 @@ async function godyn(){var t0=Date.now();while(!ready(FA)){if(Date.now()-t0>9000
  for(var i=0;i<tabs.length;i++){var btn=da.querySelector('#tabs-pop button[role=tab][data-tab="'+tabs[i]+'"]');if(btn)btn.click();await sleep(WAIT);
   da.documentElement.__cmpRules=null;da.__cmpRules=null;var n=dynPass(tabs[i],da,wa,false);var hosts=da.querySelectorAll('*');for(var j=0;j<hosts.length;j++){var sr=hosts[j].shadowRoot;if(sr){sr.__cmpRules=null;n+=dynPass(tabs[i],sr,wa,true)}}log(tabs[i]+': dyn '+n)}
  finish()}
+function winPass(tab,root,win,isSh){var n=0,els=root.querySelectorAll('*');
+ for(var q=0;q<els.length;q++){var el=els[q];if(SKIP[el.tagName])continue;n++;
+  [null,'::before','::after'].forEach(function(pe){var ms=matchRules(el,pe);if(pe&&!ms.length)return;var best={};
+   ms.forEach(function(m){if(OLDL[m.r.lab])KEYS[m.r.lab+'|'+m.r.ix+'|@SEEN']=1;var st=m.r.st;for(var i=0;i<st.length;i++){var p=st[i];if(p.charCodeAt(0)===45&&p.charCodeAt(1)===45)continue;if(LOGI.test(p))continue;var v=st.getPropertyValue(p),pp=p;if(!v){var cs=SHC(p);for(var c=0;c<cs.length;c++){v=st.getPropertyValue(cs[c]);if(v){pp=cs[c];break}}}if(!v)continue;var imp=st.getPropertyPriority(pp)==='important';var ctx=m.ctx===-1?(imp?1:-1):0;var k=[imp?1:0,imp?ctx:-ctx].concat(m.r.sp,[m.r.o]);var b=best[p];if(!b||cmpK(k,b.k)>0)best[p]={k:k,key:m.r.lab+'|'+m.r.ix,lab:m.r.lab,v:v}}});
+   if(!pe&&el.style)for(var i=0;i<el.style.length;i++){var p=el.style[i];if(p.charCodeAt(0)===45&&p.charCodeAt(1)===45)continue;var imp2=el.style.getPropertyPriority(p)==='important';var k2=[imp2?1:0,0,1e3,0,0,1e9];var b=best[p];if(!b||cmpK(k2,b.k)>0)best[p]={k:k2,key:'inline',lab:'inline',v:el.style.getPropertyValue(p)}}
+   Object.keys(best).forEach(function(p){var b=best[p];if(OLDL[b.lab]){var kk=b.key+'|'+p;KEYS[kk]=(KEYS[kk]||0)+1}if(b.v.indexOf('var(')>=0){var acc=[];varKeys(el,b.v,acc,0);acc.forEach(function(x){if(x.charAt(0)!=='?')KEYS[x]=(KEYS[x]||0)+1})}})})}
+ return n}
+async function gowin(){var t0=Date.now();while(!ready(FA)){if(Date.now()-t0>90000){log('Hết thời gian chờ tải app');break}await sleep(500)}
+ await sleep(4000);var da=FA.contentDocument,wa=FA.contentWindow;
+ var tabs=[].map.call(da.querySelectorAll('#tabs-pop button[role=tab][data-tab]'),function(b){return b.getAttribute('data-tab')});if(ONLY)tabs=tabs.filter(function(t){return ONLY.split(',').indexOf(t)>=0});
+ for(var i=0;i<tabs.length;i++){var btn=da.querySelector('#tabs-pop button[role=tab][data-tab="'+tabs[i]+'"]');if(btn)btn.click();await sleep(WAIT);
+  da.__cmpRules=null;da.querySelectorAll('*').forEach(function(e){e.__mr=null});var n=0;try{n=winPass(tabs[i],da,wa,false);var hosts=da.querySelectorAll('*');for(var j=0;j<hosts.length;j++){var sr=hosts[j].shadowRoot;if(sr){sr.__cmpRules=null;sr.querySelectorAll('*').forEach(function(e){e.__mr=null});n+=winPass(tabs[i],sr,wa,true)}}}catch(e){log('lỗi '+tabs[i]+': '+e)}TOT.els+=n;log(tabs[i]+': win '+n);await sleep(30)}
+ finish()}
 async function go(){var t0=Date.now();while(!(ready(FA)&&ready(FB))){if(Date.now()-t0>90000){log('Hết thời gian chờ tải app');break}await sleep(500)}
  await sleep(4000);var da=FA.contentDocument,db=FB.contentDocument;
  var tabs=[].map.call(da.querySelectorAll('#tabs-pop button[role=tab][data-tab]'),function(b){return b.getAttribute('data-tab')});
@@ -137,6 +150,6 @@ function finish(){
  out.value='CFG '+W+' '+T+' '+(ONLY||'all')+' pd '+TOT.pd+' struct '+STRUCT.length+' acc '+Object.keys(ACC).length+' new '+NEW.length+'\n'+(rc?'RC '+rc+'\n':'')+STRUCT.slice(0,10).join('\n')+'\nNEW\n'+NEW.join('\n')+'\nQ\n'+Q.slice(0,8).join('\n');log('XONG new '+NEW.length+' acc '+Object.keys(ACC).length);document.title='XONG '+TOT.pd+' new '+NEW.length+' acc '+Object.keys(ACC).length;try{var hist=JSON.parse(localStorage.getItem('sosanh:hist')||'[]');hist.push([W,T,ONLY,TOT.els,TOT.pd,STRUCT.length,NEW.length,Object.keys(ACC).length]);localStorage.setItem('sosanh:hist',JSON.stringify(hist))}catch(e){}
  if(QL){if(QI+1<QL.length)setTimeout(function(){location.replace(qurl(QI+1))},1000);else document.title='ALLDONE '+Object.keys(ACC).length}}
 document.getElementById('show').onclick=function(){var R=window.__RES;if(!R)return;var o=+document.getElementById('off').value||0,l=+document.getElementById('lim').value||150;out.value=JSON.stringify({off:o,n:R.groups.length,groups:R.groups.slice(o,o+l).map(function(g){return [g.n,g.k,(g.v||'').slice(0,70),g.imp?1:0,g.vars?g.vars.map(function(x){return x.slice(0,110)}):0,g.ex.slice(0,1).map(function(x){return x.slice(0,150)})]})})};
-if(MODE==='dyn')godyn();else go();
+if(MODE==='dyn')godyn();else if(MODE==='win')gowin();else go();
 })();
 </script></body></html>
