@@ -1,0 +1,24 @@
+name: Link xem thử app giá vốn (nhánh giãn rộng màn hình, không đụng web chính)
+on:
+  push:
+    branches: [gian-rong-man-hinh]
+  workflow_dispatch:
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Thêm bản đang chạy trên web chính làm goc.html, chỉ cho link xem thử
+        run: git show origin/main:giavon/index.html > giavon/goc.html
+      - id: deploy
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: kiemke-foremost
+          target: giavon-foremost
+          channelId: xem-truoc-sua-loi
+          expires: 7d
+      - run: echo "LINK XEM THU ${{ steps.deploy.outputs.details_url }}"
