@@ -17601,8 +17601,10 @@ function fit(){var w=document.getElementById("tk-wrap"),sec=document.getElementB
  R.classList.add("tc-fit");
  var a=w.getBoundingClientRect(),b=wr.getBoundingClientRect(),cs=getComputedStyle(document.body);
  var tail=Math.max(0,b.bottom-a.bottom)+(parseFloat(getComputedStyle(wr).marginBottom)||0)+(parseFloat(cs.paddingBottom)||0);
- var h=Math.max(360,Math.floor(innerHeight-(a.top+scrollY)-tail));
- if(w.__fit!==h){w.__fit=h;w.style.setProperty("height",h+"px","important");w.style.setProperty("min-height","0px","important")}}
+ var h=Math.max(360,Math.floor(innerHeight-(a.top+scrollY)-tail)-(w.__adj||0));
+ if(w.__fit!==h){w.__fit=h;w.style.setProperty("height",h+"px","important");w.style.setProperty("min-height","0px","important")}
+ /* còn phần nào khác làm trang dài hơn màn hình thì bớt thêm đúng chừng đó */
+ var over=Math.ceil(R.scrollHeight-innerHeight);if(over>0&&h>360&&(w.__adj||0)<240){w.__adj=(w.__adj||0)+over;fsched()}}
 var fq=0;function fsched(){if(fq)return;fq=requestAnimationFrame(function(){fq=0;try{fit()}catch(e){}})}
 addEventListener("resize",fsched);
 (function fhook(){var sec=document.getElementById("v-tk");if(!sec){setTimeout(fhook,500);return}
