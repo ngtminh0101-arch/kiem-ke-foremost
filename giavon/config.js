@@ -7,3 +7,10 @@ window.KK_FIREBASE_CONFIG = {
   messagingSenderId: "876987695554",
   appId: "1:876987695554:web:a5c0d7fd4a44599555d65b"
 };
+
+/* Dữ liệu app nằm trên OneDrive (bridge-onedrive.js). clientId: Application (client) ID của ứng dụng đăng ký trong Microsoft Entra. */
+window.GV_OD = {
+  clientId: "",
+  folder: "FOREMOST GiaVon",
+  tenant: "consumers"
+};

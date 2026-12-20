@@ -29,6 +29,14 @@ App giá vốn / định mức / nhập mua NVL / inventory của Foremost VN, c
 - `giavon/firestore.rules.txt`: quy tắc bảo mật cần dán vào Firebase Console.
 - Chưa dùng được trên bản web: nút cập nhật Google Sheet (cần kết nối Google của artifact); app tự báo "không dùng được kết nối Google".
 
+### Dữ liệu trên OneDrive (nhánh `onedrive`, chưa lên web chính)
+
+- `giavon/bridge-onedrive.js` thay cho `bridge.js`: đăng nhập tài khoản Microsoft (OAuth mã + PKCE), mỗi tài liệu là một file JSON trong thư mục OneDrive `FOREMOST GiaVon` với đường dẫn như Firestore cũ (VD `ky/<kỳ>/data/dm0.json`). Lấy thay đổi bằng Graph delta mỗi 8 giây, ghi có If-Match (eTag): hai người cùng sửa một file thì đọc lại bản mới và áp lại thao tác, không ghi đè. Bản sao trên máy và hàng chờ ghi nằm trong IndexedDB.
+- `giavon/config.js`: `window.GV_OD.clientId` = Application (client) ID của ứng dụng đăng ký trong Microsoft Entra (loại Single-page application, redirect về gốc trang).
+- `giavon/chuyen-du-lieu.html`: chép toàn bộ dữ liệu Firebase sang OneDrive (chỉ đọc Firebase), kiểm tra khớp từng tài liệu. `giavon/nhap.html`: quản trị trên OneDrive.
+- Người dùng khác: chủ thư mục chia sẻ thư mục `FOREMOST GiaVon` (quyền chỉnh sửa), người được chia sẻ bấm "Thêm vào Tệp của tôi".
+- Nút cập nhật Google Sheet vẫn dùng đăng nhập Google của Firebase chỉ để xin quyền Sheets.
+
 ## Sổ tay kế toán (`sotay/`)
 
 Sổ tay kế toán theo từng công ty (thông tin đăng nhập có mật khẩu mã hoá bằng mã PIN, sổ số liệu VAT, việc cần làm có nhắc việc), chuyển từ artifact Claude lên web.

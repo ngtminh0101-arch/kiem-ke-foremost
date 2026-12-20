@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Giá vốn bánh - Chép dữ liệu sang OneDrive</title>
+<style>
+:root{--ink:#161C20;--mut:#616A70;--line:#DCE0E3;--bg:#F3F4F5;--acc:#0E7490;--bad:#B42318;--good:#1A7F37}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:18px;margin:0 0 4px}
+h2{font-size:15px;margin:0 0 8px;display:flex;gap:8px;align-items:center}
+h2 .n{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--line);font-size:12px;align-items:center;justify-content:center;flex:none}
+section.ok h2 .n{background:var(--good);color:#fff}
+section{background:#fff;border:1px solid var(--line);border-radius:6px;padding:16px;margin:0 0 12px}
+p{margin:0 0 8px}
+.mut{color:var(--mut)}
+.bad{color:var(--bad)}
+.good{color:var(--good)}
+button{border:0;border-radius:6px;background:var(--acc);color:#fff;font:600 14px inherit;padding:8px 14px;cursor:pointer}
+button.sec{background:#fff;color:var(--ink);border:1px solid #CBCFD1}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+label{display:flex;gap:6px;align-items:flex-start}
+#log{white-space:pre-wrap;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--mut);max-height:300px;overflow:auto;margin-top:8px}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td{padding:4px 0;border-bottom:1px solid var(--line)}
+td:last-child{text-align:right}
+a{color:var(--acc)}
+</style>
+<link rel="icon" type="image/png" href="favicon.png">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>window.GV_OD = Object.assign({}, window.GV_OD || {}, { createFolder: true });</script>
+<script src="bridge-onedrive.js?v=1"></script>
+</head>
+<body>
+<main>
+  <h1>Chép dữ liệu sang OneDrive</h1>
+  <p class="mut">Trang này chỉ <b>đọc</b> dữ liệu cũ trên Firebase, không sửa hay xoá gì ở đó. Dữ liệu được ghi thành file trong thư mục OneDrive của app. Chạy lại bao nhiêu lần cũng được: mỗi lần chép, bản trên OneDrive được thay bằng bản mới nhất trên Firebase.</p>
+  <p class="mut"><a href="./">← Về app</a></p>
+
+  <section id="s1">
+    <h2><span class="n">1</span>Thư mục OneDrive</h2>
+    <p id="od" class="mut">Đang kết nối OneDrive…</p>
+  </section>
+
+  <section id="s2">
+    <h2><span class="n">2</span>Đăng nhập Google để đọc dữ liệu cũ</h2>
+    <p class="mut">Dùng tài khoản Google đang mở được app giá vốn.</p>
+    <div class="row"><button type="button" id="glogin" disabled>Đăng nhập Google</button><span id="gst" class="mut"></span></div>
+  </section>
+
+  <section id="s3">
+    <h2><span class="n">3</span>Đọc dữ liệu cũ và tải bản sao lưu</h2>
+    <p class="mut">Đọc toàn bộ tài liệu trên Firebase. Nên tải file sao lưu về máy trước khi chép.</p>
+    <div class="row"><button type="button" id="read" disabled>Đọc dữ liệu Firebase</button><button type="button" id="bak" class="sec" disabled>Tải file sao lưu (.json)</button></div>
+    <table id="cnt" hidden></table>
+  </section>
+
+  <section id="s4">
+    <h2><span class="n">4</span>Chép sang OneDrive</h2>
+    <label class="mut"><input type="checkbox" id="extra"> Xoá các file chỉ có trên OneDrive mà Firebase không có (số nhập thử trên bản thử). Trước khi xoá, trang sẽ liệt kê để bạn xem.</label>
+    <div class="row"><button type="button" id="copy" disabled>Chép sang OneDrive</button></div>
+    <div class="bar"><i id="bar"></i></div>
+    <p id="res" role="status"></p>
+  </section>
+  <div id="log"></div>
+</main>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  function log(t){var l=$('log');l.textContent+=t+'\n';l.scrollTop=l.scrollHeight}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  var ROOT='gv_root/main/';
+  var fb=firebase.apps.length?firebase.app():firebase.initializeApp(window.KK_FIREBASE_CONFIG),auth=fb.auth(),fs=fb.firestore();
+  var OD=window.GVOD,DOCS=null,USERS=[],ROLES=null,TS=0;
+
+  OD.ready.then(function(){
+    var r=OD.root(),me=OD.me();
+    if(!r.own){$('od').innerHTML='<span class="bad">Tài khoản '+esc(me.email)+' đang dùng thư mục được người khác chia sẻ. Hãy chép dữ liệu bằng tài khoản chủ thư mục.</span>';return}
+    $('od').innerHTML='Tài khoản <b>'+esc(me.email)+'</b>, thư mục <b>'+esc(OD.folder)+'</b> trên OneDrive của bạn. Đang có '+OD.paths().length+' file dữ liệu.';
+    $('s1').className='ok';$('glogin').disabled=false;
+  });
+
+  auth.onAuthStateChanged(function(u){
+    if(u){$('gst').textContent='Đang dùng '+u.email;$('s2').className='ok';$('read').disabled=false;$('glogin').textContent='Đổi tài khoản Google'}
+  });
+  $('glogin').onclick=function(){
+    var p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+    auth.signInWithPopup(p).catch(function(e){$('gst').textContent='Không đăng nhập được ('+(e.code||e.message)+')'});
+  };
+
+  /* Firestore không cho mảng nằm trong mảng: bản cũ bọc {"$a":[…]}; gỡ ra. Mốc thời gian (Timestamp) đổi thành chuỗi ISO. */
+  function dec(v){
+    if(v&&typeof v.toDate==='function'&&typeof v.seconds==='number'){TS++;return v.toDate().toISOString()}
+    if(Array.isArray(v))return v.map(dec);
+    if(v&&typeof v==='object'){var ks=Object.keys(v);if(ks.length===1&&ks[0]==='$a'&&Array.isArray(v.$a))return dec(v.$a);var o={};ks.forEach(function(k){o[k]=dec(v[k])});return o}
+    return v;
+  }
+  var TOP=['master','caidat','meta','dinhmuc','gopma','lichsu','lichsu_luutru','ky','days','config','b2b',
+           'tonkho/v1/days','tonkho/v1/config','tonkho/v1/b2b','tonkho/v1/lichsu','tonkho/v1/ky','tonkho/v1/meta','tonkho/v1/ipos','tonkho/v1/master'];
+  var SUB={'ky':['data','cfg','days','b2b','lichsu'],'tonkho/v1/ky':['data','cfg','days','b2b','lichsu'],'gopma':['parts']};
+  $('read').onclick=function(){
+    var b=$('read');b.disabled=true;$('bak').disabled=$('copy').disabled=true;
+    DOCS=[];TS=0;var seen={},cnt={};
+    function walk(col){
+      return fs.collection(ROOT+col).get({source:'server'}).then(function(qs){
+        var subs=[];
+        qs.docs.forEach(function(d){
+          var p=col+'/'+d.id;if(seen[p])return;seen[p]=1;
+          DOCS.push({p:p,d:dec(d.data())});
+          var top=col.split('/')[0]==='tonkho'?col:col.split('/')[0];
+          cnt[top]=(cnt[top]||0)+1;
+          (SUB[col]||[]).forEach(function(s){subs.push(walk(p+'/'+s))});
+        });
+        b.textContent='Đã đọc '+DOCS.length+' tài liệu…';
+        return Promise.all(subs);
+      });
+    }
+    fs.collection('gv_users').get({source:'server'}).then(function(qs){
+      USERS=qs.docs.map(function(d){return {uid:d.id,v:d.data()}});
+      return fs.doc('gv_roles/main').get({source:'server'}).then(function(s){ROLES=s.exists?s.data():null},function(){ROLES=null});
+    }).then(function(){
+      return Promise.all(TOP.map(walk).concat(USERS.map(function(u){return walk('data/users/'+u.uid)})));
+    }).then(function(){
+      DOCS.sort(function(a,b){return a.p<b.p?-1:1});
+      var h='';Object.keys(cnt).sort().forEach(function(k){h+='<tr><td>'+esc(k)+'</td><td>'+cnt[k]+'</td></tr>'});
+      h+='<tr><td><b>Tổng</b></td><td><b>'+DOCS.length+'</b></td></tr><tr><td>Tài khoản (gv_users)</td><td>'+USERS.length+'</td></tr>';
+      $('cnt').innerHTML=h;$('cnt').hidden=false;
+      /* OneDrive không phân biệt chữ hoa chữ thường trong tên file */
+      var lc={},dup=[];DOCS.forEach(function(x){var k=x.p.toLowerCase();if(lc[k])dup.push(lc[k]+' / '+x.p);else lc[k]=x.p});
+      if(dup.length)log('Cảnh báo: '+dup.length+' cặp tài liệu chỉ khác chữ hoa/thường, OneDrive sẽ gộp làm một:\n  '+dup.join('\n  '));
+      if(TS)log('Có '+TS+' giá trị ngày giờ kiểu Firestore, đã đổi thành chuỗi ngày giờ.');
+      b.textContent='Đọc lại dữ liệu Firebase';b.disabled=false;$('bak').disabled=$('copy').disabled=false;$('s3').className='ok';
+    },function(e){b.textContent='Đọc dữ liệu Firebase';b.disabled=false;log('Lỗi đọc Firebase: '+(e.code||e.message))});
+  };
+  $('bak').onclick=function(){
+    var blob=new Blob([JSON.stringify({docs:DOCS,users:USERS.map(function(u){return {uid:u.uid,d:u.v}}),roles:ROLES,at:new Date().toISOString()})],{type:'application/json'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='giavon-firebase-saoluu-'+new Date().toISOString().slice(0,10)+'.json';
+    document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
+  };
+
+  function same(a,b){return JSON.stringify(a)===JSON.stringify(b)}
+  $('copy').onclick=function(){
+    if(!DOCS)return;
+    var b=$('copy');b.disabled=true;$('read').disabled=true;$('res').textContent='Đang lấy danh sách file trên OneDrive…';
+    OD.sync().then(function(){
+      var db=OD.db,want={},jobs=[],skip=0;
+      DOCS.forEach(function(x){want[x.p]=x.d});
+      /* tài khoản: gv_users theo email (giữ mã cũ để lịch sử vẫn hiện đúng tên); quyền quản trị */
+      var byMail={};
+      USERS.forEach(function(u){var em=String(u.v.email||'').toLowerCase();if(!em)return;var o=byMail[em]||(byMail[em]={name:u.v.name||em,email:em,uid:u.uid,uids:[],at:u.v.at||''});o.uids.push(u.uid);if((u.v.at||'')>(o.at||'')){o.uid=u.uid;o.name=u.v.name||o.name;o.at=u.v.at}});
+      Object.keys(byMail).forEach(function(em){var cur=OD.read(OD.sysUsers+'/'+em)||{};want[OD.sysUsers+'/'+em]=Object.assign({},cur,byMail[em])});
+      if(ROLES)want[OD.sysRoles+'/main']={owner:ROLES.owner||'',admins:ROLES.admins||[],staff:ROLES.staff||[]};
+      Object.keys(want).forEach(function(p){if(same(OD.read(p),want[p]))skip++;else jobs.push(p)});
+      var extra=OD.paths().filter(function(p){return !(p in want)&&p.indexOf(OD.sysUsers+'/')!==0});
+      if(extra.length)log('Có '+extra.length+' file chỉ có trên OneDrive:\n  '+extra.join('\n  '));
+      var del=$('extra').checked?extra:[];
+      if(del.length&&!confirm('Xoá '+del.length+' file chỉ có trên OneDrive (danh sách ở cuối trang)?'))del=[];
+      var n=jobs.length+del.length,errs=0;
+      log('Cần ghi '+jobs.length+' file, bỏ qua '+skip+' file đã giống, xoá '+del.length+' file.');
+      var ps=jobs.map(function(p){return db.doc(p).set(want[p]).catch(function(e){errs++;log('Lỗi ghi '+p+': '+(e.code||e.message))})})
+        .concat(del.map(function(p){return db.doc(p).delete().catch(function(e){errs++;log('Lỗi xoá '+p+': '+(e.code||e.message))})}));
+      var t=setInterval(function(){var left=OD.pendingCount();$('bar').style.width=(n?Math.round((n-left)/n*100):100)+'%';$('res').textContent='Đang ghi lên OneDrive: còn '+left+' / '+n+' file…'},500);
+      return Promise.all(ps).then(function(){
+        clearInterval(t);$('bar').style.width='100%';
+        /* kiểm tra lại: đọc danh sách mới nhất trên OneDrive và so từng tài liệu */
+        return OD.sync().then(function(){
+          var bad=Object.keys(want).filter(function(p){return !same(OD.read(p),want[p])});
+          if(bad.length)log('Khác nhau sau khi chép ('+bad.length+'):\n  '+bad.join('\n  '));
+          var ok=!bad.length&&!errs;
+          $('res').innerHTML=ok?'<span class="good">Xong. '+DOCS.length+' tài liệu trên OneDrive khớp đúng với Firebase.</span>':'<span class="bad">Chưa khớp hết: '+bad.length+' tài liệu khác, '+errs+' lỗi. Bấm chép lại.</span>';
+          if(ok)$('s4').className='ok';
+        });
+      });
+    }).catch(function(e){$('res').innerHTML='<span class="bad">Lỗi: '+esc(e.code||e.message)+'</span>'}).then(function(){b.disabled=false;$('read').disabled=false});
+  };
+})();
+</script>
+</body>
+</html>
