@@ -2187,10 +2187,11 @@ tfoot td{box-shadow:0 -1px 0 var(--line)}
 </div>
 <div id="toast" class="toast" hidden></div>
 <dialog id="impdlg"></dialog><dialog id="nfdlg"></dialog><dialog id="ipdlg"></dialog><dialog id="lbdlg"></dialog><style id="lb-css">
-:host(:not(#z_)) #lbdlg#lbdlg{border:1px solid var(--c-line,var(--line))!important;border-radius:16px!important;background:var(--c-solid,var(--surface))!important;color:var(--c-text,var(--fg))!important;padding:0!important;width:min(1040px,96vw)!important;max-height:90vh;overflow:auto;font-size:13px}
+:host(:not(#z_)) #lbdlg#lbdlg{border:1px solid var(--c-line,var(--line))!important;border-radius:16px!important;background:var(--c-solid,var(--surface))!important;color:var(--c-text,var(--fg))!important;padding:0!important;width:min(1040px,96vw)!important;max-height:90vh!important;overflow:hidden!important;font-size:13px}
+:host(:not(#z_)) #lbdlg#lbdlg[open]{display:flex!important;flex-direction:column!important}
+#lbdlg>.nfh,#lbdlg>.nff{flex:none}
+#lbdlg>.nfb{flex:1 1 auto;min-height:0;overflow:auto}
 #lbdlg::backdrop{background:rgba(10,16,22,.45)}
-#lbdlg .nfh{position:sticky;top:0;z-index:3;background:inherit}
-#lbdlg .nff{position:sticky;bottom:0;z-index:3;background:var(--c-solid,var(--surface))}
 #lbdlg .nfb{gap:14px}
 #lbdlg .lbrow{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end}
 #lbdlg .lbf{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--c-muted,var(--muted))}
@@ -2223,10 +2224,10 @@ tfoot td{box-shadow:0 -1px 0 var(--line)}
 #lbdlg .lbst+.lbst{margin-top:8px}
 #lbdlg .lbsh{display:flex;gap:10px;align-items:baseline;font-size:14px}
 #lbdlg .lbtab{margin-top:-3px}
-#lbdlg .lbsc{max-height:46vh;overflow:auto;border:1px solid var(--c-line,var(--line));border-radius:10px}
+#lbdlg .lbsc{overflow-x:auto;border:1px solid var(--c-line,var(--line));border-radius:10px}
 #lbdlg .lbtb{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 #lbdlg .lbtb th,#lbdlg .lbtb td{padding:6px 10px;border-bottom:1px solid var(--c-line,var(--line));text-align:left;white-space:nowrap}
-#lbdlg .lbtb th{position:sticky;top:0;z-index:1;background:var(--c-thead,#F2F4F5);color:var(--c-muted,var(--muted));font-weight:600;font-size:12px}
+#lbdlg .lbtb th{background:var(--c-thead,#F2F4F5);color:var(--c-muted,var(--muted));font-weight:600;font-size:12px}
 #lbdlg .lbtb .n{text-align:right}
 #lbdlg .lbtb tr:last-child td{border-bottom:0}
 #lbdlg .lbdt td{background:var(--c-group,#F5F7F8);white-space:normal;font-size:12.5px;line-height:1.6}
@@ -7060,12 +7061,13 @@ function lbRender(){
       if(r.byName.length)ex.push('<button class="lblk" type="button" data-lbd="'+esc(k)+'|'+i+'|n">'+r.byName.length+' ghép theo tên ▾</button>');
       if(r.unmatched.length)ex.push('<button class="lblk lbwarn" type="button" data-lbd="'+esc(k)+'|'+i+'|u">'+r.unmatched.length+' tên chưa ghép ▾</button>');
       if(r.unknown.length)ex.push('<button class="lblk" type="button" data-lbd="'+esc(k)+'|'+i+'|k">'+r.unknown.length+' mã không có trong app ▾</button>');
-      if(r.dup.length)ex.push('<span class="lbmut">'+r.dup.length+' mã lặp (đã cộng)</span>');
+      if(r.dup.length)ex.push('<button class="lblk" type="button" data-lbd="'+esc(k)+'|'+i+'|d">'+r.dup.length+' mã có 2 dòng ▾</button>');
       const tot=r.sheetTotal!==null&&r.sheetTotal!==undefined?(r.sheetTotal===r.total?'<span class="lbok">'+fmt(r.sheetTotal)+'</span>':fmt(r.sheetTotal)):'–';
       rowsH+='<tr><td>'+fmtD(dt).slice(0,5)+'</td><td>'+(empty?'<span class="lbmut">Ngày chưa có số</span>':'Cột '+window.TonLink.colName(r.col)+' · '+(r.kind==='kk'?'Kiểm kê thực tế':'Tồn cuối ngày'))+'</td><td class="n">'+(empty?'–':Object.keys(r.v).length)+'</td><td class="n"><b>'+(empty?'–':fmt(r.total))+'</b></td><td class="n">'+tot+'</td><td class="n">'+(empty?'–':(cmp.n?'<span class="lbbad">'+cmp.n+'</span>':'<span class="lbok">0</span>'))+'</td><td>'+(ex.join(' ')||'')+'</td></tr>';
       const li=(a,f)=>a.map(f).join('');
       if(r.byName.length)det+='<tr class="lbdt" data-lbr="'+esc(k)+'|'+i+'|n" hidden><td colspan="7">'+li(r.byName,x=>'<span>'+esc(x.code?x.code+' ':'')+esc(x.name)+' <i>→ '+esc(x.to)+' '+esc((PM[x.to]||{}).n||'')+' · '+fmt(x.v)+'</i></span>')+'</td></tr>';
       if(r.unmatched.length)det+='<tr class="lbdt" data-lbr="'+esc(k)+'|'+i+'|u" hidden><td colspan="7">'+li(r.unmatched,x=>'<label class="lbal"><span>'+esc(x.name)+' <i>'+fmt(x.v)+'</i></span><select data-lbal="'+esc(k)+'" data-lbn="'+esc(window.TonLink.norm(x.name))+'"><option value="">Chọn mã trong app…</option>'+P.map(p=>'<option value="'+esc(p.c)+'">'+esc(p.c+' · '+p.n)+'</option>').join('')+'</select></label>')+'<div class="lbnote">Chọn mã cho các tên này, app nhớ cho lần sau. Tên chưa ghép không được tính.</div></td></tr>';
+      if(r.dup.length)det+='<tr class="lbdt" data-lbr="'+esc(k)+'|'+i+'|d" hidden><td colspan="7">'+li([...new Set(r.dup)],c=>'<span>'+esc(c)+' '+esc((PM[c]||{}).n||'')+' <i>cộng chung '+fmt(r.v[c]||0)+'</i></span>')+'<div class="lbnote">Mã này nằm ở nhiều dòng trên sheet, app cộng số của các dòng lại.</div></td></tr>';
       if(r.unknown.length)det+='<tr class="lbdt" data-lbr="'+esc(k)+'|'+i+'|k" hidden><td colspan="7">'+li(r.unknown,x=>'<span>'+esc(x.code)+' '+esc(x.name)+' <i>'+fmt(x.v)+'</i></span>')+'<div class="lbnote">Mã này không có trong danh mục Inventory (VD đồ uống) nên không tính.</div></td></tr>';
     });
     const tbs=Object.values(R.tabs).filter(x=>x.title).map(x=>x.title);
