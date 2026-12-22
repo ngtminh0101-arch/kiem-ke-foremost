@@ -4551,7 +4551,7 @@ const RPWD=['일요일','월요일','화요일','수요일','목요일','금요�
    Trong tab: tiêu đề, rồi lần lượt từng điểm (các cửa hàng/kho theo thứ tự app, cuối cùng là Bếp), mỗi điểm là bảng ngang như khi mở nhiều ngày:
    Sản phẩm + Mã cố định bên trái, các ngày chạy sang phải, nhóm TỔNG THÁNG ở cuối. Số lấy đúng hàm calc() của bảng nhập liệu, không theo bộ lọc nào.
    Chỉ ghi lại tháng có số thay đổi (so dấu vân tay từng tháng lưu ở tonkho/v1/meta/gsheet.months). Tab cũ được giữ nguyên mã (link tới tab không đổi), chỉ xoá nội dung rồi ghi lại. */
-const GS_DRV='Google Drive',GS_SH='Google Sheets',GS_DOC='meta/gsheet',GS_TITLE='Báo cáo nhập xuất tồn Foremost theo tháng',GS_LV='m4';
+const GS_DRV='Google Drive',GS_SH='Google Sheets',GS_DOC='meta/gsheet',GS_TITLE='Báo cáo nhập xuất tồn Foremost theo tháng',GS_LV='m5';
 const gsUrl=id=>'https://docs.google.com/spreadsheets/d/'+id+'/edit';
 function gsPl(r){let p=r&&r.payload;if(typeof p==='string'){try{p=JSON.parse(p);}catch(e){}}if(p&&p.content&&typeof p.content==='object'&&!Array.isArray(p.content))p=p.content;return p||{};}
 async function gsGetDoc(){try{const db=await __tkUse('db');if(!db)return null;const sn=await db.doc(GS_DOC).get();return sn&&sn.exists?sn.data():null;}catch(e){return null;}}
@@ -4571,7 +4571,7 @@ const GS_IN=['kb','ti','na'];
 const GSL={open:['Tồn đầu ngày','기초 재고',''],kb:['Nhận từ bếp','주방 입고','i'],ti:['Nhập điều chuyển','이동 입고','i'],na:['Nhập điều chỉnh','조정 입고','i'],tin:['Tổng nhập','입고 합계','i'],
   bh:['Xuất bán','판매 출고','o'],to:['Xuất điều chuyển','이동 출고','o'],toh:['ĐC FM HTK','HTK 이동 출고','o'],toa:['ĐC FM AEON HĐ','AEON 이동 출고','o'],tox:['ĐC cửa hàng khác','기타 매장 이동','o'],tow:['ĐC kho','창고 이동 출고','o'],
   hu:['Huỷ sếp','폐기(사장)','o'],hh:['Huỷ hết hạn','유통기한 폐기','o'],tc:['Tái chế','재활용','o'],b2b:['Xuất B2B','B2B 판매','o'],xa:['Xuất điều chỉnh','조정 출고','o'],tout:['Tổng xuất','출고 합계','o'],
-  close:['Tồn sổ sách','장부 재고','k'],kk:['Kiểm kê thực tế','실사 재고','k'],diff:['Chênh lệch','차이','k'],sl:['Số lượng sản xuất','생산 수량','i']};
+  close:['Tồn sổ sách','장부 재고','k'],kk:['Kiểm kê thực tế','실사 재고','k'],diff:['Chênh lệch','차이','k'],lb:['Tồn theo link','링크 재고','k'],sl:['Số lượng sản xuất','생산 수량','i']};
 const gsKrStore=k=>({MD:'포레모스트 미딩',HTK:'포레모스트 HTK',AE:'포레모스트 이온 하동'})[k]||(/lotte|plus/i.test(SN[k]||'')?'포레모스트 롯데':isWh(k)?'창고':'매장');
 /* Dữ liệu một tháng: chỉ số, chưa định dạng. Dùng để so thay đổi và để dựng tab. */
 function gsMonthData(ym){
@@ -4587,12 +4587,14 @@ function gsMonthData(ym){
     let cols;
     if(s==='MD')cols=['open','kb','ti','na','tin','bh','toh','toa',...(exShops().length||any('tox')?['tox']:[]),...(any('tow')?['tow']:[]),'hu','hh','tc','b2b','xa','tout','close','kk','diff'];
     else cols=['open',...(any('kb')?['kb']:[]),'ti','na','tin','bh','to','hu','hh','tc',...(any('b2b')?['b2b']:[]),'xa','tout','close','kk','diff'];
+    /* 22/12/2026: cửa hàng đã lưu link báo cáo có thêm cột Tồn theo link (số đã lưu bằng nút Lấy tồn từ link; ngày chưa lấy để trống) */
+    const LBC=typeof lbOn==='function'&&lbOn(s);if(LBC)cols.push('lb');
     const items=[];
     P.forEach((p,i)=>{
-      const dv=per.map(a=>{const x=a[i];return cols.map(k=>{const v=x[k];return v===null||v===undefined?null:rnd(v);});});
+      const dv=per.map((a,di)=>{const x=a[i];return cols.map(k=>{const v=k==='lb'?lbVal(s,days[di],p.c):x[k];return v===null||v===undefined?null:rnd(v);});});
       const n=dv.length,mt=cols.map((k,j)=>{
         if(k==='open')return n?dv[0][j]:0;
-        if(k==='close'||k==='kk'||k==='diff')return n?dv[n-1][j]:null;
+        if(k==='close'||k==='kk'||k==='diff'||k==='lb')return n?dv[n-1][j]:null;
         let t=0;dv.forEach(r=>{t+=r[j]||0;});return rnd(t);});
       if(mt.some(v=>v)||dv.some(r=>r.some((v,j)=>v&&cols[j]!=='open'&&cols[j]!=='close')))items.push({c:p.c,n:p.n,kr:gsKr(p),g:p.g,dv,mt});
     });
@@ -4619,7 +4621,7 @@ const gsFmtCell=(o,f)=>Object.assign(o||{},{userEnteredFormat:f});
 /* Dựng các yêu cầu Sheets cho một tháng vào tab sid */
 function gsBuild(M,sid,stamp){
   const ND=M.days.length,y=+M.ym.slice(0,4),m=+M.ym.slice(5,7);
-  const styled=[],data=[],fmt=[],frac=[];let r=0,nc=GS_LC;
+  const styled=[],data=[],fmt=[],frac=[],lbx=[];let r=0,nc=GS_LC;
   const rng=(r0,r1,c0,c1)=>({sheetId:sid,startRowIndex:r0,endRowIndex:r1,startColumnIndex:c0,endColumnIndex:c1});
   const paint=(r0,r1,c0,c1,f,fields)=>fmt.push({repeatCell:{range:rng(r0,r1,c0,c1),cell:{userEnteredFormat:f},fields}});
   const merge=(r0,r1,c0,c1)=>{if(r1-r0>1||c1-c0>1)fmt.push({mergeCells:{range:rng(r0,r1,c0,c1),mergeType:'MERGE_ALL'}});};
@@ -4674,7 +4676,8 @@ function gsBuild(M,sid,stamp){
       if(it.g!==lastG){lastG=it.g;data.push({r:r,cells:[{userEnteredValue:{stringValue:String(it.g||'')}}]});paint(r,r+1,0,W,{backgroundColorStyle:{rgbColor:GSC.grp},textFormat:{bold:true}},'userEnteredFormat.backgroundColorStyle,userEnteredFormat.textFormat.bold');r++;}
       const kr=it.kr||'';
       const cells=[{userEnteredValue:{stringValue:String(it.n||'')}},kr?{userEnteredValue:{stringValue:kr}}:{},{userEnteredValue:{stringValue:it.c}}];let c=GS_LC;
-      it.dv.forEach(row=>row.forEach((v,j)=>{cells.push(numCell(v,c));c++;}));
+      const jl=cols.indexOf('lb'),jc=cols.indexOf('close');
+      it.dv.forEach(row=>row.forEach((v,j)=>{if(j===jl&&v!==null&&v!==(row[jc]||0))lbx.push([r,c]);cells.push(j===jl&&v===0?{userEnteredValue:{numberValue:0}}:numCell(v,c));c++;}));
       it.mt.forEach(v=>{cells.push(numCell(v,c));c++;});
       data.push({r:r,cells});r++;
     });
@@ -4698,6 +4701,8 @@ function gsBuild(M,sid,stamp){
   bandRows.forEach(([rr,t])=>paint(rr,rr+1,0,nc,t==='t'?{backgroundColorStyle:{rgbColor:GSC.side},textFormat:{bold:true,fontSize:14,foregroundColorStyle:{rgbColor:GSC.white}},verticalAlignment:'MIDDLE',wrapStrategy:'OVERFLOW_CELL'}:{textFormat:{fontSize:10,foregroundColorStyle:{rgbColor:GSC.muted}},wrapStrategy:'OVERFLOW_CELL'},'userEnteredFormat.backgroundColorStyle,userEnteredFormat.textFormat,userEnteredFormat.verticalAlignment,userEnteredFormat.wrapStrategy'));
   /* số âm: chữ đậm đỏ, nền đỏ nhạt */
   fmt.push({addConditionalFormatRule:{index:0,rule:{ranges:[rng(0,nr,GS_LC,nc)],booleanRule:{condition:{type:'NUMBER_LESS',values:[{userEnteredValue:'0'}]},format:{textFormat:{bold:true,foregroundColorStyle:{rgbColor:gsC('#B42318')}},backgroundColorStyle:{rgbColor:gsC('#FDE7E4')}}}}}});
+  /* Tồn theo link khác Tồn sổ sách cùng ngày: chữ đỏ đậm, nền đỏ nhạt (như ô đỏ trong app) */
+  lbx.forEach(([rr,cc])=>fmt.push({repeatCell:{range:rng(rr,rr+1,cc,cc+1),cell:{userEnteredFormat:{backgroundColorStyle:{rgbColor:gsC('#FDE7E4')},textFormat:{bold:true,foregroundColorStyle:{rgbColor:gsC('#B42318')}}}},fields:'userEnteredFormat.backgroundColorStyle,userEnteredFormat.textFormat.bold,userEnteredFormat.textFormat.foregroundColorStyle'}}));
   frac.forEach(([rr,cc])=>fmt.push({repeatCell:{range:rng(rr,rr+1,cc,cc+1),cell:{userEnteredFormat:{numberFormat:GS_NF_F}},fields:'userEnteredFormat.numberFormat'}}));
   return {nr,nc,styled,data,fmt,heights};
 }
