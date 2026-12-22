@@ -254,6 +254,9 @@
       if (tool === 'get_spreadsheet') {
         var f = inp.fields ? (Array.isArray(inp.fields) ? inp.fields.join(',') : String(inp.fields)) : '';
         run = gFetch(SH + '/' + encodeURIComponent(inp.spreadsheetId) + (f ? '?fields=' + encodeURIComponent(f) : ''));
+      } else if (tool === 'get_values') {
+        /* đọc số của một vùng (dùng cho cột Tồn theo link báo cáo); số trả về dạng số, không định dạng */
+        run = gFetch(SH + '/' + encodeURIComponent(inp.spreadsheetId) + '/values/' + encodeURIComponent(inp.range || '') + '?valueRenderOption=' + (inp.valueRenderOption || 'UNFORMATTED_VALUE') + '&majorDimension=ROWS');
       } else if (tool === 'update_spreadsheet') {
         run = gFetch(SH + '/' + encodeURIComponent(inp.spreadsheetId) + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: inp.requests || [] }) });
       } else if (tool === 'create_file' && /spreadsheet/.test(inp.contentMimeType || '')) {
