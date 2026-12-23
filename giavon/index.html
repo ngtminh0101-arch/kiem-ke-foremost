@@ -6688,7 +6688,7 @@ function nfOpen(){
 let IPP=null,IPSUB=null,IPX=null,IPPART='kho';
 const IPT={kho:'Phiếu iPOS Inventory',fabi:'Bán hàng Fabi'};
 const ipAk=p=>p==='fabi'?'applied_fabi':'applied_kho';
-const IPF={bh:'Xuất bán',ti:'Nhập điều chuyển',tix:'Nhận ĐC cửa hàng khác',hh:'Xuất huỷ hết hạn',hu:'Xuất huỷ sếp',sl:'Bếp sản xuất'};
+const IPF={bh:'Xuất bán',ti:'Nhập điều chuyển',tix:'Nhận ĐC cửa hàng khác',to:'Xuất ĐC (bên gửi)',hh:'Xuất huỷ hết hạn',hu:'Xuất huỷ sếp',sl:'Bếp sản xuất'};
 const IPK={NDC:'Nhập điều chuyển',NK:'Nhập khác',XHH:'Xuất hỏng hủy',XK:'Xuất khác'};
 function ipStore(n){
   const s=norm(String(n||''));if(!s)return null;
@@ -6820,7 +6820,7 @@ async function ipPlan(data,part){
         if(!s||s==='MD'||!nf){info.other.push(v);continue;}
         ms[nf].add(s);let d=ipPoDate(v)||ipDescDate(v)||td;if(ipIsBs(v)||!(v.po||[]).length)info.bs.push({id:v.id,s,td,d,po:((v.po||[])[0]||{}).id||''});if(d!==td)info.shift.push({id:v.id,s,td,d,po:((v.po||[])[0]||{}).id||''});
         const it={};(v.items||[]).forEach(x=>{if(PM[x[0]])it[x[0]]=rnd((it[x[0]]||0)+num(x[1]));else info.nonCat.add(x[0]);});
-        seenNdc[v.id]=1;led.v[v.id]=nf==='ti'?{d,s,td,it}:{d,s,td,it,f:nf};info.vc++;continue;}
+        seenNdc[v.id]=1;led.v[v.id]=nf==='ti'?{d,s,td,it}:{d,s,td,it,f:nf,fs:fr,so:1};info.vc++;continue;}
       let s=ipStore(v.wh),f=null,d=td;
       if(v.kind==='NK'){if(s!=='MD'){info.other.push(v);continue;}s='BEP';f='sl';}
       else if(v.kind==='XHH')f='hh';else if(v.kind==='XK')f='hu';
@@ -6842,13 +6842,18 @@ async function ipPlan(data,part){
   new Set([...Object.keys(tiSum),...Object.keys(tiOld)]).forEach(k=>{if(win.has(k.slice(0,10)))return;const a=tiSum[k]||{},b=tiOld[k]||{},o={};let any=0;
     new Set([...Object.keys(a),...Object.keys(b)]).forEach(c=>{const dv=rnd(num(a[c])-num(b[c]));if(dv){o[c]=dv;any=1;}});if(any)tiDelta[k]=o;});
   for(const k in tiDelta)full[k]=tiDelta[k];
+  /* 23/12/2026: cùng phiếu chuyển giữa hai cửa hàng ghi luôn cột ĐC (Xuất ĐC) của cửa hàng gửi. Chỉ cộng phần chênh so với lần ghi trước (sổ phiếu đánh dấu so), giữ số nhập tay sẵn có (vd hàng trả về Mỹ Đình) */
+  const soSum=L=>{const r={};for(const id in L){const x=L[id];if(!x.fs||!x.so)continue;const k=x.d+'|'+x.fs+'|to',o=r[k]||(r[k]={});for(const c in x.it)o[c]=rnd((o[c]||0)+num(x.it[c]));}return r;};
+  if(!FB){const a0=soSum(led.v),b0=soSum(led0.v);new Set([...Object.keys(a0),...Object.keys(b0)]).forEach(k=>{const a=a0[k]||{},b=b0[k]||{},o={};let any=0;
+    new Set([...Object.keys(a),...Object.keys(b)]).forEach(c=>{const dv=rnd(num(a[c])-num(b[c]));if(dv){o[c]=dv;any=1;}});if(any)full[k]=o;});
+    for(const id in led.v){const x=led.v[id];if(x.fs&&x.so)vadd(x.d+'|'+x.fs+'|to',id);}for(const id in led0.v){const x=led0.v[id];if(x.fs&&x.so&&!led.v[id])vadd(x.d+'|'+x.fs+'|to',id);}}
   if(!FB){for(const id in led.v){const x=led.v[id];vadd(x.d+'|'+x.s+'|'+(x.f||'ti'),id);}for(const id in led0.v){const x=led0.v[id],k=x.d+'|'+x.s+'|'+(x.f||'ti');if(!led.v[id]||led.v[id].d!==x.d||led.v[id].s!==x.s||(led.v[id].f||'ti')!==(x.f||'ti'))vadd(k,id);}}
   const cells=[],keep=[],man=await ipManual();
   for(const k in full){
     const [d,s,f]=k.split('|');if(d<k0||d>k1){info.outKy++;continue;}
     const nw=full[k],cur=(S.days[d+'_'+s]||{}).rows||{};
     /* ngoài khoảng đã lấy (chỉ có thể là Nhập điều chuyển lùi ngày theo PO): không xoá số cũ, chỉ ghi các mã có trong phiếu */
-    const outWin=!win.has(d);
+    const outWin=!win.has(d)||f==='to';
     const codes=new Set(Object.keys(nw));if(!outWin)for(const c in cur)if(has(cur[c][f]))codes.add(c);
     const ch=[];let o0=0,n0=0;
     codes.forEach(c=>{const ov=cur[c]&&has(cur[c][f])?num(cur[c][f]):null;let nv=outWin?rnd((ov||0)+num(nw[c])):num(nw[c]);if(nv<0)nv=0;nv=nv?nv:null;o0+=ov||0;
@@ -6887,7 +6892,7 @@ async function ipRender(){
     h+='<div class="ipsc"><table class="iptb"><thead><tr><th>Ngày</th><th>Cửa hàng</th><th>Cột</th>'+(IPPART==='fabi'?'':'<th>Số phiếu</th>')+'<th class="n">Số mã đổi</th><th class="n">Tổng cũ</th><th class="n">Tổng mới</th></tr></thead><tbody>';
     const spc=IPPART==='fabi'?6:7;
     cells.forEach((c,i)=>{
-      h+='<tr><td>'+ipDm(c.d)+(c.outWin?' <span class="iptag">theo PO</span>':'')+'</td><td>'+esc(SN[c.s]||c.s)+'</td><td>'+IPF[c.f]+'</td>'+(IPPART==='fabi'?'':'<td class="ipso">'+(c.ids&&c.ids.length?c.ids.map(x=>'<span>'+esc(x)+'</span>').join(''):'–')+'</td>')+'<td class="n"><button class="iplk" type="button" data-ipd="'+i+'">'+c.ch.length+' ▾</button></td><td class="n">'+fmt(c.o0)+'</td><td class="n"><b>'+fmt(c.n0)+'</b></td></tr>'
+      h+='<tr><td>'+ipDm(c.d)+(c.f==='to'?' <span class="iptag">cộng thêm</span>':c.outWin?' <span class="iptag">theo PO</span>':'')+'</td><td>'+esc(SN[c.s]||c.s)+'</td><td>'+IPF[c.f]+'</td>'+(IPPART==='fabi'?'':'<td class="ipso">'+(c.ids&&c.ids.length?c.ids.map(x=>'<span>'+esc(x)+'</span>').join(''):'–')+'</td>')+'<td class="n"><button class="iplk" type="button" data-ipd="'+i+'">'+c.ch.length+' ▾</button></td><td class="n">'+fmt(c.o0)+'</td><td class="n"><b>'+fmt(c.n0)+'</b></td></tr>'
         +'<tr class="ipdt" data-ipr="'+i+'" hidden><td colspan="'+spc+'">'+c.ch.map(x=>'<span>'+esc((PM[x.c]&&PM[x.c].n)||x.c)+' <i>'+(x.ov===null?'–':fmt(x.ov))+' → '+(x.nv===null?'xoá':fmt(x.nv))+'</i></span>').join('')+'</td></tr>';
     });
     h+='</tbody></table></div>';
