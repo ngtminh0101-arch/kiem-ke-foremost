@@ -1,0 +1,43 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>so-sanh</title>
+<style>body{font:12px monospace;margin:8px}iframe{border:1px solid #999;display:inline-block;vertical-align:top}#st{font-weight:bold}</style></head>
+<body><div id="st">đang chạy</div><pre id="out"></pre>
+<script>
+/* Trang tạm (chỉ trên bản thử): so kiểu dáng từng phần tử giữa bản có lớp cũ (A) và bản đã gỡ lớp cũ (B). Chỉ bấm chuyển trang. */
+(function(){
+var ST=document.getElementById('st'),OUT=document.getElementById('out');function log(t){ST.textContent=t}
+var Q=new URLSearchParams(location.search),A=Q.get('a')||'xem-kinh-sang.html',B=Q.get('b')||'xem-moi.html',WS=(Q.get('w')||'1880,420').split(',').map(Number),TH=(Q.get('t')||'light,dark').split(',');
+var PR=['display','position','visibility','opacity','margin-top','margin-right','margin-bottom','margin-left','padding-top','padding-right','padding-bottom','padding-left','font-size','font-weight','font-family','font-style','line-height','letter-spacing','text-transform','text-align','white-space','color','background-color','background-image','border-top-width','border-bottom-width','border-left-width','border-right-width','border-top-color','border-bottom-color','border-left-color','border-top-style','border-top-left-radius','box-shadow','outline-style','gap','overflow-x','overflow-y','z-index','flex-direction','flex-wrap','justify-content','align-items','cursor','vertical-align','text-decoration-line','font-variant-numeric','backdrop-filter','min-height','max-width'];
+var G={};
+function desc(e){var s=e.tagName.toLowerCase();if(e.id)s+='#'+e.id;if(typeof e.className==='string'&&e.className.trim())s+='.'+e.className.trim().split(/\s+/).slice(0,3).join('.');var p=e.parentElement;if(p){var ps=p.tagName.toLowerCase()+(p.id?'#'+p.id:'')+(typeof p.className==='string'&&p.className.trim()?'.'+p.className.trim().split(/\s+/)[0]:'');s=ps+'>'+s}return s}
+function els(root){var L=[];root.querySelectorAll('*').forEach(function(e){var t=e.tagName;if(t==='SCRIPT'||t==='STYLE'||t==='TEMPLATE'||t==='META'||t==='LINK'||t==='HEAD'||t==='TITLE')return;if(e.closest('svg')&&t.toLowerCase()!=='svg')return;L.push(e)});return L}
+function cmp(wa,ra,wb,rb,tag){var la=els(ra),lb=els(rb);if(la.length!==lb.length){add('#count',la.length+'',lb.length+'',tag,'');}
+ var n=Math.min(la.length,lb.length);var sig={};
+ for(var i=0;i<n;i++){var a=la[i],b=lb[i];if(a.tagName!==b.tagName)continue;
+  var ca=wa.getComputedStyle(a),cb=wb.getComputedStyle(b);if(ca.display==='none'&&cb.display==='none')continue;
+  var d=desc(a);sig[d]=(sig[d]||0)+1;if(sig[d]>3)continue;
+  for(var j=0;j<PR.length;j++){var p=PR[j],va=ca.getPropertyValue(p),vb=cb.getPropertyValue(p);if(va!==vb)add(p,va,vb,tag,d)}
+  var A1=a.getBoundingClientRect(),B1=b.getBoundingClientRect();if(ca.display!=='none'){if(Math.abs(A1.width-B1.width)>1.5)add('rect-w',Math.round(A1.width)+'',Math.round(B1.width)+'',tag,d);if(Math.abs(A1.height-B1.height)>1.5)add('rect-h',Math.round(A1.height)+'',Math.round(B1.height)+'',tag,d)}
+  ['::before','::after'].forEach(function(pe){var pa=wa.getComputedStyle(a,pe),pb=wb.getComputedStyle(b,pe);if(pa.content==='none'&&pb.content==='none')return;['content','color','background-color','background-image','border-top-color','width','height','display'].forEach(function(p){var va=pa.getPropertyValue(p),vb=pb.getPropertyValue(p);if(va!==vb)add(pe+p,va,vb,tag,d)})})}}
+function add(p,va,vb,tag,d){if(p.indexOf('rect')===0){var k=p+'|'+d;var g=G[k]||(G[k]={p:p,a:va,b:vb,n:0,ex:[],tg:{}});g.n++;g.tg[tag.split('.')[0]]=1;return}
+ va=va.slice(0,70);vb=vb.slice(0,70);var k=p+'|'+va+'|'+vb;var g=G[k]||(G[k]={p:p,a:va,b:vb,n:0,ex:[],tg:{}});g.n++;g.tg[tag.split('.')[0]]=1;if(g.ex.length<3&&g.ex.indexOf(d)<0)g.ex.push(d)}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+async function ready(fr){for(var i=0;i<120;i++){await sleep(250);var d=fr.contentDocument;if(d&&d.querySelector('#tc-grp .seg button')&&!(d.getElementById('apboot')&&d.getElementById('apboot').offsetParent))return true}return false}
+function noanim(d){var s=d.createElement('style');s.textContent='*,*::before,*::after{animation:none!important;transition:none!important}';d.head.appendChild(s)}
+function mk(src,w,h){var fr=document.createElement('iframe');fr.width=w;fr.height=h;fr.src=src+'?ss='+Date.now();document.body.appendChild(fr);return fr}
+async function both(fa,fb,f){var r=[f(fa.contentDocument,fa.contentWindow),f(fb.contentDocument,fb.contentWindow)];await sleep(900);return r}
+async function run(w,h){log('mở '+w);var fa=mk(A,w,h),fb=mk(B,w,h);await ready(fa);await ready(fb);await sleep(1500);noanim(fa.contentDocument);noanim(fb.contentDocument);
+ for(var ti=0;ti<TH.length;ti++){var t=TH[ti];await both(fa,fb,function(d,win){win.__pdTheme&&win.__pdTheme(t)});await sleep(600);
+  var ng=fa.contentDocument.querySelectorAll('#tc-grp .seg button').length;
+  for(var g=0;g<ng;g++){await both(fa,fb,function(d){var b=d.querySelectorAll('#tc-grp .seg button')[g];b&&b.click()});
+   var subs=Array.prototype.map.call(fa.contentDocument.querySelectorAll('#tc-sub button[data-t]'),function(b){return b.getAttribute('data-t')}).filter(function(v,i,a){return a.indexOf(v)===i});
+   for(var s=0;s<subs.length;s++){var k=subs[s];await both(fa,fb,function(d){var b=d.querySelector('#tc-sub button[data-t="'+k+'"]');b&&b.click()});await sleep(300);
+    var tag=w+t+'.'+k;log('so '+tag);
+    cmp(fa.contentWindow,fa.contentDocument,fb.contentWindow,fb.contentDocument,tag);
+    var ha=fa.contentDocument.getElementById('tk-wrap'),hb=fb.contentDocument.getElementById('tk-wrap');if(ha&&hb&&ha.shadowRoot&&hb.shadowRoot)cmp(fa.contentWindow,ha.shadowRoot,fb.contentWindow,hb.shadowRoot,tag+'.tk')}}}
+ window.__last=[fa,fb];if(!Q.get('keep')){fa.remove();fb.remove()}}
+async function main(){try{for(var i=0;i<WS.length;i++)await run(WS[i],WS[i]>900?970:880)}catch(e){log('LỖI '+e);return}
+ var L=Object.keys(G).map(function(k){return G[k]});L.sort(function(x,y){return y.n-x.n});
+ var t=L.slice(0,+(Q.get('n')||260)).map(function(g){return g.n+' '+g.p+' ['+g.a+'] → ['+g.b+'] '+Object.keys(g.tg).join(',')+' :: '+g.ex.join(' ; ')}).join('\n');
+ OUT.textContent='TỔNG '+L.length+'\n'+t;log('XONG '+L.length)}
+main()})();
+</script></body></html>
