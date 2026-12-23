@@ -6688,7 +6688,7 @@ function nfOpen(){
 let IPP=null,IPSUB=null,IPX=null,IPPART='kho';
 const IPT={kho:'Phiếu iPOS Inventory',fabi:'Bán hàng Fabi'};
 const ipAk=p=>p==='fabi'?'applied_fabi':'applied_kho';
-const IPF={bh:'Xuất bán',ti:'Nhập điều chuyển',tix:'Nhận ĐC cửa hàng khác',to:'Xuất ĐC (bên gửi)',hh:'Xuất huỷ hết hạn',hu:'Xuất huỷ sếp',sl:'Bếp sản xuất'};
+const IPF={bh:'Xuất bán',ti:'Nhập điều chuyển',tix:'Nhận ĐC cửa hàng khác',to:'Xuất ĐC (bên gửi)',tsx:'Tự sản xuất',hh:'Xuất huỷ hết hạn',hu:'Xuất huỷ sếp',sl:'Bếp sản xuất'};
 const IPK={NDC:'Nhập điều chuyển',NK:'Nhập khác',XHH:'Xuất hỏng hủy',XK:'Xuất khác'};
 function ipStore(n){
   const s=norm(String(n||''));if(!s)return null;
@@ -6717,7 +6717,7 @@ function ipDescDate(v){
 }
 const ipIsBs=v=>/b[ổo]\s*sung/i.test(String(v.desc||'')+' '+((v.po||[]).map(p=>p.desc||'').join(' ')));
 /* ô đã chỉnh tay (Xuất bán, Nhập điều chuyển, Huỷ, Bếp sản xuất): iPOS/Fabi không ghi đè, lưu ở ipos/manual {m:{"ngày|cửa hàng|cột|mã":thời điểm}} */
-var IPQ=0,IPMQ={},IPMT=0,IPMF={bh:1,ti:1,tix:1,hh:1,hu:1,sl:1};
+var IPQ=0,IPMQ={},IPMT=0,IPMF={bh:1,ti:1,tix:1,tsx:1,hh:1,hu:1,sl:1};
 function ipMark(k,del){IPMQ[k]=del?0:new Date().toISOString();clearTimeout(IPMT);IPMT=setTimeout(ipMFlush,900);}
 function ipMFlush(){
   clearTimeout(IPMT);const q=IPMQ;IPMQ={};if(!db||!Object.keys(q).length)return;
@@ -6805,7 +6805,7 @@ async function ipPlan(data,part){
   let led={v:{}};try{const s=await db.doc('ipos/ledger').get();if(s.exists)led=clone(s.data());}catch(e){}
   led.v=led.v||{};const led0=clone(led);
   const info={bs:[],shift:[],pend:[],other:[],unk:new Set(),nonCat:new Set(),outKy:0,vc:0};
-  const full={},vid={},vadd=(k,id)=>{if(id)(vid[k]||(vid[k]=new Set())).add(String(id));},seenNdc={},ms={bh:new Set(),ti:new Set(),tix:new Set(),hh:new Set(),hu:new Set(),sl:new Set()};
+  const full={},vid={},vadd=(k,id)=>{if(id)(vid[k]||(vid[k]=new Set())).add(String(id));},seenNdc={},ms={bh:new Set(),ti:new Set(),tix:new Set(),tsx:new Set(),hh:new Set(),hu:new Set(),sl:new Set()};
   const put=(d,s,f,c,q)=>{c=String(c||'');if(!PM[c]&&/-CTKM$/i.test(c)&&PM[c.replace(/-CTKM$/i,'')])c=c.replace(/-CTKM$/i,'');if(!PM[c]){info.nonCat.add(c);return 0;}const k=d+'|'+s+'|'+f,o=full[k]||(full[k]={});o[c]=rnd((o[c]||0)+num(q));return 1;};
   for(const day of data.days||[]){
     if(FB){for(const wh in day.pos||{}){const s=ipStore(wh);if(!s){info.unk.add(wh);continue;}ms.bh.add(s);
@@ -6822,7 +6822,8 @@ async function ipPlan(data,part){
         const it={};(v.items||[]).forEach(x=>{if(PM[x[0]])it[x[0]]=rnd((it[x[0]]||0)+num(x[1]));else info.nonCat.add(x[0]);});
         seenNdc[v.id]=1;led.v[v.id]=nf==='ti'?{d,s,td,it}:{d,s,td,it,f:nf,fs:fr,so:1};info.vc++;continue;}
       let s=ipStore(v.wh),f=null,d=td;
-      if(v.kind==='NK'){if(s!=='MD'){info.other.push(v);continue;}s='BEP';f='sl';}
+      /* 23/12/2026: Nhập khác ở cửa hàng (không phải Mỹ Đình, không phải kho) vào cột Tự sản xuất của cửa hàng đó */
+      if(v.kind==='NK'){if(s==='MD'){s='BEP';f='sl';}else if(s&&!isWh(s))f='tsx';else{info.other.push(v);continue;}}
       else if(v.kind==='XHH')f='hh';else if(v.kind==='XK')f='hu';
       if(!s||!f){info.unk.add(v.wh);continue;}
       ms[f].add(s);info.vc++;vadd(d+'|'+s+'|'+f,v.id);(v.items||[]).forEach(x=>put(d,s,f,x[0],x[1]));
@@ -6854,7 +6855,7 @@ async function ipPlan(data,part){
     const nw=full[k],cur=(S.days[d+'_'+s]||{}).rows||{};
     /* ngoài khoảng đã lấy (chỉ có thể là Nhập điều chuyển lùi ngày theo PO): không xoá số cũ, chỉ ghi các mã có trong phiếu */
     const outWin=!win.has(d)||f==='to';
-    const codes=new Set(Object.keys(nw));if(!outWin)for(const c in cur)if(has(cur[c][f]))codes.add(c);
+    const codes=new Set(Object.keys(nw));if(!outWin&&f!=='tsx')for(const c in cur)if(has(cur[c][f]))codes.add(c);  /* Tự sản xuất: chỉ ghi mã có trong phiếu, giữ số nhập tay của mã khác */
     const ch=[];let o0=0,n0=0;
     codes.forEach(c=>{const ov=cur[c]&&has(cur[c][f])?num(cur[c][f]):null;let nv=outWin?rnd((ov||0)+num(nw[c])):num(nw[c]);if(nv<0)nv=0;nv=nv?nv:null;o0+=ov||0;
       if((ov||0)!==(nv||0)&&man[d+'|'+s+'|'+f+'|'+c]){keep.push({d,s,f,c,ov,nv});n0+=ov||0;return;}
