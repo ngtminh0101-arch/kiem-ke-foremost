@@ -96,7 +96,7 @@ async function main(){try{
  sheetsOf(d).forEach(function(s){if(s.skin)outD+='/*['+s.id+']*/'+emitList(s.id,s.sheet.cssRules,'')+'\n'});
  if(host&&host.shadowRoot)sheetsOf(host.shadowRoot).forEach(function(s){if(s.skin)outS+='/*['+s.id+']*/'+emitList(s.id,s.sheet.cssRules,'')+'\n'});
  window.__D=outD;window.__S=outS;
- OUT.textContent='==D '+outD.length+'\n'+outD+'\n==S '+outS.length+'\n'+outS+'\n==END';SUM.textContent=JSON.stringify(CNT);log('XONG');KEEP.remove()}
+ function cz(x){return x.replace(/(?:#_){3,}/g,function(m){return '§'+(m.length/2)+'§'}).replace(/ !important/g,'!!').replace(/: /g,':')}var cD=cz(outD),cS=cz(outS);OUT.textContent='==D '+cD.length+'\n'+cD+'\n==S '+cS.length+'\n'+cS+'\n==END';SUM.textContent=JSON.stringify(CNT);log('XONG');KEEP.remove()}
 main();
 })();
 </script></body></html>
