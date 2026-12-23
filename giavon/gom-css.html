@@ -74,7 +74,7 @@ async function runWidth(w,h,keep){log('mở khung '+w);var fr=document.createEle
  if(keep)KEEP=fr;else fr.remove()}
 /* xuất: CSS đã gom của các lớp cũ, bỏ khai báo đã bị giao diện mới phủ hết và phần chọn không bao giờ khớp */
 var SRC='';
-function tokOk(part){var x=part,y;do{y=x;x=x.replace(/\([^()]*\)/g,'')}while(x!==y);x=x.replace(/\[[^\]]*\]/g,'');var t=x.match(/[#.][A-Za-z_][\w-]*/g)||[];for(var i=0;i<t.length;i++){var n=t[i].slice(1);if(SRC.indexOf(n)<0)return false}return true}
+function tokOk(part){var x=part,y;do{y=x;x=x.replace(/\([^()]*\)/g,'')}while(x!==y);x=x.replace(/\[[^\]]*\]/g,'');var t=x.match(/[#.][A-Za-z_][\w-]*/g)||[];for(var i=0;i<t.length;i++){var n=t[i].slice(1);if(SRC.indexOf(n)>=0)continue;var ok=false;for(var k=2;k<n.length;k++){if((n[k]==='-'||n[k]==='_')&&SRC.indexOf(n.slice(0,k+1))>=0){ok=true;break}}if(!ok)return false}return true}
 function decls(txt){var out=[],d=0,q=null,cur='';for(var i=0;i<txt.length;i++){var c=txt[i];if(q){cur+=c;if(c===q)q=null;continue}if(c==='"'||c==="'"){q=c;cur+=c;continue}if(c==='(')d++;else if(c===')')d--;if(c===';'&&!d){if(cur.trim())out.push(cur.trim());cur='';continue}cur+=c}if(cur.trim())out.push(cur.trim());return out}
 var LH={};var tmp=document.createElement('div').style;
 function longs(name){if(LH[name])return LH[name];if(name.indexOf('--')===0)return LH[name]=[name];tmp.cssText='';try{tmp.setProperty(name,'initial')}catch(e){}var L=[];for(var i=0;i<tmp.length;i++)L.push(tmp[i]);if(!L.length)L=[name];return LH[name]=L}
