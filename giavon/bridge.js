@@ -24,7 +24,7 @@
   var GCSS = '#gv-gate{--g-bg:#ECEDEA;--g-card:#F4F5F2;--g-sunk:#EDEEEA;--g-tx:#1D2125;--g-mu:#6A7079;--g-ac:#2D3A4B;--g-ink:#fff;--g-red:#B3362B;--g-line:rgba(30,35,40,.08);'
     + '--g-sh:rgba(160,164,155,.36);--g-hi:rgba(255,255,255,.92);--g-pri:0 6px 14px rgba(45,58,75,.28),inset 0 1px 0 rgba(255,255,255,.14);'
     + 'position:fixed;inset:0;z-index:2147483000;background:var(--g-bg);color:var(--g-tx);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px 16px;box-sizing:border-box;overflow:auto;'
-    + 'font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;color-scheme:light}'
+    + 'font:14px/1.5 "Lexend",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;color-scheme:light}'
     + '#gv-gate[data-pd=dark]{--g-bg:#141618;--g-card:#1B1D20;--g-sunk:#17191B;--g-tx:#E7E9EB;--g-mu:#9AA1A9;--g-ac:#B9C7D8;--g-ink:#11161C;--g-red:#FF9F94;--g-line:rgba(255,255,255,.07);'
     + '--g-sh:rgba(0,0,0,.55);--g-hi:rgba(255,255,255,.035);--g-pri:0 6px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.25);color-scheme:dark}'
     + '#gv-gate *{box-sizing:border-box}'
@@ -74,7 +74,9 @@
     return g;
   }
   function gateOff() { var g = document.getElementById('gv-gate'); if (g) g.remove(); }
-  function gWait(t) { gate('<div class="gg-wait" role="status"><span class="gg-spin"></span><span id="gg-h">' + esc(t) + '</span></div>', false); }
+  /* màn chờ: nếu trang có màn "Đang mở ứng dụng" (apboot) thì chỉ đổi dòng chữ trên đó, để chỉ có một màn chờ */
+  function bootText(t) { var b = document.getElementById('apboot'), x = document.getElementById('apboot-t'); if (!b || !x || b.classList.contains('out')) return false; x.textContent = t; return true; }
+  function gWait(t) { if (bootText(t)) { gateOff(); return; } gate('<div class="gg-wait" role="status"><span class="gg-spin"></span><span id="gg-h">' + esc(t) + '</span></div>', false); }
 
   function whenBody(fn) { if (document.body) fn(); else document.addEventListener('DOMContentLoaded', fn); }
 
@@ -278,7 +280,7 @@
       st.email = em;
       st.started = true;
       fs.doc('gv_users/' + u.uid).set({ name: u.displayName || u.email || 'Nhân viên', email: em, at: new Date().toISOString() }, { merge: true }).catch(function () {});
-      whenBody(gateOff);
+      whenBody(function () { gateOff(); bootText('Đang tải số liệu…'); });
       watchRoles(em);
       resolveReady();
     }).catch(function (e) {
