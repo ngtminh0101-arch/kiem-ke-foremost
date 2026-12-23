@@ -6688,7 +6688,7 @@ function nfOpen(){
 let IPP=null,IPSUB=null,IPX=null,IPPART='kho';
 const IPT={kho:'Phiếu iPOS Inventory',fabi:'Bán hàng Fabi'};
 const ipAk=p=>p==='fabi'?'applied_fabi':'applied_kho';
-const IPF={bh:'Xuất bán',ti:'Nhập điều chuyển',hh:'Xuất huỷ hết hạn',hu:'Xuất huỷ sếp',sl:'Bếp sản xuất'};
+const IPF={bh:'Xuất bán',ti:'Nhập điều chuyển',tix:'Nhận ĐC cửa hàng khác',hh:'Xuất huỷ hết hạn',hu:'Xuất huỷ sếp',sl:'Bếp sản xuất'};
 const IPK={NDC:'Nhập điều chuyển',NK:'Nhập khác',XHH:'Xuất hỏng hủy',XK:'Xuất khác'};
 function ipStore(n){
   const s=norm(String(n||''));if(!s)return null;
@@ -6717,7 +6717,7 @@ function ipDescDate(v){
 }
 const ipIsBs=v=>/b[ổo]\s*sung/i.test(String(v.desc||'')+' '+((v.po||[]).map(p=>p.desc||'').join(' ')));
 /* ô đã chỉnh tay (Xuất bán, Nhập điều chuyển, Huỷ, Bếp sản xuất): iPOS/Fabi không ghi đè, lưu ở ipos/manual {m:{"ngày|cửa hàng|cột|mã":thời điểm}} */
-var IPQ=0,IPMQ={},IPMT=0,IPMF={bh:1,ti:1,hh:1,hu:1,sl:1};
+var IPQ=0,IPMQ={},IPMT=0,IPMF={bh:1,ti:1,tix:1,hh:1,hu:1,sl:1};
 function ipMark(k,del){IPMQ[k]=del?0:new Date().toISOString();clearTimeout(IPMT);IPMT=setTimeout(ipMFlush,900);}
 function ipMFlush(){
   clearTimeout(IPMT);const q=IPMQ;IPMQ={};if(!db||!Object.keys(q).length)return;
@@ -6805,7 +6805,7 @@ async function ipPlan(data,part){
   let led={v:{}};try{const s=await db.doc('ipos/ledger').get();if(s.exists)led=clone(s.data());}catch(e){}
   led.v=led.v||{};const led0=clone(led);
   const info={bs:[],shift:[],pend:[],other:[],unk:new Set(),nonCat:new Set(),outKy:0,vc:0};
-  const full={},vid={},vadd=(k,id)=>{if(id)(vid[k]||(vid[k]=new Set())).add(String(id));},seenNdc={},ms={bh:new Set(),ti:new Set(),hh:new Set(),hu:new Set(),sl:new Set()};
+  const full={},vid={},vadd=(k,id)=>{if(id)(vid[k]||(vid[k]=new Set())).add(String(id));},seenNdc={},ms={bh:new Set(),ti:new Set(),tix:new Set(),hh:new Set(),hu:new Set(),sl:new Set()};
   const put=(d,s,f,c,q)=>{c=String(c||'');if(!PM[c]&&/-CTKM$/i.test(c)&&PM[c.replace(/-CTKM$/i,'')])c=c.replace(/-CTKM$/i,'');if(!PM[c]){info.nonCat.add(c);return 0;}const k=d+'|'+s+'|'+f,o=full[k]||(full[k]={});o[c]=rnd((o[c]||0)+num(q));return 1;};
   for(const day of data.days||[]){
     if(FB){for(const wh in day.pos||{}){const s=ipStore(wh);if(!s){info.unk.add(wh);continue;}ms.bh.add(s);
@@ -6815,10 +6815,12 @@ async function ipPlan(data,part){
       if(v.status!=='COMPLETED'){info.pend.push(v);continue;}
       if(v.kind==='NDC'){
         const s=ipStore(v.to||v.wh),fr=ipStore(v.from);
-        if(!s||s==='MD'||fr!=='MD'){info.other.push(v);continue;}
-        ms.ti.add(s);let d=ipPoDate(v)||ipDescDate(v)||td;if(ipIsBs(v)||!(v.po||[]).length)info.bs.push({id:v.id,s,td,d,po:((v.po||[])[0]||{}).id||''});if(d!==td)info.shift.push({id:v.id,s,td,d,po:((v.po||[])[0]||{}).id||''});
+        /* 23/12/2026: phiếu chuyển giữa hai cửa hàng (bên gửi không phải Mỹ Đình) vào cột Nhận ĐC cửa hàng khác của bên nhận, không trừ Mỹ Đình */
+        const nf=fr==='MD'?'ti':(fr&&fr!==s?'tix':null);
+        if(!s||s==='MD'||!nf){info.other.push(v);continue;}
+        ms[nf].add(s);let d=ipPoDate(v)||ipDescDate(v)||td;if(ipIsBs(v)||!(v.po||[]).length)info.bs.push({id:v.id,s,td,d,po:((v.po||[])[0]||{}).id||''});if(d!==td)info.shift.push({id:v.id,s,td,d,po:((v.po||[])[0]||{}).id||''});
         const it={};(v.items||[]).forEach(x=>{if(PM[x[0]])it[x[0]]=rnd((it[x[0]]||0)+num(x[1]));else info.nonCat.add(x[0]);});
-        seenNdc[v.id]=1;led.v[v.id]={d,s,td,it};info.vc++;continue;}
+        seenNdc[v.id]=1;led.v[v.id]=nf==='ti'?{d,s,td,it}:{d,s,td,it,f:nf};info.vc++;continue;}
       let s=ipStore(v.wh),f=null,d=td;
       if(v.kind==='NK'){if(s!=='MD'){info.other.push(v);continue;}s='BEP';f='sl';}
       else if(v.kind==='XHH')f='hh';else if(v.kind==='XK')f='hu';
@@ -6830,17 +6832,17 @@ async function ipPlan(data,part){
   /* ô do nguồn này quản lý: chỉ cửa hàng có phát sinh loại phiếu đó trong khoảng ngày đã lấy (cửa hàng/loại chưa có trên iPOS giữ số nhập tay) */
   /* ngày lấy dở (hôm nay, chỉ có phiếu nhập điều chuyển): chỉ quản lý cột Nhập điều chuyển */
   const only={};(data.days||[]).forEach(x=>{if(Array.isArray(x.only))only[x.date]=x.only;});
-  win.forEach(d=>{for(const f in ms){if(only[d]&&f!=='ti')continue;ms[f].forEach(s=>{const k=d+'|'+s+'|'+f;full[k]=full[k]||{};});}});
+  win.forEach(d=>{for(const f in ms){if(only[d]&&f!=='ti'&&f!=='tix')continue;ms[f].forEach(s=>{const k=d+'|'+s+'|'+f;full[k]=full[k]||{};});}});
   /* Nhập điều chuyển = tổng các phiếu trong sổ có cùng ngày theo PO */
-  const sumOf=L=>{const r={};for(const id in L){const x=L[id],k=x.d+'|'+x.s+'|ti',o=r[k]||(r[k]={});for(const c in x.it)o[c]=rnd((o[c]||0)+num(x.it[c]));}return r;};
+  const sumOf=L=>{const r={};for(const id in L){const x=L[id],k=x.d+'|'+x.s+'|'+(x.f||'ti'),o=r[k]||(r[k]={});for(const c in x.it)o[c]=rnd((o[c]||0)+num(x.it[c]));}return r;};
   if(FB)led.v=led0.v;
   const tiSum=FB?{}:sumOf(led.v),tiOld=FB?{}:sumOf(led0.v),tiDelta={};
-  for(const k in tiSum){if(win.has(k.slice(0,10)))full[k]=tiSum[k];}
+  for(const k in tiSum){if(win.has(k.slice(0,10)))full[k]=tiSum[k];}  /* gồm cả cột Nhận ĐC cửa hàng khác (|tix) */
   /* ngày ngoài khoảng đã lấy (phiếu nhập trễ, lùi về ngày theo PO): cộng phần chênh so với lần ghi trước, giữ số đã có */
   new Set([...Object.keys(tiSum),...Object.keys(tiOld)]).forEach(k=>{if(win.has(k.slice(0,10)))return;const a=tiSum[k]||{},b=tiOld[k]||{},o={};let any=0;
     new Set([...Object.keys(a),...Object.keys(b)]).forEach(c=>{const dv=rnd(num(a[c])-num(b[c]));if(dv){o[c]=dv;any=1;}});if(any)tiDelta[k]=o;});
   for(const k in tiDelta)full[k]=tiDelta[k];
-  if(!FB){for(const id in led.v){const x=led.v[id];vadd(x.d+'|'+x.s+'|ti',id);}for(const id in led0.v){const x=led0.v[id],k=x.d+'|'+x.s+'|ti';if(!led.v[id]||led.v[id].d!==x.d||led.v[id].s!==x.s)vadd(k,id);}}
+  if(!FB){for(const id in led.v){const x=led.v[id];vadd(x.d+'|'+x.s+'|'+(x.f||'ti'),id);}for(const id in led0.v){const x=led0.v[id],k=x.d+'|'+x.s+'|'+(x.f||'ti');if(!led.v[id]||led.v[id].d!==x.d||led.v[id].s!==x.s||(led.v[id].f||'ti')!==(x.f||'ti'))vadd(k,id);}}
   const cells=[],keep=[],man=await ipManual();
   for(const k in full){
     const [d,s,f]=k.split('|');if(d<k0||d>k1){info.outKy++;continue;}
@@ -6898,7 +6900,7 @@ async function ipRender(){
   if(info.shift.length)notes.push('<b>Ghi theo ngày ở PO:</b> '+info.shift.map(x=>esc(x.id)+' ('+esc(SN[x.s]||x.s)+') nhập '+ipDm(x.td)+' → ghi '+ipDm(x.d)+(x.po?' theo '+esc(x.po):'')).join('; '));
   if(info.bs.length)notes.push('<b>Phiếu bổ sung (cộng thêm vào số đã có của ngày đó):</b> '+info.bs.map(x=>esc(x.id)+' ('+esc(SN[x.s]||x.s)+') → '+ipDm(x.d)+(x.po?' theo '+esc(x.po):' theo ghi chú phiếu')).join('; '));
   if(info.pend.length)notes.push('<b>Chưa duyệt, chưa lấy:</b> '+info.pend.map(v=>esc(v.id)+' '+(IPK[v.kind]||v.kind)).join(', ')+'. Lần chạy sau sẽ lấy khi đã duyệt.');
-  if(info.other.length)notes.push('<b>Bỏ qua:</b> '+info.other.map(v=>esc(v.id)+' ('+esc(v.from||v.wh||'')+' → '+esc(v.to||'')+')').join(', ')+' – không phải bánh từ Mỹ Đình sang chi nhánh.');
+  if(info.other.length)notes.push('<b>Bỏ qua:</b> '+info.other.map(v=>esc(v.id)+' ('+esc(v.from||v.wh||'')+' → '+esc(v.to||'')+')').join(', ')+' – không phải phiếu chuyển bánh sang cửa hàng.');
   if(info.nonCat.size)notes.push(info.nonCat.size+' mã không có trong danh mục bánh (đồ uống, NVL, bao bì) – bỏ qua.');
   if(info.unk.size)notes.push('<b>Kho chưa khớp cửa hàng:</b> '+[...info.unk].map(esc).join(', '));
   if(info.outKy)notes.push(info.outKy+' ô thuộc ngày ngoài kỳ đang mở – bỏ qua.');
