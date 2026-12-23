@@ -35,7 +35,7 @@
 <script>
 (function(){var q=new URLSearchParams(location.search);
   if(q.get('frame')==='phone'){var w=document.createElement('div');w.className='ph';
-    (q.get('list')||'login,denied').split(',').forEach(function(s){var f=document.createElement('iframe');f.src='xem-dang-nhap.html?s='+s+(q.get('pd')?'&pd='+q.get('pd'):'');w.appendChild(f)});
+    (q.get('list')||'login,denied').split(',').forEach(function(s){var f=document.createElement('iframe');var x=s.split('.');f.src='xem-dang-nhap.html?s='+x[0]+(x[1]?'&pd='+x[1]:'');w.appendChild(f)});
     document.body.appendChild(w);return;}
   window.GV&&GV.ready.then(function(){document.body.insertAdjacentHTML('beforeend','<p id="ok">Đã vào app với vai trò '+(GV.isAdmin()?'quản trị':'nhân viên')+' ('+GV.email()+').</p>')});
 })();
