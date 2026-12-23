@@ -2754,6 +2754,16 @@ function buildProducts(){
 }
 
 /* ---------- Tính tồn ---------- */
+/* 23/12/2026: cột Điều chuyển (nhóm Nhập) ở cửa hàng hiện tổng Nhập điều chuyển (ti, từ FM Mỹ Đình) + Nhận ĐC cửa hàng khác (tix). Hai trường vẫn lưu riêng để tồn FM Mỹ Đình đúng */
+const dcRaw=(r,k)=>r?(k==='ti'&&has(r.tix)?rnd(num(r.ti)+num(r.tix)):r[k]):undefined;
+function dcSave(date,store,code,val){
+  const r=(store==='MD'||store==='BEP'||store==='B2B')?{}:(dayRows(date,store)[code]||{});
+  if(!has(r.tix)){saveCell(date,store,code,'ti',val);return;}
+  const x=num(r.tix);
+  if(val===null){saveCell(date,store,code,'ti',null);saveCell(date,store,code,'tix',null);return;}
+  if(val>=x){const t=rnd(val-x);saveCell(date,store,code,'ti',t===0&&!has(r.ti)?null:t);return;}
+  saveCell(date,store,code,'ti',null);saveCell(date,store,code,'tix',val);   /* gõ nhỏ hơn phần từ cửa hàng khác: sửa phần đó, phần từ Mỹ Đình về trống */
+}
 function dayRows(date,store){if(store==='MD')return mdDocs().by[date]||{};if(store==='BEP')return mdDocs().bepBy[date]||{};const d=S.days[date+'_'+store];return d&&d.rows?d.rows:{};}
 /* Các phiếu (theo ngày) của một cửa hàng. Riêng FM Mỹ Đình là phiếu tính sẵn, cột Nhận từ bếp tự tính. */
 function docsOf(store){
@@ -3169,8 +3179,8 @@ function entryColsAll0(store){
     {k:'hu',h:'Xuất huỷ sếp',in:1,g:'o'},{k:'hh',h:'Xuất huỷ hết hạn',in:1,g:'o'},{k:'tc',h:'Xuất tái chế',t:'Hàng đem tái chế (làm lại thành sản phẩm khác). Trừ vào tồn, cộng vào Tổng xuất',in:1,g:'o'},{k:'xa',h:'Xuất điều chỉnh',t:'Đổi mã: số xuất khỏi mã này khi chuyển sang mã khác. Cộng vào Tổng xuất',in:1,g:'o'},{k:'tout',h:'Tổng xuất',g:'o'},
     {k:'close',h:'Tồn sổ sách',strong:1},{k:'kk',h:'Kiểm kê thực tế',in:1,g:'k'},{k:'diff',h:'Chênh lệch'}];
   return [open].concat(legacyKb(store)>0?[{k:'kb',h:'Nhận từ bếp (số cũ)',t:'Số nhập kiểu cũ, vẫn được tính vào nhập. Có thể bấm Chuyển sang Nhập điều chuyển ở thanh số liệu',in:1,g:'i'}]:[]).concat([
-    {k:'ti',h:'Nhập điều chuyển',t:'Số FM Mỹ Đình chuyển sang, tự trừ vào Xuất ĐC của FM Mỹ Đình',in:1,g:'i'},{k:'tix',h:'Nhận ĐC cửa hàng khác',t:'Hàng nhận từ cửa hàng khác, không phải FM Mỹ Đình (vd FM HTK chuyển sang). Không trừ vào FM Mỹ Đình. Cửa hàng gửi ghi ở cột Xuất ĐC; tab Đối chiếu báo nếu hai bên ghi lệch. Cộng vào Tổng nhập',in:1,g:'i'},{k:'na',h:'Nhập điều chỉnh',t:'Đổi mã: số nhập vào mã này khi chuyển từ mã khác sang. Cộng vào Tổng nhập',in:1,g:'i'},{k:'tsx',h:'Tự sản xuất',t:'Hàng cửa hàng tự làm tại chỗ, không qua Bếp. Cộng vào Tổng nhập',in:1,g:'i'},{k:'tin',h:'Tổng nhập',g:'i'},
-    {k:'bh',h:'Xuất bán',in:1,g:'o'},{k:'to',h:'Xuất ĐC',t:'Hàng chuyển đi: trả về FM Mỹ Đình hoặc chuyển sang cửa hàng khác. Cửa hàng nhận ghi ở Nhập điều chuyển (FM Mỹ Đình) hoặc Nhận ĐC cửa hàng khác',in:1,g:'o'},{k:'hu',h:'Xuất huỷ sếp',in:1,g:'o'},{k:'hh',h:'Xuất huỷ hết hạn',in:1,g:'o'},{k:'tc',h:'Xuất tái chế',t:'Hàng đem tái chế (làm lại thành sản phẩm khác). Trừ vào tồn, cộng vào Tổng xuất',in:1,g:'o'},{k:'xa',h:'Xuất điều chỉnh',t:'Đổi mã: số xuất khỏi mã này khi chuyển sang mã khác. Cộng vào Tổng xuất',in:1,g:'o'},{k:'tout',h:'Tổng xuất',g:'o'},
+    {k:'ti',h:'Nhập điều chuyển',t:'Hàng chuyển đến: từ FM Mỹ Đình và từ cửa hàng khác. Phiếu iPOS cho biết bên gửi: phần từ FM Mỹ Đình trừ vào Xuất ĐC của FM Mỹ Đình, phần từ cửa hàng khác thì không. Số gõ tay được tính là hàng từ FM Mỹ Đình. Cộng vào Tổng nhập',in:1,g:'i'},{k:'na',h:'Nhập điều chỉnh',t:'Đổi mã: số nhập vào mã này khi chuyển từ mã khác sang. Cộng vào Tổng nhập',in:1,g:'i'},{k:'tsx',h:'Tự sản xuất',t:'Hàng cửa hàng tự làm tại chỗ, không qua Bếp. Cộng vào Tổng nhập',in:1,g:'i'},{k:'tin',h:'Tổng nhập',g:'i'},
+    {k:'bh',h:'Xuất bán',in:1,g:'o'},{k:'to',h:'Xuất ĐC',t:'Hàng chuyển đi: trả về FM Mỹ Đình hoặc chuyển sang cửa hàng khác. Bên nhận ghi ở cột Điều chuyển của nhóm Nhập',in:1,g:'o'},{k:'hu',h:'Xuất huỷ sếp',in:1,g:'o'},{k:'hh',h:'Xuất huỷ hết hạn',in:1,g:'o'},{k:'tc',h:'Xuất tái chế',t:'Hàng đem tái chế (làm lại thành sản phẩm khác). Trừ vào tồn, cộng vào Tổng xuất',in:1,g:'o'},{k:'xa',h:'Xuất điều chỉnh',t:'Đổi mã: số xuất khỏi mã này khi chuyển sang mã khác. Cộng vào Tổng xuất',in:1,g:'o'},{k:'tout',h:'Tổng xuất',g:'o'},
     {k:'close',h:'Tồn sổ sách',strong:1},{k:'kk',h:'Kiểm kê thực tế',in:1,g:'k'},{k:'diff',h:'Chênh lệch'}]);
 }
 /* Nhãn định mức cạnh tên sản phẩm: lấy từ báo cáo giá vốn (định mức của kỳ đang chọn). Báo cáo chưa tải định mức thì không gắn gì */
@@ -3238,7 +3248,7 @@ function setCv(tr,k,v,mode){
 let TL={days:[],pr:{},rows:{}},TLK='',TLJOB=null,TLLZ=null;
 function tlMk(td){if(!TLLZ||td.firstElementChild||!td.classList.contains('lz'))return td.firstElementChild;
   const z=TLLZ,tr=td.parentNode,idx=td.cellIndex-1,i=Math.floor(idx/z.nc),j=idx%z.nc,c=z.cols[j],d=TL.days[i],code=tr.dataset.c,v=TL.rows[code];
-  if(!c||!v)return null;const x=v[i]&&v[i].raw?v[i].raw[c.k]:null;
+  if(!c||!v)return null;const x=v[i]&&v[i].raw?dcRaw(v[i].raw,c.k):null;
   td.textContent='';td.classList.remove('lz');td.classList.add('lzd');
   td.innerHTML=`<input type="number" inputmode="decimal" min="0" step="any" placeholder=" " data-f="${c.k}" data-d="${d}"${z.dis} aria-label="${esc(c.h)} ${esc(code)} ${d}">`;
   const inp=td.firstElementChild;if(has(x))inp.value=x;return inp;}
@@ -3249,7 +3259,7 @@ function tlMkAll(){if(!TLLZ)return;$$('#scroll td.lz').forEach(tlMk);}
 function tlStop(){TLJOB=null}
 function tlFlush(){const j=TLJOB;if(j&&j.all)j.all();tlMkAll()}
 window.__tlFlush=tlFlush;
-const TLC_ST=[{k:'open',h:'Tồn đầu ngày',t:'cv'},{k:'ti',h:'Nhập điều chuyển',t:'in',g:'i'},{k:'tix',h:'Nhận ĐC cửa hàng khác',t:'in',g:'i'},{k:'na',h:'Nhập điều chỉnh',t:'in',g:'i'},{k:'tsx',h:'Tự sản xuất',t:'in',g:'i'},{k:'bh',h:'Xuất bán',t:'in',g:'o'},{k:'to',h:'Xuất ĐC',t:'in',g:'o'},
+const TLC_ST=[{k:'open',h:'Tồn đầu ngày',t:'cv'},{k:'ti',h:'Nhập điều chuyển',t:'in',g:'i'},{k:'na',h:'Nhập điều chỉnh',t:'in',g:'i'},{k:'tsx',h:'Tự sản xuất',t:'in',g:'i'},{k:'bh',h:'Xuất bán',t:'in',g:'o'},{k:'to',h:'Xuất ĐC',t:'in',g:'o'},
   {k:'hu',h:'Huỷ sếp',t:'in',g:'o'},{k:'hh',h:'Huỷ hết hạn',t:'in',g:'o'},{k:'tc',h:'Tái chế',t:'in',g:'o'},{k:'xa',h:'Xuất điều chỉnh',t:'in',g:'o'},{k:'close',h:'Tồn sổ sách',t:'cv'},{k:'kk',h:'Kiểm kê thực tế',t:'in',g:'k'},{k:'diff',h:'Chênh lệch',t:'cv'}];
 const tlcBep=()=>[{k:'sl',h:'Bếp sản xuất',t:'in'}];
 const tlcMd=()=>[{k:'open',h:'Tồn đầu ngày',t:'cv'},{k:'kb',h:'Nhận từ bếp',t:'cv',g:'i'},{k:'ti',h:'Nhập điều chuyển',t:'in',g:'i'},{k:'na',h:'Nhập điều chỉnh',t:'in',g:'i'},{k:'tsx',h:'Tự sản xuất',t:'in',g:'i'},{k:'bh',h:'Xuất bán',t:'in',g:'o'},{k:'toh',h:'Xuất ĐC FM HTK',t:'cv',g:'o'},{k:'toa',h:'Xuất ĐC FM AEON HĐ',t:'cv',g:'o'},...(exShops().length?[{k:'tox',h:'Xuất ĐC '+exTxt(),t:'cv',g:'o'}]:[]),...(showW()?[{k:'tow',h:'Xuất ĐC '+whTxt(),t:'cv',g:'o'}]:[]),{k:'b2b',h:'Xuất B2B',t:'cv',g:'o'},
@@ -3386,7 +3396,7 @@ function refreshTl(only){
       cols.forEach((col,j)=>{
         const td=tr.children[1+i*nc+j];if(!td)return;
         if(col.t==='acc')setAcc(td,num(v.raw[col.k]));
-        else if(col.t==='in'){const inp=td.firstElementChild;if(!inp&&td.classList.contains('lz')){const x=v.raw[col.k],t=has(x)?String(x):'';if(td.textContent!==t)td.textContent=t;}else if(inp&&inp!==active){const x=v.raw[col.k];inp.value=has(x)?x:'';}
+        else if(col.t==='in'){const inp=td.firstElementChild;if(!inp&&td.classList.contains('lz')){const x=dcRaw(v.raw,col.k),t=has(x)?String(x):'';if(td.textContent!==t)td.textContent=t;}else if(inp&&inp!==active){const x=dcRaw(v.raw,col.k);inp.value=has(x)?x:'';}
           if(inp&&store==='B2B'&&col.k==='u'){inp.placeholder=(inp.value===''&&has(v.ph))?String(v.ph):' ';inp.title=v.pm?'Nhiều dòng có giá khác nhau (đang hiện giá bình quân). Sửa ở đây để áp một giá cho tất cả':'';}}
         else tlSetCv(td,col.k,v);
       });
@@ -3432,7 +3442,7 @@ function refreshEntry(only){
       flag=x.close<0||(x.diff!==null&&x.diff!==0);act=x.tin!==0||x.tout!==0||has(r.kk);
     }
     tr.classList.toggle('flag',flag);tr.classList.toggle('act',act);
-    $$('input[data-f]',tr).forEach(inp=>{if(inp===active)return;inp.value=has(r[inp.dataset.f])?r[inp.dataset.f]:'';});
+    $$('input[data-f]',tr).forEach(inp=>{if(inp===active)return;const x=dcRaw(r,inp.dataset.f);inp.value=has(x)?x:'';});
   });
   entrySum();
 }
@@ -5548,6 +5558,7 @@ scroll.addEventListener('change',e=>{
   }else if(t.dataset.f){
     if(!locked()&&S.tab==='entry'){
       if(S.store==='B2B'){if(!b2bCellEdit(t.dataset.d||S.date,S.bp,c,t.dataset.f,t.value))t.blur();}
+      else if(t.dataset.f==='ti')dcSave(t.dataset.d||S.date,S.store,c,val);
       else saveCell(t.dataset.d||S.date,S.store,c,t.dataset.f,val);
       refreshEntry(c);lazyChrome();
     }
@@ -6688,7 +6699,7 @@ function nfOpen(){
 let IPP=null,IPSUB=null,IPX=null,IPPART='kho';
 const IPT={kho:'Phiếu iPOS Inventory',fabi:'Bán hàng Fabi'};
 const ipAk=p=>p==='fabi'?'applied_fabi':'applied_kho';
-const IPF={bh:'Xuất bán',ti:'Nhập điều chuyển',tix:'Nhận ĐC cửa hàng khác',to:'Xuất ĐC (bên gửi)',tsx:'Tự sản xuất',hh:'Xuất huỷ hết hạn',hu:'Xuất huỷ sếp',sl:'Bếp sản xuất'};
+const IPF={bh:'Xuất bán',ti:'Nhập điều chuyển',tix:'Điều chuyển (từ cửa hàng khác)',to:'Xuất ĐC (bên gửi)',tsx:'Tự sản xuất',hh:'Xuất huỷ hết hạn',hu:'Xuất huỷ sếp',sl:'Bếp sản xuất'};
 const IPK={NDC:'Nhập điều chuyển',NK:'Nhập khác',XHH:'Xuất hỏng hủy',XK:'Xuất khác'};
 function ipStore(n){
   const s=norm(String(n||''));if(!s)return null;
