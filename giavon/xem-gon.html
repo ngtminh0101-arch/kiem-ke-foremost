@@ -18232,4 +18232,8 @@ addEventListener("resize",fsched);
  setInterval(fsched,2000);fsched()})();
 })();
 </script>
+<script>/* CHỈ TRANG XEM THỬ: số mẫu bịa để xem bố cục dải số liệu Giá vốn */
+setInterval(function(){var c=document.getElementById("ledger-cells"),v=document.getElementById("v-cogs");if(!c||!v||v.classList.contains("hidden")||c.children.length)return;
+c.innerHTML=[["Sản lượng","12.345","100 sản phẩm có sản xuất (số mẫu)"],["Chi phí NVL","123.456.789","%M/P bình quân 22,0%"],["Chi phí vận hành sản xuất","98.765.432","%/giá bán bình quân 14,0%"],["Giá vốn (COGS)","222.222.221","%C/P bình quân 36,0%"]].map(function(x){return '<div><div class="l">'+x[0]+'</div><div class="v">'+x[1]+'</div><div class="s">'+x[2]+'</div></div>'}).join("");
+var n=document.getElementById("cogs-note");if(n&&!n.innerHTML)n.innerHTML='<div class="notice">3 mã NVL chưa có đơn giá (dòng thông báo mẫu).</div>';},500);</script>
 </body></html>
