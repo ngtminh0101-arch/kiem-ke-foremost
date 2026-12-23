@@ -18,7 +18,7 @@
   var roles={owner:'chu@vidu.vn',admins:[],staff:['nhanvien@vidu.vn']};
   function snap(ex,d){return{exists:ex,data:function(){return d},metadata:{fromCache:false}}}
   var cbs=[];
-  var A={onAuthStateChanged:function(f){cbs.push(f);if(S!=='wait')setTimeout(function(){f(user)},60)},getRedirectResult:function(){return Promise.resolve({})},
+  var A={onAuthStateChanged:function(f){cbs.push(f);if(S!=='wait')setTimeout(function(){try{localStorage.setItem('giavonbanh:pdtheme',q.get('pd')==='dark'?'dark':'light')}catch(e){}f(user)},60)},getRedirectResult:function(){return Promise.resolve({})},
     signOut:function(){user=null;cbs.forEach(function(f){f(null)});return Promise.resolve()},setPersistence:function(p){console.log('setPersistence',p);return Promise.resolve()},
     signInWithPopup:function(){return Promise.reject({code:'auth/popup-closed-by-user'})},signInWithRedirect:function(){return Promise.resolve()},currentUser:user};
   function auth(){return A}auth.GoogleAuthProvider=function(){this.setCustomParameters=function(){};this.addScope=function(){}};auth.Auth={Persistence:{LOCAL:'local',SESSION:'session',NONE:'none'}};
