@@ -4564,7 +4564,7 @@ const RPWD=['일요일','월요일','화요일','수요일','목요일','금요�
    Trong tab: tiêu đề, rồi lần lượt từng điểm (các cửa hàng/kho theo thứ tự app, cuối cùng là Bếp), mỗi điểm là bảng ngang như khi mở nhiều ngày:
    Sản phẩm + Mã cố định bên trái, các ngày chạy sang phải, nhóm TỔNG THÁNG ở cuối. Số lấy đúng hàm calc() của bảng nhập liệu, không theo bộ lọc nào.
    Chỉ ghi lại tháng có số thay đổi (so dấu vân tay từng tháng lưu ở tonkho/v1/meta/gsheet.months). Tab cũ được giữ nguyên mã (link tới tab không đổi), chỉ xoá nội dung rồi ghi lại. */
-const GS_DRV='Google Drive',GS_SH='Google Sheets',GS_DOC='meta/gsheet',GS_TITLE='Báo cáo nhập xuất tồn Foremost theo tháng',GS_LV='m5';
+const GS_DRV='Google Drive',GS_SH='Google Sheets',GS_DOC='meta/gsheet',GS_TITLE='Báo cáo nhập xuất tồn Foremost theo tháng',GS_LV='m6';   /* m6 (23/12/2026): cửa hàng gộp Nhận ĐC cửa hàng khác vào cột Nhập điều chuyển */
 const gsUrl=id=>'https://docs.google.com/spreadsheets/d/'+id+'/edit';
 function gsPl(r){let p=r&&r.payload;if(typeof p==='string'){try{p=JSON.parse(p);}catch(e){}}if(p&&p.content&&typeof p.content==='object'&&!Array.isArray(p.content))p=p.content;return p||{};}
 async function gsGetDoc(){try{const db=await __tkUse('db');if(!db)return null;const sn=await db.doc(GS_DOC).get();return sn&&sn.exists?sn.data():null;}catch(e){return null;}}
@@ -4599,12 +4599,12 @@ function gsMonthData(ym){
     const any=k=>per.some(a=>a.some(x=>x[k]));
     let cols;
     if(s==='MD')cols=['open','kb','ti','na',...(any('tsx')?['tsx']:[]),'tin','bh','toh','toa',...(exShops().length||any('tox')?['tox']:[]),...(any('tow')?['tow']:[]),'hu','hh','tc','b2b','xa','tout','close','kk','diff'];
-    else cols=['open',...(any('kb')?['kb']:[]),'ti',...(any('tix')?['tix']:[]),'na',...(any('tsx')?['tsx']:[]),'tin','bh','to','hu','hh','tc',...(any('b2b')?['b2b']:[]),'xa','tout','close','kk','diff'];
+    else cols=['open',...(any('kb')?['kb']:[]),'ti','na',...(any('tsx')?['tsx']:[]),'tin','bh','to','hu','hh','tc',...(any('b2b')?['b2b']:[]),'xa','tout','close','kk','diff'];
     /* 22/12/2026: cửa hàng đã lưu link báo cáo có thêm cột Tồn theo link (số đã lưu bằng nút Lấy tồn từ link; ngày chưa lấy để trống) */
     const LBC=typeof lbOn==='function'&&lbOn(s);if(LBC)cols.push('lb');
     const items=[];
     P.forEach((p,i)=>{
-      const dv=per.map((a,di)=>{const x=a[i];return cols.map(k=>{const v=k==='lb'?lbVal(s,days[di],p.c):x[k];return v===null||v===undefined?null:rnd(v);});});
+      const dv=per.map((a,di)=>{const x=a[i];return cols.map(k=>{const v=k==='lb'?lbVal(s,days[di],p.c):(k==='ti'&&s!=='MD')?rnd(num(x.ti)+num(x.tix)):x[k];return v===null||v===undefined?null:rnd(v);});});
       const n=dv.length,mt=cols.map((k,j)=>{
         if(k==='open')return n?dv[0][j]:0;
         if(k==='close'||k==='kk'||k==='diff'||k==='lb')return n?dv[n-1][j]:null;
