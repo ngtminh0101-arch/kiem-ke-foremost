@@ -32,6 +32,8 @@
     + '#gv-gate .gg-brand{display:flex;align-items:center;gap:12px;margin:0 0 26px}'
     + '#gv-gate .gg-mark{width:44px;height:44px;border-radius:14px;background:var(--g-card);display:grid;place-items:center;flex:none;box-shadow:3px 3px 8px var(--g-sh),-3px -3px 8px var(--g-hi)}'
     + '#gv-gate .gg-mark img{width:26px;height:26px;border-radius:6px;display:block}'
+    + '#gv-gate .gg-lg{display:block;width:30px;height:30px;background:var(--g-ac);-webkit-mask:var(--lg) center/contain no-repeat;mask:var(--lg) center/contain no-repeat}'
+    + '#gv-gate[data-pd=dark] .gg-lg{background:var(--g-tx)}'
     + '#gv-gate .gg-co{font-weight:700;font-size:13px;letter-spacing:.06em}'
     + '#gv-gate .gg-app{color:var(--g-mu);font-size:12.5px}'
     + '#gv-gate h1{font-size:21px;line-height:1.25;font-weight:650;margin:0 0 6px;letter-spacing:-.01em}'
@@ -56,6 +58,12 @@
   var ICO_LOCK = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>';
   var ICO_WARN = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.5v5"/><path d="M12 16.8v.2"/><path d="M10.3 3.9 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>';
   function gTheme() { try { return localStorage.getItem('giavonbanh:pdtheme') === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; } }
+  /* logo: dùng cùng hình với màn chờ (apboot) nếu có, để màn đăng nhập và màn chờ cùng một nhận diện */
+  var LOGO_URL = null;
+  function gLogo() {
+    if (LOGO_URL === null) { LOGO_URL = ''; try { var l = document.querySelector('#apboot .lg'); if (l) LOGO_URL = getComputedStyle(l).getPropertyValue('--lg').trim(); } catch (e) {} }
+    return LOGO_URL ? '<i class="gg-lg" style="--lg:' + LOGO_URL.replace(/"/g, '&quot;') + '"></i>' : '<img src="favicon.png" alt="">';
+  }
   function gate(html, foot) {
     if (!document.getElementById('gv-gate-css')) {
       var css = document.createElement('style'); css.id = 'gv-gate-css'; css.textContent = GCSS;
@@ -69,7 +77,7 @@
       (document.body || document.documentElement).appendChild(g);
     }
     g.setAttribute('data-pd', gTheme());
-    g.innerHTML = '<div class="gg-card"><div class="gg-brand"><span class="gg-mark"><img src="favicon.png" alt=""></span><div><div class="gg-co">FOREMOST VN</div><div class="gg-app">Giá vốn và tồn kho</div></div></div>' + html + '</div>'
+    g.innerHTML = '<div class="gg-card"><div class="gg-brand"><span class="gg-mark">' + gLogo() + '</span><div><div class="gg-co">FOREMOST VN</div><div class="gg-app">Giá vốn và tồn kho</div></div></div>' + html + '</div>'
       + (foot === false ? '' : '<p class="gg-foot">' + (foot || 'Chỉ tài khoản có trong danh sách quản trị mới mở được ứng dụng.') + '</p>');
     return g;
   }
