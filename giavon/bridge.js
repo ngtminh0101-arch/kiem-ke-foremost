@@ -40,14 +40,9 @@
     + '#gv-gate .gg-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;margin:20px 0 0;border:0;border-radius:14px;padding:11px 16px;font-family:inherit;font-size:14.5px;font-weight:600;line-height:1.2;text-decoration:none;cursor:pointer;background:var(--g-ac);color:var(--g-ink);box-shadow:var(--g-pri);transition:filter .12s}'
     + '#gv-gate .gg-btn:hover{filter:brightness(1.12)}#gv-gate .gg-btn:active{filter:brightness(.95)}'
     + '#gv-gate .gg-btn:disabled{opacity:.6;cursor:default;filter:none}'
-    + '#gv-gate .gg-btn:focus-visible,#gv-gate .gg-chk input:focus-visible{outline:2px solid var(--g-ac);outline-offset:3px}'
+    + '#gv-gate .gg-btn:focus-visible{outline:2px solid var(--g-ac);outline-offset:3px}'
     + '#gv-gate .gg-btn.sec{background:var(--g-card);color:var(--g-tx);box-shadow:3px 3px 8px var(--g-sh),-3px -3px 8px var(--g-hi);margin-top:12px}'
     + '#gv-gate .gg-g{width:22px;height:22px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none}'
-    + '#gv-gate .gg-chk{display:flex;align-items:center;gap:10px;margin:16px 0 0;cursor:pointer;user-select:none;color:var(--g-tx)}'
-    + '#gv-gate .gg-chk input{appearance:none;-webkit-appearance:none;width:20px;height:20px;margin:0;border-radius:7px;background:var(--g-sunk);flex:none;cursor:pointer;box-shadow:inset 2px 2px 5px var(--g-sh),inset -2px -2px 5px var(--g-hi);display:grid;place-items:center}'
-    + '#gv-gate .gg-chk input:checked{background:var(--g-ac);box-shadow:none}'
-    + '#gv-gate .gg-chk input:checked::after{content:"";width:5px;height:10px;border:solid var(--g-ink);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}'
-    + '#gv-gate .gg-hint{font-size:12.5px;margin:6px 0 0 30px}'
     + '#gv-gate .gg-ico{width:52px;height:52px;border-radius:50%;background:var(--g-sunk);display:grid;place-items:center;margin:0 0 16px;color:var(--g-mu);box-shadow:inset 3px 3px 9px var(--g-sh),inset -3px -3px 9px var(--g-hi)}'
     + '#gv-gate .gg-ico.bad{color:var(--g-red)}'
     + '#gv-gate .gg-err{color:var(--g-red);margin:14px 0 0}'
@@ -203,11 +198,8 @@
   /* ---------- 23/12/2026: chỉ tài khoản có trong danh sách quản trị (gv_roles/main) mới mở được app ----------
      - App tự so email đăng nhập với chủ sở hữu, quản trị, nhân viên (trước đây chỉ dựa vào quy tắc Firestore).
      - Chỉ nhận tài khoản Google có email đã xác minh.
-     - "Ghi nhớ đăng nhập trên máy này": không đánh dấu thì đóng trình duyệt là phải đăng nhập lại.
-       Chỉ đổi cách nhớ lúc bấm Đăng nhập, nên các máy đang đăng nhập sẵn (cả máy văn phòng lấy số iPOS) giữ nguyên.
+     - Nhớ đăng nhập như cũ trên mỗi máy (người dùng chọn 23/12/2026), nên máy văn phòng lấy số iPOS không phải đăng nhập lại.
      - Quản trị gỡ một tài khoản khỏi danh sách thì máy đang mở của tài khoản đó tự khoá lại. */
-  var REM = 'gv_remember';
-  function remembered() { try { return localStorage.getItem(REM) === '1'; } catch (e) { return false; } }
   function lower(a) { return (a || []).map(function (x) { return String(x).trim().toLowerCase(); }); }
   /* 'admin' | 'staff': vai trò trong danh sách; false: không có trong danh sách */
   function roleOf(snap, em) {
@@ -227,21 +219,16 @@
       h += '<p>Google không cho đăng nhập ngay trong Zalo, Messenger, Facebook. Mở trang này bằng ' + (IOS ? 'Safari' : 'Chrome') + ' để đăng nhập.</p><a class="gg-btn" href="' + esc(ESCAPE) + '">Mở bằng ' + (IOS ? 'Safari' : 'Chrome') + '</a>';
     } else {
       h += '<p>Dùng tài khoản Google đã được quản trị thêm vào danh sách.</p>'
-        + '<button id="gvLogin" type="button" class="gg-btn"><span class="gg-g">' + GLOGO + '</span>Đăng nhập bằng Google</button>'
-        + '<label class="gg-chk"><input type="checkbox" id="gvRemember"' + (remembered() ? ' checked' : '') + '>Ghi nhớ đăng nhập trên máy này</label>'
-        + '<p class="gg-hint">Không đánh dấu thì đóng trình duyệt là phải đăng nhập lại. Chỉ đánh dấu trên máy riêng của bạn.</p>';
+        + '<button id="gvLogin" type="button" class="gg-btn"><span class="gg-g">' + GLOGO + '</span>Đăng nhập bằng Google</button>';
     }
     if (err) h += '<p class="gg-err" role="alert">' + esc(err) + '</p>';
     gate(h);
     var b = document.getElementById('gvLogin');
     if (b) b.onclick = function () {
       b.disabled = true;
-      var keep = !!(document.getElementById('gvRemember') || {}).checked;
-      try { localStorage.setItem(REM, keep ? '1' : '0'); } catch (e) {}
       var p = new firebase.auth.GoogleAuthProvider();
       p.setCustomParameters({ prompt: 'select_account' });
-      var P = firebase.auth.Auth.Persistence;
-      auth.setPersistence(keep ? P.LOCAL : P.SESSION).catch(function () {}).then(function () { return auth.signInWithPopup(p); }).catch(function (e) {
+      auth.signInWithPopup(p).catch(function (e) {
         var c = e && e.code || '';
         if (c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment') return auth.signInWithRedirect(p);
         if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') { b.disabled = false; return; }
