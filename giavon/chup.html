@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>chup</title><style>html,body{margin:0;background:#888}iframe{border:0;display:block}</style></head><body>
+<script>
+/* Trang tạm (chỉ trên bản thử): mở app ở cỡ màn, chủ đề, trang chọn sẵn để chụp ảnh kiểm tra. Chỉ chuyển trang, không bấm nút dữ liệu. */
+(function(){var Q=new URLSearchParams(location.search),w=+(Q.get('w')||1880),h=+(Q.get('h')||970),t=Q.get('t')||'light',g=Q.get('g'),s=Q.get('s'),dlg=Q.get('d'),src=Q.get('src')||'xem-kinh-sang.html';
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+setTimeout(async function(){var fr=document.createElement('iframe');fr.width=w;fr.height=h;fr.src=src+'?c='+Date.now();document.body.appendChild(fr);
+ for(var i=0;i<120;i++){await sleep(250);var d=fr.contentDocument;if(d&&d.querySelector('#tc-grp .seg button')&&!(d.getElementById('apboot')&&d.getElementById('apboot').offsetParent))break}
+ await sleep(1200);var d=fr.contentDocument,win=fr.contentWindow;win.__pdTheme&&win.__pdTheme(t);await sleep(700);
+ if(g!=null){var b=d.querySelectorAll('#tc-grp .seg button')[+g];b&&b.click();await sleep(800)}
+ if(s){var c=d.querySelector('#tc-sub button[data-t="'+s+'"]');c&&c.click();await sleep(1200)}
+ if(dlg){var x=d.getElementById(dlg);if(x&&x.showModal)x.showModal();await sleep(600)}
+ document.title='SAN SANG'},2500)})();
+</script></body></html>
