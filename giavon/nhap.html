@@ -34,12 +34,12 @@ a{color:var(--acc)}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
-<script src="bridge.js?v=2"></script>
+<script src="bridge.js?v=5"></script>
 </head>
 <body>
 <main>
   <h1>Giá vốn bánh - Quản trị dữ liệu</h1>
-  <p class="mut"><a href="./">← Về app</a></p>
+  <p class="mut"><a href="./">← Về app</a><span id="who" hidden> · Đang đăng nhập bằng <b id="whoem"></b> · <button type="button" class="sec" id="signout" style="padding:2px 10px;font-weight:500">Đăng xuất</button></span></p>
 
   <section id="s-role" hidden>
     <h2>Tài khoản được phép</h2>
@@ -49,6 +49,11 @@ a{color:var(--acc)}
       <input type="email" id="newmail" placeholder="email@gmail.com" aria-label="Email cần thêm" style="flex:1 1 220px">
       <select id="newrole" aria-label="Vai trò"><option value="staff">Nhân viên</option><option value="admins">Quản trị</option></select>
       <button type="button" id="addrole">Thêm tài khoản</button>
+    </div>
+    <div id="s-seen" hidden>
+      <h2 style="margin-top:16px">Đã từng mở app nhưng chưa có trong danh sách</h2>
+      <p class="mut">Từ 23/12/2026 app chỉ mở cho email trong danh sách trên. Các tài khoản dưới đây từng vào được app (theo quy tắc cũ) và sẽ bị chặn nếu không thêm. Hãy kiểm tra kỹ tài khoản của máy văn phòng lấy số iPOS.</p>
+      <ul id="seen"></ul>
     </div>
   </section>
 
@@ -80,9 +85,28 @@ a{color:var(--acc)}
       h+='<li><span>'+esc(m)+' <span class="mut">('+(k==='admins'?'quản trị':'nhân viên')+')</span></span><button type="button" class="sec" data-k="'+k+'" data-m="'+esc(m)+'">Gỡ</button></li>';
     })});
     $('roles').innerHTML=h||'<li class="mut">Chưa có tài khoản nào.</li>';
+    drawSeen();
   }
+  /* tài khoản có trong gv_users (từng mở app) mà không có trong danh sách */
+  var seen=[];
+  function inRoles(m){m=String(m||'').toLowerCase();return String(roles.owner||'').toLowerCase()===m||['admins','staff'].some(function(k){return (roles[k]||[]).some(function(y){return String(y).toLowerCase()===m})})}
+  function drawSeen(){
+    var list=seen.filter(function(u){return u.email&&!inRoles(u.email)});
+    $('s-seen').hidden=!list.length;
+    $('seen').innerHTML=list.map(function(u){
+      return '<li><span>'+esc(u.email)+(u.name&&u.name!==u.email?' <span class="mut">· '+esc(u.name)+'</span>':'')+(u.at?' <span class="mut">· lần vào gần nhất '+esc(String(u.at).slice(0,10).split('-').reverse().join('/'))+'</span>':'')+'</span><button type="button" class="sec" data-add="'+esc(u.email)+'">Thêm làm nhân viên</button></li>';
+    }).join('');
+  }
+  $('seen').onclick=function(e){
+    var b=e.target.closest('button[data-add]');if(!b)return;
+    var m=String(b.dataset.add).toLowerCase();if(inRoles(m))return;
+    roles.staff=(roles.staff||[]).concat([m]);
+    saveRoles().then(drawRoles,function(e2){roles.staff=roles.staff.filter(function(y){return y!==m});alert('Không lưu được: '+(e2.code||e2.message))});
+  };
+  $('signout').onclick=function(){GV.signOut().then(function(){location.href='./'})};
   function saveRoles(){return GV.fs.doc(GV.roles).set(roles)}
   window.claude.use('user').then(function(u){
+    $('whoem').textContent=GV.email();$('who').hidden=false;
     if(!GV.isAdmin()){
       document.querySelector('main').insertAdjacentHTML('beforeend','<section><p>Chỉ quản trị mới dùng được trang này.</p></section>');
       return;
@@ -91,6 +115,7 @@ a{color:var(--acc)}
     return GV.fs.doc(GV.roles).get().then(function(s){
       if(s.exists)roles=Object.assign({owner:'',admins:[],staff:[]},s.data());else roles.owner=GV.email();
       drawRoles();
+      GV.fs.collection('gv_users').get().then(function(qs){seen=qs.docs.map(function(d){return d.data()||{}});drawSeen()},function(){});
     });
   });
   $('addrole').onclick=function(){

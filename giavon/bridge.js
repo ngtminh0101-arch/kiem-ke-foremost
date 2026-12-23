@@ -19,27 +19,73 @@
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
-  /* ---------- màn hình đăng nhập (phủ lên trên màn hình mở app) ---------- */
-  function gate(html) {
+  /* ---------- màn hình đăng nhập (phủ lên trên màn hình mở app) ----------
+     23/12/2026: theo giao diện kiểu D (nền xám nhạt, thẻ nổi, nút chính xanh đen), sáng/tối theo lựa chọn đã lưu của app. */
+  var GCSS = '#gv-gate{--g-bg:#ECEDEA;--g-card:#F4F5F2;--g-sunk:#EDEEEA;--g-tx:#1D2125;--g-mu:#6A7079;--g-ac:#2D3A4B;--g-ink:#fff;--g-red:#B3362B;--g-line:rgba(30,35,40,.08);'
+    + '--g-sh:rgba(160,164,155,.36);--g-hi:rgba(255,255,255,.92);--g-pri:0 6px 14px rgba(45,58,75,.28),inset 0 1px 0 rgba(255,255,255,.14);'
+    + 'position:fixed;inset:0;z-index:2147483000;background:var(--g-bg);color:var(--g-tx);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px 16px;box-sizing:border-box;overflow:auto;'
+    + 'font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;color-scheme:light}'
+    + '#gv-gate[data-pd=dark]{--g-bg:#141618;--g-card:#1B1D20;--g-sunk:#17191B;--g-tx:#E7E9EB;--g-mu:#9AA1A9;--g-ac:#B9C7D8;--g-ink:#11161C;--g-red:#FF9F94;--g-line:rgba(255,255,255,.07);'
+    + '--g-sh:rgba(0,0,0,.55);--g-hi:rgba(255,255,255,.035);--g-pri:0 6px 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.25);color-scheme:dark}'
+    + '#gv-gate *{box-sizing:border-box}'
+    + '#gv-gate .gg-card{width:100%;max-width:400px;background:var(--g-card);border-radius:24px;padding:28px 28px 24px;box-shadow:10px 10px 26px var(--g-sh),-8px -8px 22px var(--g-hi)}'
+    + '#gv-gate .gg-brand{display:flex;align-items:center;gap:12px;margin:0 0 26px}'
+    + '#gv-gate .gg-mark{width:44px;height:44px;border-radius:14px;background:var(--g-card);display:grid;place-items:center;flex:none;box-shadow:3px 3px 8px var(--g-sh),-3px -3px 8px var(--g-hi)}'
+    + '#gv-gate .gg-mark img{width:26px;height:26px;border-radius:6px;display:block}'
+    + '#gv-gate .gg-co{font-weight:700;font-size:13px;letter-spacing:.06em}'
+    + '#gv-gate .gg-app{color:var(--g-mu);font-size:12.5px}'
+    + '#gv-gate h1{font-size:21px;line-height:1.25;font-weight:650;margin:0 0 6px;letter-spacing:-.01em}'
+    + '#gv-gate p{margin:0 0 4px;color:var(--g-mu)}'
+    + '#gv-gate p b{color:var(--g-tx);font-weight:600;word-break:break-all}'
+    + '#gv-gate .gg-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;margin:20px 0 0;border:0;border-radius:14px;padding:11px 16px;font:600 14.5px/1.2 inherit;text-decoration:none;cursor:pointer;background:var(--g-ac);color:var(--g-ink);box-shadow:var(--g-pri);transition:filter .12s}'
+    + '#gv-gate .gg-btn:hover{filter:brightness(1.12)}#gv-gate .gg-btn:active{filter:brightness(.95)}'
+    + '#gv-gate .gg-btn:disabled{opacity:.6;cursor:default;filter:none}'
+    + '#gv-gate .gg-btn:focus-visible,#gv-gate .gg-chk input:focus-visible{outline:2px solid var(--g-ac);outline-offset:3px}'
+    + '#gv-gate .gg-btn.sec{background:var(--g-card);color:var(--g-tx);box-shadow:3px 3px 8px var(--g-sh),-3px -3px 8px var(--g-hi);margin-top:12px}'
+    + '#gv-gate .gg-g{width:22px;height:22px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none}'
+    + '#gv-gate .gg-chk{display:flex;align-items:center;gap:10px;margin:16px 0 0;cursor:pointer;user-select:none;color:var(--g-tx)}'
+    + '#gv-gate .gg-chk input{appearance:none;-webkit-appearance:none;width:20px;height:20px;margin:0;border-radius:7px;background:var(--g-sunk);flex:none;cursor:pointer;box-shadow:inset 2px 2px 5px var(--g-sh),inset -2px -2px 5px var(--g-hi);display:grid;place-items:center}'
+    + '#gv-gate .gg-chk input:checked{background:var(--g-ac);box-shadow:none}'
+    + '#gv-gate .gg-chk input:checked::after{content:"";width:5px;height:10px;border:solid var(--g-ink);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}'
+    + '#gv-gate .gg-hint{font-size:12.5px;margin:6px 0 0 30px}'
+    + '#gv-gate .gg-ico{width:52px;height:52px;border-radius:50%;background:var(--g-sunk);display:grid;place-items:center;margin:0 0 16px;color:var(--g-mu);box-shadow:inset 3px 3px 9px var(--g-sh),inset -3px -3px 9px var(--g-hi)}'
+    + '#gv-gate .gg-ico.bad{color:var(--g-red)}'
+    + '#gv-gate .gg-err{color:var(--g-red);margin:14px 0 0}'
+    + '#gv-gate .gg-wait{display:flex;align-items:center;gap:12px;color:var(--g-mu)}'
+    + '#gv-gate .gg-spin{width:18px;height:18px;border-radius:50%;border:2px solid var(--g-line);border-top-color:var(--g-ac);animation:ggspin .8s linear infinite;flex:none}'
+    + '@keyframes ggspin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){#gv-gate .gg-spin{animation-duration:2.4s}}'
+    + '#gv-gate .gg-foot{font-size:12px;color:var(--g-mu);text-align:center;max-width:400px;margin:0}'
+    + '#gv-gate .gg-code{font-size:11.5px;margin:16px 0 0;opacity:.8}'
+    + '@media (max-width:480px){#gv-gate{justify-content:flex-start;padding-top:12vh}#gv-gate .gg-card{padding:24px 20px 20px;border-radius:22px}}';
+  var GLOGO = '<svg width="14" height="14" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>';
+  var ICO_LOCK = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>';
+  var ICO_WARN = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.5v5"/><path d="M12 16.8v.2"/><path d="M10.3 3.9 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>';
+  function gTheme() { try { return localStorage.getItem('giavonbanh:pdtheme') === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; } }
+  function gate(html, foot) {
+    if (!document.getElementById('gv-gate-css')) {
+      var css = document.createElement('style'); css.id = 'gv-gate-css'; css.textContent = GCSS;
+      (document.head || document.documentElement).appendChild(css);
+    }
     var g = document.getElementById('gv-gate');
     if (!g) {
       g = document.createElement('div');
       g.id = 'gv-gate';
-      g.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#F3F4F5;display:flex;align-items:center;justify-content:center;padding:16px;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#161C20';
+      g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'true'); g.setAttribute('aria-labelledby', 'gg-h');
       (document.body || document.documentElement).appendChild(g);
     }
-    g.innerHTML = '<div style="background:#fff;border:1px solid #DCE0E3;border-radius:6px;max-width:460px;width:100%;padding:20px">' + html + '</div>';
+    g.setAttribute('data-pd', gTheme());
+    g.innerHTML = '<div class="gg-card"><div class="gg-brand"><span class="gg-mark"><img src="favicon.png" alt=""></span><div><div class="gg-co">FOREMOST VN</div><div class="gg-app">Giá vốn và tồn kho</div></div></div>' + html + '</div>'
+      + (foot === false ? '' : '<p class="gg-foot">' + (foot || 'Chỉ tài khoản có trong danh sách quản trị mới mở được ứng dụng.') + '</p>');
     return g;
   }
   function gateOff() { var g = document.getElementById('gv-gate'); if (g) g.remove(); }
-  var BTN = 'display:block;width:100%;box-sizing:border-box;text-align:center;text-decoration:none;border:0;border-radius:6px;background:#0E7490;color:#fff;font:600 14px inherit;padding:10px 12px;cursor:pointer;margin-top:12px';
-  var BTN2 = BTN.replace('background:#0E7490;color:#fff', 'background:#fff;color:#161C20;border:1px solid #CBCFD1');
+  function gWait(t) { gate('<div class="gg-wait" role="status"><span class="gg-spin"></span><span id="gg-h">' + esc(t) + '</span></div>', false); }
 
   function whenBody(fn) { if (document.body) fn(); else document.addEventListener('DOMContentLoaded', fn); }
 
   if (!window.firebase || !firebase.initializeApp || !cfg) {
     window.claude = { use: function () { return pending; } };
-    whenBody(function () { gate('<h2 style="margin:0 0 6px;font-size:18px">Chưa tải được Firebase</h2><p>Kiểm tra kết nối mạng rồi tải lại trang.</p>'); });
+    whenBody(function () { gate('<div class="gg-ico bad">' + ICO_WARN + '</div><h1 id="gg-h">Chưa tải được trang</h1><p>Kiểm tra kết nối mạng rồi tải lại trang.</p><button type="button" class="gg-btn" onclick="location.reload()">Tải lại</button>', false); });
     return;
   }
 
@@ -154,21 +200,48 @@
     }
   };
 
+  /* ---------- 23/12/2026: chỉ tài khoản có trong danh sách quản trị (gv_roles/main) mới mở được app ----------
+     - App tự so email đăng nhập với chủ sở hữu, quản trị, nhân viên (trước đây chỉ dựa vào quy tắc Firestore).
+     - Chỉ nhận tài khoản Google có email đã xác minh.
+     - "Ghi nhớ đăng nhập trên máy này": không đánh dấu thì đóng trình duyệt là phải đăng nhập lại.
+       Chỉ đổi cách nhớ lúc bấm Đăng nhập, nên các máy đang đăng nhập sẵn (cả máy văn phòng lấy số iPOS) giữ nguyên.
+     - Quản trị gỡ một tài khoản khỏi danh sách thì máy đang mở của tài khoản đó tự khoá lại. */
+  var REM = 'gv_remember';
+  function remembered() { try { return localStorage.getItem(REM) === '1'; } catch (e) { return false; } }
+  function lower(a) { return (a || []).map(function (x) { return String(x).trim().toLowerCase(); }); }
+  /* 'admin' | 'staff': vai trò trong danh sách; false: không có trong danh sách */
+  function roleOf(snap, em) {
+    if (!snap.exists) return 'admin'; /* chưa có danh sách mà đọc được tức là chủ sở hữu (theo quy tắc Firestore): cho làm quản trị để khởi tạo */
+    var r = snap.data() || {};
+    if (String(r.owner || '').trim().toLowerCase() === em || lower(r.admins).indexOf(em) >= 0) return 'admin';
+    if (lower(r.staff).indexOf(em) >= 0) return 'staff';
+    return false;
+  }
+  function googleOk(u) {
+    return !!(u && u.email && u.emailVerified && (u.providerData || []).some(function (p) { return p && p.providerId === 'google.com'; }));
+  }
+
   function showLogin(err) {
-    var h = '<h2 style="margin:0 0 6px;font-size:18px">Giá vốn bánh Foremost</h2>';
+    var h = '<h1 id="gg-h">Đăng nhập</h1>';
     if (IN_APP) {
-      h += '<p style="color:#616A70;margin:0">Google không cho đăng nhập ngay trong Zalo, Messenger, Facebook. Bấm nút dưới để mở bằng ' + (IOS ? 'Safari' : 'Chrome') + '.</p><a style="' + BTN + '" href="' + esc(ESCAPE) + '">Mở bằng ' + (IOS ? 'Safari' : 'Chrome') + '</a>';
+      h += '<p>Google không cho đăng nhập ngay trong Zalo, Messenger, Facebook. Mở trang này bằng ' + (IOS ? 'Safari' : 'Chrome') + ' để đăng nhập.</p><a class="gg-btn" href="' + esc(ESCAPE) + '">Mở bằng ' + (IOS ? 'Safari' : 'Chrome') + '</a>';
     } else {
-      h += '<p style="color:#616A70;margin:0">Dùng tài khoản Google (Gmail) đã được quản trị cấp quyền.</p><button id="gvLogin" type="button" style="' + BTN + '">Đăng nhập bằng Google</button>';
+      h += '<p>Dùng tài khoản Google đã được quản trị thêm vào danh sách.</p>'
+        + '<button id="gvLogin" type="button" class="gg-btn"><span class="gg-g">' + GLOGO + '</span>Đăng nhập bằng Google</button>'
+        + '<label class="gg-chk"><input type="checkbox" id="gvRemember"' + (remembered() ? ' checked' : '') + '>Ghi nhớ đăng nhập trên máy này</label>'
+        + '<p class="gg-hint">Không đánh dấu thì đóng trình duyệt là phải đăng nhập lại. Chỉ đánh dấu trên máy riêng của bạn.</p>';
     }
-    if (err) h += '<p role="alert" style="color:#B42318;margin:12px 0 0">' + esc(err) + '</p>';
+    if (err) h += '<p class="gg-err" role="alert">' + esc(err) + '</p>';
     gate(h);
     var b = document.getElementById('gvLogin');
     if (b) b.onclick = function () {
       b.disabled = true;
+      var keep = !!(document.getElementById('gvRemember') || {}).checked;
+      try { localStorage.setItem(REM, keep ? '1' : '0'); } catch (e) {}
       var p = new firebase.auth.GoogleAuthProvider();
       p.setCustomParameters({ prompt: 'select_account' });
-      auth.signInWithPopup(p).catch(function (e) {
+      var P = firebase.auth.Auth.Persistence;
+      auth.setPersistence(keep ? P.LOCAL : P.SESSION).catch(function () {}).then(function () { return auth.signInWithPopup(p); }).catch(function (e) {
         var c = e && e.code || '';
         if (c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment') return auth.signInWithRedirect(p);
         if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') { b.disabled = false; return; }
@@ -176,31 +249,54 @@
       });
     };
   }
-  function showDenied(u) {
-    gate('<h2 style="margin:0 0 6px;font-size:18px">Tài khoản chưa được cấp quyền</h2><p>Bạn đang đăng nhập bằng <b>' + esc(u.email || '') + '</b>.</p><p style="color:#616A70">Gửi địa chỉ email này cho quản trị để được thêm vào danh sách, rồi tải lại trang.</p><button type="button" style="' + BTN + '" onclick="location.reload()">Tải lại</button><button type="button" id="gvOut" style="' + BTN2 + '">Đăng nhập tài khoản khác</button>');
+  /* by: 'app' = app chặn vì email không có trong danh sách; 'server' = máy chủ Firestore chặn; 'google' = không phải tài khoản Google đã xác minh */
+  function showDenied(u, by) {
+    var em = (u && u.email) || '';
+    gate('<div class="gg-ico bad">' + ICO_LOCK + '</div><h1 id="gg-h">Tài khoản chưa được cấp quyền</h1>'
+      + (em ? '<p>Bạn đang đăng nhập bằng <b>' + esc(em) + '</b>.</p>' : '')
+      + '<p>' + (by === 'google' ? 'Ứng dụng chỉ nhận tài khoản Google. Đăng nhập lại bằng tài khoản Google đã được thêm vào danh sách.' : 'Gửi email này cho quản trị để được thêm vào danh sách, rồi tải lại trang.') + '</p>'
+      + '<button type="button" id="gvOut" class="gg-btn">Đăng nhập tài khoản khác</button>'
+      + '<button type="button" class="gg-btn sec" onclick="location.reload()">Tải lại</button>'
+      + '<p class="gg-code">Mã: ' + (by === 'server' ? 'MC' : by === 'google' ? 'GG' : 'UD') + '</p>');
     document.getElementById('gvOut').onclick = function () { auth.signOut(); };
+  }
+  function showErr(e) {
+    gate('<div class="gg-ico bad">' + ICO_WARN + '</div><h1 id="gg-h">Lỗi kết nối</h1><p>Không kết nối được máy chủ' + (e && e.code ? ' (' + esc(e.code) + ')' : '') + '. Kiểm tra mạng rồi tải lại trang.</p><button type="button" class="gg-btn" onclick="location.reload()">Tải lại</button>', false);
   }
 
   auth.getRedirectResult().catch(function (e) { if (e && e.code) showLogin('Không đăng nhập được (' + e.code + ').'); });
-  whenBody(function () { if (!st.user && !st.started) showLogin(); });
+  whenBody(function () { if (!st.user && !st.started) gWait('Đang mở…'); });
+
+  /* sau khi đã vào app: nghe danh sách tài khoản, bị gỡ thì tải lại trang (sẽ hiện màn chưa được cấp quyền) */
+  function watchRoles(em) {
+    try {
+      fs.doc(ROLES).onSnapshot(function (s) {
+        if (s.metadata && s.metadata.fromCache) return; /* bỏ qua bản lưu trên máy, chỉ tin số từ máy chủ */
+        if (roleOf(s, em) === false && !window.__iposBusy) location.reload();
+      }, function (e) { if (e && e.code === 'permission-denied' && !window.__iposBusy) location.reload(); });
+    } catch (e) {}
+  }
 
   auth.onAuthStateChanged(function (u) {
     if (st.started) { if (!u || !st.user || u.uid !== st.user.uid) location.reload(); return; }
     st.user = u;
     if (!u) { whenBody(function () { showLogin(); }); return; }
-    whenBody(function () { gate('<p style="margin:0;color:#616A70">Đang kiểm tra quyền…</p>'); });
+    if (!googleOk(u)) { whenBody(function () { showDenied(u, 'google'); }); return; }
+    whenBody(function () { gWait('Đang kiểm tra quyền…'); });
+    var em = (u.email || '').toLowerCase();
     fs.doc(ROLES).get().then(function (s) {
-      var r = s.exists ? s.data() : {}, em = (u.email || '').toLowerCase();
-      /* chưa có danh sách mà đọc được tức là chủ sở hữu (theo quy tắc Firestore): cho làm quản trị để khởi tạo */
-      st.admin = !s.exists || (r.owner || '').toLowerCase() === em || (r.admins || []).map(function (x) { return String(x).toLowerCase(); }).indexOf(em) >= 0;
+      var role = roleOf(s, em);
+      if (role === false) { whenBody(function () { showDenied(u, 'app'); }); return; }
+      st.admin = role === 'admin';
       st.email = em;
       st.started = true;
       fs.doc('gv_users/' + u.uid).set({ name: u.displayName || u.email || 'Nhân viên', email: em, at: new Date().toISOString() }, { merge: true }).catch(function () {});
-      gateOff();
+      whenBody(gateOff);
+      watchRoles(em);
       resolveReady();
     }).catch(function (e) {
-      if (e && e.code === 'permission-denied') { showDenied(u); return; }
-      gate('<h2 style="margin:0 0 6px;font-size:18px">Lỗi kết nối</h2><p>Không kết nối được máy chủ' + (e && e.code ? ' (' + esc(e.code) + ')' : '') + '. Kiểm tra mạng rồi tải lại trang.</p><button type="button" style="' + BTN + '" onclick="location.reload()">Tải lại</button>');
+      if (e && e.code === 'permission-denied') { whenBody(function () { showDenied(u, 'server'); }); return; }
+      whenBody(function () { showErr(e); });
     });
   });
 
