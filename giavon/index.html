@@ -18105,9 +18105,9 @@ addEventListener("resize",fsched);
 })();
 /* tạm: dò kiểu khi mở với ?tddbg (xoá trước khi đưa lên web chính) */
 if(/tddbg/.test(location.search))setTimeout(function(){try{var b=getComputedStyle(document.body,"::before"),r=document.getElementById("tk-wrap"),sr=r&&r.shadowRoot,ip=sr&&sr.getElementById("ipos"),hd=ip&&ip.closest(".hd,#bar,.bar");
- var o=["v3","bb:"+b.content+"|"+b.display+"|"+b.position+"|"+b.zIndex+"|"+b.backgroundColor,"body:"+getComputedStyle(document.body).backgroundColor+"|"+getComputedStyle(document.body).position+"|"+getComputedStyle(document.body).zIndex,"html:"+getComputedStyle(document.documentElement).backgroundColor];
+ var o=["v4","bb:"+b.content+"|"+b.display+"|"+b.position+"|"+b.zIndex+"|"+b.backgroundColor,"body:"+getComputedStyle(document.body).backgroundColor+"|"+getComputedStyle(document.body).position+"|"+getComputedStyle(document.body).zIndex,"html:"+getComputedStyle(document.documentElement).backgroundColor];
  if(ip){var c=getComputedStyle(ip);o.push("ip:"+c.backgroundColor+"|"+c.backgroundImage.slice(0,60)+"|"+ip.className)}
  var p=ip;while(p&&p!==sr){var cs=getComputedStyle(p);if(cs.backgroundColor!=="rgba(0, 0, 0, 0)"&&p!==ip){o.push("wbg:"+p.tagName+"#"+p.id+"."+p.className+"|"+cs.backgroundColor);break}p=p.parentElement}
- document.title=o.join(" ; ")}catch(e){document.title="err "+e.message}},9000);
+ var d=document.createElement("pre");d.id="tddbg";d.style.cssText="position:fixed;z-index:99999;left:0;bottom:0;font:11px monospace;background:#fff;color:#000;white-space:pre-wrap;max-width:900px";d.textContent="TDDBG "+o.join("\nTDDBG ");document.body.appendChild(d)}catch(e){document.title="err "+e.message}},9000);
 </script>
 </body></html>
