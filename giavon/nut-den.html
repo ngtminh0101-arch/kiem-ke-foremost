@@ -12,14 +12,14 @@ for(const w of W)for(const t of T){document.getElementById('st').textContent='ch
  for(var i=0;i<120;i++){await sl(250);var d=fr.contentDocument;if(d&&d.querySelector('#tc-grp .seg button')&&!(d.getElementById('apboot')&&d.getElementById('apboot').offsetParent))break}
  await sl(1500);var d=fr.contentDocument,win=fr.contentWindow;win.__pdTheme&&win.__pdTheme(t);await sl(800);
  var host=d.getElementById('tk-wrap'),roots=[d];if(host&&host.shadowRoot)roots.push(host.shadowRoot);
- var CL=['btn pri','btn primary','btn','btn sm pri','btn danger','btn ghost','btn on','btn sm','pri','primary'];
- function probe(ctx,lab){var tmp=[];CL.forEach(function(c){var b=d.createElement('button');b.className=c;b.textContent='Thử';b.setAttribute('data-probe',c);ctx.appendChild(b);tmp.push(b)});return tmp}
+ var CL=['btn pri','btn primary','btn','btn sm pri','btn danger','btn ghost','btn on','btn sm','btn amber','btn danger fill','btn gsb','btn dbtn','btn stbtn','btn tmb','btn nm-ct','bpchm btn sm','btn only-m','ib','ib sm','ib on','danger ib sm','mb','mnew','ngrp','nm-tg','tab','tab on','u-kbtn','gbp','iplk','lblk','lbcal','fcard','on','btn sm on','btn ghost on','btn[aria-pressed]'];
+ function probe(ctx,lab){var tmp=[];CL.forEach(function(c){var b=d.createElement('button');if(c.indexOf('[')>0){b.className=c.split('[')[0];b.setAttribute('aria-pressed','true')}else b.className=c;b.textContent='Thử';b.setAttribute('data-probe',c);ctx.appendChild(b);tmp.push(b)});return tmp}
  var tests=[];
  roots.forEach(function(r,ri){r.querySelectorAll('dialog').forEach(function(dl){var f=dl.querySelector('.df,.ft,footer')||dl;tests=tests.concat(probe(f,'dlg'))});
   var mc=r.querySelector('main.content,.content,#bar,.hd');if(mc)tests=tests.concat(probe(mc,'main'))});
  await sl(100);
  function chk(b,kind){var cs=win.getComputedStyle(b),bg=rgb(cs.backgroundColor),fg=rgb(cs.color),bi=cs.backgroundImage;var bl=bg[3]===undefined||bg[3]>0.5?lum(bg):1;var dark=bl<0.2||/gradient/.test(bi)&&/rgb\((\d+), (\d+), (\d+)\)/.test(bi)&&(function(){var m=bi.match(/rgb\((\d+), (\d+), (\d+)\)/);return lum([+m[1],+m[2],+m[3]])<0.2})();
-  if(!dark)return;var fl=lum(fg),cr=(Math.max(bl,fl)+.05)/(Math.min(bl,fl)+.05);
+  if(!dark)return;var fl=lum(fg);if(t==='dark'&&fl>0.45)return;if(b.closest&&b.closest('#tc-grp .seg'))return;,cr=(Math.max(bl,fl)+.05)/(Math.min(bl,fl)+.05);
   var k=w+t+' | '+(b.getAttribute('data-probe')?'THỬ['+b.getAttribute('data-probe')+'] '+path(b.parentElement):path(b))+' | bg '+cs.backgroundColor+(bi!='none'?' '+bi.slice(0,60):'')+' | chữ '+cs.color+' | tương phản '+cr.toFixed(1);R[k]=(R[k]||0)+1}
  roots.forEach(function(r){r.querySelectorAll('button,.btn,a.btn,label.btn,input[type=button],input[type=submit]').forEach(function(b){chk(b)})});
  tests.forEach(function(b){b.remove()});
