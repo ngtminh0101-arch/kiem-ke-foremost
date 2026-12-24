@@ -40,36 +40,40 @@ async function one(btn){
 async function run(){
  const out=[];
  await load();
- const d=f.contentDocument;
- const gs=[...d.querySelectorAll('#tc-grp .seg button[role=tab],#tc-grp .seg button')];
+ const d=f.contentDocument,w=f.contentWindow;
+ const big=+(Q.get('big')||0);
+ if(big){const sec=d.getElementById('v-cogs')||d.querySelector('main.content>section');
+  const h=['<div class="panel" id="__big"><table><thead><tr>'];for(let c=0;c<16;c++)h.push('<th>Cột '+c+'</th>');h.push('</tr></thead><tbody>');
+  for(let r=0;r<big;r++){h.push('<tr><td class="nm">Sản phẩm thử '+r+'</td>');for(let c=1;c<16;c++)h.push('<td class="n">'+((r*37+c*11)%997)+'</td>');h.push('</tr>')}
+  h.push('</tbody></table></div>');sec.insertAdjacentHTML('afterbegin',h.join(''));}
+ const gs=[...d.querySelectorAll('#tc-grp .seg button')];
  const plan=[];
- for(const g of gs){g.click();await sleep(700);
-  const subs=[...d.querySelectorAll('#tc-sub .tabs>button')].filter(b=>b.offsetParent);
-  plan.push({g:g.textContent.trim(),subs:subs.map(b=>b.textContent.trim())});}
+ for(const g of gs){g.click();await sleep(1200);
+  const subs=[...d.querySelectorAll('#tc-sub button[data-t]')].filter(b=>b.getClientRects().length);
+  plan.push({g:g.textContent.trim(),subs:subs.map(b=>b.getAttribute('data-t'))});}
+ const only=Q.get('only');
  const rowsAll={};
  for(const [vn,css] of Object.entries(VAR)){
   inject(css);await sleep(600);
   const rs=[];
   for(let r=0;r<R;r++)for(const p of plan){
+   if(only&&p.g!==only)continue;
    const g=[...d.querySelectorAll('#tc-grp .seg button')].find(b=>b.textContent.trim()===p.g);if(!g)continue;
-   const mg=await one(g);rs.push(Object.assign({k:'nhom '+p.g},mg));await sleep(300);
-   for(const sn of p.subs){const b=[...d.querySelectorAll('#tc-sub .tabs>button')].find(x=>x.textContent.trim()===sn&&x.offsetParent);if(!b)continue;
+   const mg=await one(g);rs.push(Object.assign({k:'nhom '+p.g},mg));await sleep(400);
+   for(const t of p.subs){const b=d.querySelector('#tc-sub button[data-t="'+t+'"]');if(!b||!b.getClientRects().length)continue;
     const m=await one(b);
     const sec=[...d.querySelectorAll('main.content>section')].find(s=>!s.classList.contains('hidden'));
-    m.rows=sec?sec.querySelectorAll('tr').length:0;const hw=d.getElementById('tk-wrap');if(hw&&hw.offsetParent&&hw.shadowRoot)m.rows+=hw.shadowRoot.querySelectorAll('tr').length;
-    rs.push(Object.assign({k:p.g+' > '+sn},m));await sleep(300);
+    m.rows=sec?sec.querySelectorAll('tr').length:0;const hw=d.getElementById('tk-wrap');if(hw&&hw.getClientRects().length&&hw.shadowRoot)m.rows+=hw.shadowRoot.querySelectorAll('tr').length;
+    rs.push(Object.assign({k:p.g+' > '+t},m));await sleep(400);
    }}
   rowsAll[vn]=rs;
-  const sum=k=>Math.round(med(rs.map(x=>x[k])));
-  out.push(`${TH} ${W} | ${vn.padEnd(20)} | JS ${sum('js')}ms | khung đầu ${sum('first')}ms | ổn định ${sum('settle')}ms | khung trễ>25ms ${sum('drop')} | khung chậm nhất ${sum('mx')}ms | longtask ${sum('lt')}ms`);
+  const sum=k=>Math.round(med(rs.map(x=>x[k])));const tot=k=>Math.round(rs.reduce((a,x)=>a+x[k],0));
+  out.push(`${TH} ${W} big${big} | ${vn.padEnd(20)} | lần ${rs.length} | JS ${sum('js')}ms | khung đầu ${sum('first')}ms | khung trễ>25ms TB ${(tot('drop')/rs.length).toFixed(1)} | khung chậm nhất ${sum('mx')}ms | tổng khung ${sum('n')}`);
   document.getElementById('st').textContent=vn;
  }
- out.push('--- chi tiết bản nguyên bản ---');
- const by={};for(const x of rowsAll['nguyen-ban']){(by[x.k]=by[x.k]||[]).push(x)}
- for(const [k,a] of Object.entries(by)){const m=n=>Math.round(med(a.map(x=>x[n]||0)));out.push(`${k.padEnd(40)} JS ${m('js')} | đầu ${m('first')} | ổn ${m('settle')} | trễ ${m('drop')} | max ${m('mx')} | dòng ${m('rows')}`)}
- out.push('--- chi tiết bỏ cả hai ---');
- const by2={};for(const x of rowsAll['bo-ca-hai']){(by2[x.k]=by2[x.k]||[]).push(x)}
- for(const [k,a] of Object.entries(by2)){const m=n=>Math.round(med(a.map(x=>x[n]||0)));out.push(`${k.padEnd(40)} JS ${m('js')} | đầu ${m('first')} | ổn ${m('settle')} | trễ ${m('drop')} | max ${m('mx')}`)}
+ for(const vn of ['nguyen-ban','bo-ca-hai']){out.push('--- chi tiết '+vn+' ---');
+ const by={};for(const x of rowsAll[vn]){(by[x.k]=by[x.k]||[]).push(x)}
+ for(const [k,a] of Object.entries(by)){const m=n=>Math.round(med(a.map(x=>x[n]||0)));out.push(`${k.padEnd(34)} JS ${m('js')} | đầu ${m('first')} | trễ ${m('drop')} | max ${m('mx')} | dòng ${m('rows')}`)}}
  document.getElementById('o').textContent=out.join('\n');
  document.getElementById('st').textContent='XONG';document.title='XONG';
  f.style.display='none';
