@@ -57,8 +57,9 @@ async function run(){
  for(const [vn,css] of Object.entries(VAR)){
   inject(css);await sleep(600);
   const rs=[];
-  for(let r=0;r<R;r++)for(const p of plan){
-   if(only&&p.g!==only)continue;
+  if(only){const tg=()=>[...d.querySelectorAll('#tc-grp .seg button')].find(b=>b.textContent.trim()===only);const ot=()=>[...d.querySelectorAll('#tc-grp .seg button')].find(b=>b.textContent.trim()!==only&&!/Inventory/.test(b.textContent));
+   for(let r=0;r<R;r++){ot().click();await sleep(1100);const m=await one(tg());rs.push(Object.assign({k:'sang '+only},m));await sleep(300);}}
+  else for(let r=0;r<R;r++)for(const p of plan){
    const g=[...d.querySelectorAll('#tc-grp .seg button')].find(b=>b.textContent.trim()===p.g);if(!g)continue;
    const mg=await one(g);rs.push(Object.assign({k:'nhom '+p.g},mg));await sleep(400);
    for(const t of p.subs){const b=d.querySelector('#tc-sub button[data-t="'+t+'"]');if(!b||!b.getClientRects().length)continue;
