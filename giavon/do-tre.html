@@ -1,0 +1,77 @@
+<!doctype html><meta charset="utf-8"><title>do-tre</title>
+<style>body{font:13px system-ui;margin:0}#st{padding:6px}#o{white-space:pre;font:12px monospace;padding:6px}iframe{width:1880px;height:970px;border:0;display:block}</style>
+<div id="st">chạy</div><div id="o"></div><iframe id="f"></iframe>
+<script>
+/* Trang tạm đo độ trễ khi đổi trang (24/12/2026). Không ghi dữ liệu. */
+const Q=new URLSearchParams(location.search),TH=(Q.get('t')||'light'),W=+(Q.get('w')||1880),R=+(Q.get('r')||2);
+const f=document.getElementById('f');f.style.width=W+'px';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const VAR={
+ 'nguyen-ban':'',
+ 'bo-hieu-ung':'.e-in,.e-side{animation:none!important}',
+ 'hieu-ung-khong-nhoe':'@keyframes eIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}@keyframes eSide{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}',
+ 'bo-kinh-mo':'*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}',
+ 'bo-ca-hai':'.e-in,.e-side{animation:none!important}*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}'};
+function med(a){a=a.slice().sort((x,y)=>x-y);return a.length?a[Math.floor(a.length/2)]:0}
+async function load(){
+ try{localStorage.setItem('giavonbanh:pdtheme',TH)}catch(e){}
+ f.src='xem-moi.html?'+Math.random();
+ await new Promise(r=>f.onload=r);
+ for(let i=0;i<120;i++){const d=f.contentDocument;if(d&&d.querySelector('#tc-sub .tabs>button')&&!d.getElementById('apboot')?.offsetParent)break;await sleep(250)}
+ await sleep(2500);
+}
+function inject(css){const d=f.contentDocument,w=f.contentWindow;
+ let s=d.getElementById('__v');if(!s){s=d.createElement('style');s.id='__v';d.head.appendChild(s)}s.textContent=css;
+ const h=d.getElementById('tk-wrap');if(h&&h.shadowRoot){let t=h.shadowRoot.getElementById('__v');if(!t){t=d.createElement('style');t.id='__v';h.shadowRoot.appendChild(t)}t.textContent=css}}
+function frames(w,ms){return new Promise(res=>{const ts=[];const t0=w.performance.now();
+ function k(t){ts.push(t);if(t-t0<ms)w.requestAnimationFrame(k);else res(ts)}w.requestAnimationFrame(k)})}
+async function one(btn){
+ const w=f.contentWindow,d=f.contentDocument;
+ const lt=[];let po;try{po=new w.PerformanceObserver(l=>l.getEntries().forEach(e=>lt.push(e.duration)));po.observe({entryTypes:['longtask']})}catch(e){}
+ const a=w.performance.now();btn.click();const b=w.performance.now();
+ const fr=frames(w,1500);
+ const ts=await fr;
+ const first=ts[1]?ts[1]-a:0; // khung đầu tiên đã vẽ sau khi bấm
+ let drop=0,mx=0;for(let i=1;i<ts.length;i++){const dt=ts[i]-ts[i-1];if(dt>25)drop++;if(dt>mx)mx=dt}
+ let settle=0;for(let i=1;i<ts.length;i++){if(ts[i]-ts[i-1]>20)settle=ts[i]-a}
+ po&&po.disconnect();
+ return {js:b-a,first,drop,mx,settle,lt:lt.reduce((x,y)=>x+y,0),n:ts.length};
+}
+async function run(){
+ const out=[];
+ await load();
+ const d=f.contentDocument;
+ const gs=[...d.querySelectorAll('#tc-grp .seg button[role=tab],#tc-grp .seg button')];
+ const plan=[];
+ for(const g of gs){g.click();await sleep(700);
+  const subs=[...d.querySelectorAll('#tc-sub .tabs>button')].filter(b=>b.offsetParent);
+  plan.push({g:g.textContent.trim(),subs:subs.map(b=>b.textContent.trim())});}
+ const rowsAll={};
+ for(const [vn,css] of Object.entries(VAR)){
+  inject(css);await sleep(600);
+  const rs=[];
+  for(let r=0;r<R;r++)for(const p of plan){
+   const g=[...d.querySelectorAll('#tc-grp .seg button')].find(b=>b.textContent.trim()===p.g);if(!g)continue;
+   const mg=await one(g);rs.push(Object.assign({k:'nhom '+p.g},mg));await sleep(300);
+   for(const sn of p.subs){const b=[...d.querySelectorAll('#tc-sub .tabs>button')].find(x=>x.textContent.trim()===sn&&x.offsetParent);if(!b)continue;
+    const m=await one(b);rs.push(Object.assign({k:p.g+' > '+sn},m));await sleep(300);
+    const sec=[...d.querySelectorAll('main.content>section')].find(s=>!s.classList.contains('hidden'));
+    m.rows=sec?sec.querySelectorAll('tr').length:0;
+   }}
+  rowsAll[vn]=rs;
+  const sum=k=>Math.round(med(rs.map(x=>x[k])));
+  out.push(`${TH} ${W} | ${vn.padEnd(20)} | JS ${sum('js')}ms | khung đầu ${sum('first')}ms | ổn định ${sum('settle')}ms | khung trễ>25ms ${sum('drop')} | khung chậm nhất ${sum('mx')}ms | longtask ${sum('lt')}ms`);
+  document.getElementById('st').textContent=vn;
+ }
+ out.push('--- chi tiết bản nguyên bản ---');
+ const by={};for(const x of rowsAll['nguyen-ban']){(by[x.k]=by[x.k]||[]).push(x)}
+ for(const [k,a] of Object.entries(by)){const m=n=>Math.round(med(a.map(x=>x[n]||0)));out.push(`${k.padEnd(40)} JS ${m('js')} | đầu ${m('first')} | ổn ${m('settle')} | trễ ${m('drop')} | max ${m('mx')} | dòng ${m('rows')}`)}
+ out.push('--- chi tiết bỏ cả hai ---');
+ const by2={};for(const x of rowsAll['bo-ca-hai']){(by2[x.k]=by2[x.k]||[]).push(x)}
+ for(const [k,a] of Object.entries(by2)){const m=n=>Math.round(med(a.map(x=>x[n]||0)));out.push(`${k.padEnd(40)} JS ${m('js')} | đầu ${m('first')} | ổn ${m('settle')} | trễ ${m('drop')} | max ${m('mx')}`)}
+ document.getElementById('o').textContent=out.join('\n');
+ document.getElementById('st').textContent='XONG';document.title='XONG';
+ f.style.display='none';
+}
+run().catch(e=>{document.getElementById('o').textContent='LOI '+e.stack;document.title='XONG'});
+</script>
