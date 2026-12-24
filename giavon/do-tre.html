@@ -54,9 +54,10 @@ async function run(){
    const g=[...d.querySelectorAll('#tc-grp .seg button')].find(b=>b.textContent.trim()===p.g);if(!g)continue;
    const mg=await one(g);rs.push(Object.assign({k:'nhom '+p.g},mg));await sleep(300);
    for(const sn of p.subs){const b=[...d.querySelectorAll('#tc-sub .tabs>button')].find(x=>x.textContent.trim()===sn&&x.offsetParent);if(!b)continue;
-    const m=await one(b);rs.push(Object.assign({k:p.g+' > '+sn},m));await sleep(300);
+    const m=await one(b);
     const sec=[...d.querySelectorAll('main.content>section')].find(s=>!s.classList.contains('hidden'));
-    m.rows=sec?sec.querySelectorAll('tr').length:0;
+    m.rows=sec?sec.querySelectorAll('tr').length:0;const hw=d.getElementById('tk-wrap');if(hw&&hw.offsetParent&&hw.shadowRoot)m.rows+=hw.shadowRoot.querySelectorAll('tr').length;
+    rs.push(Object.assign({k:p.g+' > '+sn},m));await sleep(300);
    }}
   rowsAll[vn]=rs;
   const sum=k=>Math.round(med(rs.map(x=>x[k])));
