@@ -18403,26 +18403,34 @@ function fitTk(R,wr){var w=document.getElementById("tk-wrap"),sec=document.getEl
  var tail=Math.max(0,b.bottom-a.bottom)+(parseFloat(getComputedStyle(wr).marginBottom)||0)+(parseFloat(cs.paddingBottom)||0);
  var h0=Math.max(360,Math.floor(innerHeight-(a.top+scrollY)-tail));
  /* đặt chiều cao, rồi kiểm tra đáy khung bảng nằm trong màn hình (tính lại từ đầu mỗi lần, không cộng dồn) */
- w.style.setProperty("height",h0+"px","important");w.style.setProperty("min-height","0px","important");
+ sH(w,"height",h0+"px");sH(w,"min-height","0px");
  var bt=w.getBoundingClientRect().bottom+scrollY,h=bt>innerHeight-6?Math.max(360,h0-Math.ceil(bt-innerHeight+6)):h0;
- if(h!==h0)w.style.setProperty("height",h+"px","important");w.__fit=h;return h>360?h:-1}
+ if(h!==h0)sH(w,"height",h+"px");w.__fit=h;return h>360?h:-1}
+/* 24/12/2026: chỉ ghi khi giá trị đổi; mỗi lần ghi kiểu trên <html> hoặc khung bảng làm trình duyệt tính lại kiểu cả trang (bảng lớn ~150 ms) */
+function sH(el,k,v){if(el.style.getPropertyValue(k)!==v||el.style.getPropertyPriority(k)!=="important")el.style.setProperty(k,v,"important")}
+function sF(el,v){if(!el)return;if(v==null){if(el.style.getPropertyValue("--tc-fh"))el.style.removeProperty("--tc-fh")}else if(el.style.getPropertyValue("--tc-fh")!==v)el.style.setProperty("--tc-fh",v)}
 /* 16/12/2026: mọi tab có bảng dữ liệu (máy tính): khung bảng chính cao bằng phần còn lại của màn hình, trang không cuộn, chỉ cuộn trong bảng */
 var TGT=[["v-dm","#dm-body"],["v-cogs","#cogs-list"],["v-bom","#bom-list"],["v-th","#th-list"],["v-nl","#nl-list"],["v-sxb","#sxb-body .panel.scroll"],["v-huy","#huy-list"],["v-nm","#nm-list"],["v-kk","#kk-list"],["v-ton","#ton-list"],["v-rp","#rp-list"],["v-ls","#ls-list"]],fEl=null;
 function fitP(R,wr){var p=null,i,s;
  if(innerWidth>=861)for(i=0;i<TGT.length;i++){s=document.getElementById(TGT[i][0]);if(s&&!s.classList.contains("hidden")&&s.offsetParent){p=s.querySelector(TGT[i][1]);break}}
  if(p&&!p.offsetParent)p=null;
- if(fEl&&fEl!==p){fEl.removeAttribute("data-tcfit");fEl=null}
- if(!p){if(R.style.getPropertyValue("--tc-fh"))R.style.removeProperty("--tc-fh");return 0}
+ if(fEl&&fEl!==p){fEl.removeAttribute("data-tcfit");sF(fEl,null);fEl=null}
+ sF(R,null);
+ if(!p)return 0
  var a=p.getBoundingClientRect(),b=wr.getBoundingClientRect(),cs=getComputedStyle(document.body);
  var tail=Math.max(0,b.bottom-a.bottom)+(parseFloat(getComputedStyle(wr).marginBottom)||0)+(parseFloat(cs.paddingBottom)||0);
  var h=Math.floor(innerHeight-(a.top+scrollY)-tail);
  /* phần còn lại quá thấp (màn hình nhỏ hoặc dưới bảng còn nhiều nội dung): để trang cuộn như cũ */
- if(h<260){if(fEl){fEl.removeAttribute("data-tcfit");fEl=null}R.style.removeProperty("--tc-fh");return 0}
- R.classList.add("tc-fit");p.setAttribute("data-tcfit","");fEl=p;R.style.setProperty("--tc-fh",h+"px");
- var over=document.documentElement.scrollHeight-innerHeight;if(over>0){h=Math.max(260,h-over);R.style.setProperty("--tc-fh",h+"px")}
- return h}
+ if(h<260){if(fEl){fEl.removeAttribute("data-tcfit");sF(fEl,null);fEl=null}return 0}
+ R.classList.add("tc-fit");if(!p.hasAttribute("data-tcfit"))p.setAttribute("data-tcfit","");fEl=p;
+ /* biến --tc-fh đặt ngay trên khung bảng (không đặt trên <html>) để không lan xuống cả trang; lần sau cùng số đo thì không ghi lại */
+ var lk=R.classList.contains("tc-lock");
+ if(p.__fIn===h&&p.__fLk===lk&&p.style.getPropertyValue("--tc-fh")===p.__fOut+"px")return p.__fOut;
+ var hin=h;sF(p,h+"px");
+ var over=document.documentElement.scrollHeight-innerHeight;if(over>0){h=Math.max(260,h-over);sF(p,h+"px")}
+ p.__fIn=hin;p.__fLk=lk;p.__fOut=h;return h}
 function fit(){var R=document.documentElement,wr=document.querySelector("body>.wrap");if(!wr)return;
- var h=fitTk(R,wr);if(!h)h=fitP(R,wr);else if(fEl){fEl.removeAttribute("data-tcfit");fEl=null}
+ var h=fitTk(R,wr);if(!h)h=fitP(R,wr);else if(fEl){fEl.removeAttribute("data-tcfit");sF(fEl,null);fEl=null}
  if(!h){R.classList.remove("tc-fit","tc-lock");return}
  /* bảng đã vừa màn hình thì khoá cuộn trang (chỉ cuộn trong bảng); màn hình quá thấp thì vẫn cho cuộn trang */
  var lk=h>0;if(lk&&!R.classList.contains("tc-lock")&&scrollY)scrollTo(0,0);R.classList.toggle("tc-lock",lk)}
@@ -18444,7 +18452,8 @@ addEventListener("resize",fsched);
 var RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)");
 function reduced(){return !!(RM&&RM.matches)}
 var st=document.createElement("style");st.id="theme-e-motion";
-st.textContent='@keyframes eIn{from{opacity:0;filter:blur(8px);transform:translateY(14px)}to{opacity:1;filter:blur(0);transform:none}}'
+st.textContent='@property --tc-fh{syntax:"*";inherits:false}'
++'@keyframes eIn{from{opacity:0;filter:blur(8px);transform:translateY(14px)}to{opacity:1;filter:blur(0);transform:none}}'
 +'@keyframes eSide{from{opacity:0;filter:blur(5px);transform:translateX(-8px)}to{opacity:1;filter:blur(0);transform:none}}'
 +'@keyframes eOpen{0%{clip-path:inset(calc(50% - 44px) calc(50% - 44px) round 20px);opacity:0}18%{opacity:1}35%{clip-path:inset(calc(50% - 44px) calc(50% - 44px) round 20px)}100%{clip-path:inset(0 round 28px);opacity:1}}'
 +'@keyframes eMark{0%{opacity:0;transform:scale(.6)}20%{opacity:1;transform:scale(1)}45%{opacity:1}70%{opacity:0}100%{opacity:0}}'
@@ -18457,21 +18466,25 @@ st.textContent='@keyframes eIn{from{opacity:0;filter:blur(8px);transform:transla
 (document.head||document.documentElement).appendChild(st);
 
 function shown(el){return el&&el.getClientRects().length>0&&getComputedStyle(el).display!=="none"}
+/* 24/12/2026: hiệu ứng đổi trang làm nhẹ (người dùng thấy giật): chỉ mờ->rõ + trượt nhẹ 0,2 giây, không nhoè, không lần lượt.
+   Dùng Web Animations (el.animate) thay cho thêm/bỏ class + biến --ei: biến --ei kế thừa xuống mọi ô bảng nên mỗi lần đặt/bỏ
+   trình duyệt phải tính lại kiểu cả bảng (~150–220 ms với bảng lớn). Không ép tính bố cục (bỏ void offsetWidth). */
+var EZ="cubic-bezier(.2,.7,.2,1)";
+function fade(el,dy,dx,ms){if(!el||!el.animate)return;
+ var k=(dx||dy)?[{opacity:0,transform:"translate("+(dx||0)+"px,"+(dy||0)+"px)"},{opacity:1,transform:"none"}]:[{opacity:0},{opacity:1}];
+ try{el.animate(k,{duration:ms||200,easing:EZ})}catch(e){}}
 function play(list,cls){
- list.forEach(function(el,i){
-  el.classList.remove("e-in","e-side");void el.offsetWidth;
-  el.style.setProperty("--ei",i);el.classList.add(cls);
-  var done=function(){el.classList.remove(cls);el.style.removeProperty("--ei");el.removeEventListener("animationend",done)};
-  el.addEventListener("animationend",done);setTimeout(done,1400)})}
+ if(cls==="e-side"){var box=list[0]&&list[0].parentNode;fade(box,0,-6,180);return}
+ list.forEach(function(el){fade(el,el.__big?0:6,0,el.__big?170:200)})}
 
 /* đổi trang: khi một section của main.content bỏ class hidden */
 var t0=Date.now(),lastRun=0;
 function enter(sec){
  if(reduced()||Date.now()-t0<1500)return;
  var now=Date.now();if(now-lastRun<250)return;lastRun=now;
- var list=[document.getElementById("pghead"),document.getElementById("segbar")].filter(shown);
- Array.prototype.slice.call(sec.children).filter(shown).slice(0,7).forEach(function(e){list.push(e)});
- play(list,"e-in")}
+ var list=[document.getElementById("pghead"),document.getElementById("segbar")].filter(Boolean);
+ /* khối nội dung (bảng) hiện ngay, không làm hiệu ứng: làm mờ cả khối bảng lớn bắt máy vẽ lại cả vùng bảng mỗi khung hình */
+ requestAnimationFrame(function(){play(list,"e-in")})}
 function watchMain(){
  var m=document.querySelector("main.content");if(!m)return false;
  new MutationObserver(function(rs){rs.forEach(function(r){var el=r.target;
