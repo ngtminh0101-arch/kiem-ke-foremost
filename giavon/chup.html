@@ -8,6 +8,7 @@ setTimeout(async function(){var fr=document.createElement('iframe');fr.width=w;f
  await sleep(1200);var d=fr.contentDocument,win=fr.contentWindow;win.__pdTheme&&win.__pdTheme(t);await sleep(700);
  if(g!=null){var b=d.querySelectorAll('#tc-grp .seg button')[+g];b&&b.click();await sleep(800)}
  if(s){var c=d.querySelector('#tc-sub button[data-t="'+s+'"]');c&&c.click();await sleep(1200)}
+ if(Q.get('demo')){var lc=d.getElementById('ledger-cells');if(lc){lc.innerHTML=[['Sản lượng','12.486','214 sản phẩm có sản xuất'],['Chi phí NVL','368.512.400','%M/P bình quân <span class="pill ok">29,84%</span>'],['Chi phí vận hành sản xuất','79.640.000','%/giá bán bình quân 6,45%'],['Giá vốn (COGS)','448.152.400','%C/P bình quân <span class="pill ok">36,30%</span>']].map(function(x){return '<div><div class="l">'+x[0]+'</div><div class="v">'+x[1]+'</div><div class="s">'+x[2]+'</div></div>'}).join('');var e=d.querySelector('#cogs-list .empty');if(e)e.innerHTML='<p>(Ảnh minh hoạ: số liệu mẫu, không phải số thật)</p>'}await sleep(400)}
  if(dlg){var x=d.getElementById(dlg);if(x&&x.showModal)x.showModal();await sleep(600)}
  document.title='SAN SANG'},2500)})();
 </script></body></html>
