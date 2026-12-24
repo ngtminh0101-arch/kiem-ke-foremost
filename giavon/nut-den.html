@@ -19,7 +19,7 @@ for(const w of W)for(const t of T){document.getElementById('st').textContent='ch
   var mc=r.querySelector('main.content,.content,#bar,.hd');if(mc)tests=tests.concat(probe(mc,'main'))});
  await sl(100);
  function chk(b,kind){var cs=win.getComputedStyle(b),bg=rgb(cs.backgroundColor),fg=rgb(cs.color),bi=cs.backgroundImage;var bl=bg[3]===undefined||bg[3]>0.5?lum(bg):1;var dark=bl<0.2||/gradient/.test(bi)&&/rgb\((\d+), (\d+), (\d+)\)/.test(bi)&&(function(){var m=bi.match(/rgb\((\d+), (\d+), (\d+)\)/);return lum([+m[1],+m[2],+m[3]])<0.2})();
-  if(!dark)return;var fl=lum(fg);if(t==='dark'&&fl>0.45)return;if(b.closest&&b.closest('#tc-grp .seg'))return;,cr=(Math.max(bl,fl)+.05)/(Math.min(bl,fl)+.05);
+  if(!dark)return;var fl=lum(fg);if(t==='dark'&&fl>0.45)return;if(b.closest&&b.closest('#tc-grp .seg'))return;var cr=(Math.max(bl,fl)+.05)/(Math.min(bl,fl)+.05);
   var k=w+t+' | '+(b.getAttribute('data-probe')?'THỬ['+b.getAttribute('data-probe')+'] '+path(b.parentElement):path(b))+' | bg '+cs.backgroundColor+(bi!='none'?' '+bi.slice(0,60):'')+' | chữ '+cs.color+' | tương phản '+cr.toFixed(1);R[k]=(R[k]||0)+1}
  roots.forEach(function(r){r.querySelectorAll('button,.btn,a.btn,label.btn,input[type=button],input[type=submit]').forEach(function(b){chk(b)})});
  tests.forEach(function(b){b.remove()});
