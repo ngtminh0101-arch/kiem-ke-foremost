@@ -1,5 +1,5 @@
 /*
- * Cầu nối Firebase cho app Sổ tay kế toán (chuyển từ artifact Claude lên web, trang riêng tm01-account.web.app).
+ * Cầu nối Firebase cho app Notebook TM (chuyển từ artifact Claude lên web, trang riêng tm01-account.web.app).
  * - Đăng nhập Google, chỉ tài khoản trong danh sách st_roles/main (hoặc chủ sở hữu dự án) mới vào được.
  * - Dữ liệu nằm trong Cloud Firestore dưới st_root/main/<đường dẫn cũ>, tách hẳn khỏi app kiểm kê và giá vốn.
  * - Cung cấp window.claude.use('db' | 'user' | 'downloads' | 'permissions' | 'mcp') giống môi trường artifact cũ,
@@ -22,23 +22,50 @@
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
-  /* ---------- màn hình đăng nhập (kính mờ trên nền xám phẳng, theo app Foremost) ---------- */
-  function gate(html) {
-    var g = document.getElementById('st-gate');
+  /* ---------- màn hình đăng nhập và màn chờ: thẻ kính trên nền chủ đề, theo app Giá vốn ---------- */
+  var GVT = {
+    sang: { bg: '#86A3C8 url(kinh-sang-bg.jpg) center/cover no-repeat', card: 'rgba(241,245,250,.80)', edge: 'rgba(255,255,255,.75)', tx: '#16202B', mu: '#5B6876', btn: 'linear-gradient(180deg,#3E83DB,#1F5FBE)', ink: '#fff', bar: '#2B6FD4', tr: 'rgba(20,40,70,.1)', logo: 'logo-tm-xanh-sang-lon.webp', err: '#B42318' , foot: 'rgba(255,255,255,.9)' },
+    toi: { bg: '#050B14 url(kinh-toi-bg.jpg) center/cover no-repeat', card: 'rgba(8,15,27,.70)', edge: 'rgba(150,200,255,.18)', tx: '#E4ECF6', mu: '#8FA3BA', btn: 'linear-gradient(180deg,#5ED0FF,#1F9BEA)', ink: '#04121E', bar: '#38BDF8', tr: 'rgba(150,200,255,.14)', logo: 'logo-tm-xanh-toi-lon.webp', err: '#FF8A7E' , foot: 'rgba(220,235,255,.75)' },
+    dongsang: { bg: '#e9ded3 url(kd-sang.webp) center/cover no-repeat', card: 'rgba(255,253,251,.84)', edge: '#fff', tx: '#17110E', mu: '#5F534B', btn: 'linear-gradient(170deg,#cf5c22,#a03c0d)', ink: '#fff', bar: '#D2561B', tr: 'rgba(60,35,20,.1)', logo: 'logo-tm-dong-sang-lon.webp', err: '#B42318' , foot: '#5F534B' },
+    dongtoi: { bg: '#120d0b url(kd-toi.webp) center/cover no-repeat', card: 'rgba(22,16,13,.78)', edge: 'rgba(255,238,226,.22)', tx: '#FCF8F3', mu: '#C9BEB5', btn: 'linear-gradient(170deg,#d8672b,#a9400f)', ink: '#fff', bar: '#FF9A5F', tr: 'rgba(255,238,226,.12)', logo: 'logo-tm-dong-toi-lon.webp', err: '#FF8A7E', foot: 'rgba(252,248,243,.7)' }
+  };
+  function TH() { var t = document.documentElement.getAttribute('data-gv'); return GVT[t] || GVT.sang; }
+  var BTN, BTN2, MU, ERR;
+  function styles() {
+    var t = TH();
+    MU = t.mu; ERR = t.err;
+    BTN = 'display:block;width:100%;box-sizing:border-box;text-align:center;text-decoration:none;border:0;border-radius:999px;background:' + t.btn + ';color:' + t.ink + ';font:600 14px inherit;padding:12px 14px;cursor:pointer;margin-top:16px;box-shadow:0 10px 22px -10px rgba(10,15,25,.6)';
+    BTN2 = 'display:block;width:100%;box-sizing:border-box;text-align:center;border:1px solid ' + t.edge + ';border-radius:999px;background:transparent;color:' + t.tx + ';font:600 14px inherit;padding:11px 14px;cursor:pointer;margin-top:10px';
+  }
+  styles();
+  function gate(html, boot) {
+    styles();
+    var t = TH(), g = document.getElementById('st-gate');
     if (!g) {
       g = document.createElement('div');
       g.id = 'st-gate';
-      g.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#EDEFF1;display:flex;align-items:center;justify-content:center;padding:16px;font:14px/1.5 "Lexend",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#161C20';
       (document.body || document.documentElement).appendChild(g);
     }
-    g.innerHTML = '<div style="background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);border:1px solid rgba(255,255,255,.7);box-shadow:0 0 0 1px #E3E6E8,0 18px 40px -22px rgba(31,41,51,.45);border-radius:18px;max-width:440px;width:100%;padding:22px">' +
-      '<div style="display:flex;align-items:center;gap:10px;margin:0 0 14px"><img src="logo.png?v=3" alt="" width="36" height="36" style="display:block"><b style="font-size:16px">Sổ tay kế toán</b></div>' +
-      html + '</div>';
+    g.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:' + t.bg + ';display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px;font:14px/1.5 "Lexend",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:' + t.tx;
+    g.innerHTML = '<div style="background:' + t.card + ';-webkit-backdrop-filter:blur(26px) saturate(1.2);backdrop-filter:blur(26px) saturate(1.2);border:1px solid ' + t.edge + ';box-shadow:0 30px 70px -30px rgba(0,0,0,.6);border-radius:28px;max-width:400px;width:100%;box-sizing:border-box;padding:28px 26px 26px;text-align:center">' +
+      '<div style="width:72px;height:72px;margin:0 auto 14px;border-radius:20px;background:url(' + t.logo + ') center/100% 100% no-repeat;box-shadow:0 12px 26px -12px rgba(0,0,0,.55)" role="img" aria-label="TM"></div>' +
+      '<div style="font-size:11px;font-weight:600;letter-spacing:.14em;color:' + t.mu + ';margin:0 0 4px">NOTEBOOK TM</div>' +
+      html + '</div>' +
+      '<div style="font-size:12px;color:' + t.foot + '">Notebook TM</div>';
+    if (boot) {
+      var bar = g.querySelector('[data-bar]'), pc = g.querySelector('[data-pc]'), v = 8;
+      clearInterval(gate._t);
+      gate._t = setInterval(function () { if (!bar.isConnected) { clearInterval(gate._t); return; } v = Math.min(92, v + (92 - v) * 0.12); bar.style.width = v + '%'; pc.textContent = Math.round(v) + '%'; }, 120);
+    }
     return g;
   }
-  function gateOff() { var g = document.getElementById('st-gate'); if (g) g.remove(); }
-  var BTN = 'display:block;width:100%;box-sizing:border-box;text-align:center;text-decoration:none;border:0;border-radius:999px;background:#0E7490;color:#fff;font:600 14px inherit;padding:11px 14px;cursor:pointer;margin-top:14px';
-  var BTN2 = BTN.replace('background:#0E7490;color:#fff', 'background:#fff;color:#161C20;border:1px solid #CBCFD1');
+  function bootCard(msg) {
+    var t = TH();
+    return '<h2 style="margin:0 0 14px;font-size:18px;font-weight:700">' + msg + '</h2>' +
+      '<div style="height:6px;border-radius:3px;background:' + t.tr + ';overflow:hidden"><div data-bar style="height:100%;width:8%;border-radius:3px;background:' + t.bar + ';transition:width .2s"></div></div>' +
+      '<div data-pc style="margin-top:8px;font-size:12px;font-weight:600;color:' + t.mu + ';font-variant-numeric:tabular-nums">8%</div>';
+  }
+  function gateOff() { var g = document.getElementById('st-gate'); if (!g) return; clearInterval(gate._t); var b = g.querySelector('[data-bar]'); if (b) { b.style.width = '100%'; g.querySelector('[data-pc]').textContent = '100%'; } g.style.transition = 'opacity .28s'; g.style.opacity = '0'; g.style.pointerEvents = 'none'; setTimeout(function () { g.remove(); }, 300); }
 
   function whenBody(fn) { if (document.body) fn(); else document.addEventListener('DOMContentLoaded', fn); }
 
@@ -165,11 +192,11 @@
   function showLogin(err) {
     var h = '';
     if (IN_APP) {
-      h += '<p style="color:#616A70;margin:0">Google không cho đăng nhập ngay trong Zalo, Messenger, Facebook. Bấm nút dưới để mở bằng ' + (IOS ? 'Safari' : 'Chrome') + '.</p><a style="' + BTN + '" href="' + esc(ESCAPE) + '">Mở bằng ' + (IOS ? 'Safari' : 'Chrome') + '</a>';
+      h += '<p style="color:'+MU+';margin:0">Google không cho đăng nhập ngay trong Zalo, Messenger, Facebook. Bấm nút dưới để mở bằng ' + (IOS ? 'Safari' : 'Chrome') + '.</p><a style="' + BTN + '" href="' + esc(ESCAPE) + '">Mở bằng ' + (IOS ? 'Safari' : 'Chrome') + '</a>';
     } else {
-      h += '<p style="color:#616A70;margin:0">Đăng nhập bằng tài khoản Google (Gmail) đã được cấp quyền.</p><button id="stLogin" type="button" style="' + BTN + '">Đăng nhập bằng Google</button>';
+      h += '<h2 style="margin:0 0 6px;font-size:20px;font-weight:700">Đăng nhập</h2><p style="color:'+MU+';margin:0">Đăng nhập bằng tài khoản Google (Gmail) đã được cấp quyền.</p><button id="stLogin" type="button" style="' + BTN + '">Đăng nhập bằng Google</button>';
     }
-    if (err) h += '<p role="alert" style="color:#B42318;margin:12px 0 0">' + esc(err) + '</p>';
+    if (err) h += '<p role="alert" style="color:' + ERR + ';margin:12px 0 0">' + esc(err) + '</p>';
     gate(h);
     var b = document.getElementById('stLogin');
     if (b) b.onclick = function () {
@@ -185,7 +212,7 @@
     };
   }
   function showDenied(u) {
-    gate('<h2 style="margin:0 0 6px;font-size:17px">Tài khoản chưa được cấp quyền</h2><p style="margin:0 0 6px">Đang đăng nhập bằng <b>' + esc(u.email || '') + '</b>.</p><p style="color:#616A70;margin:0">Sổ tay chỉ mở cho tài khoản trong danh sách được phép. Gửi email này cho quản trị rồi tải lại trang.</p><button type="button" style="' + BTN + '" onclick="location.reload()">Tải lại</button><button type="button" id="stOut" style="' + BTN2 + '">Đăng nhập tài khoản khác</button>');
+    gate('<h2 style="margin:0 0 6px;font-size:17px">Tài khoản chưa được cấp quyền</h2><p style="margin:0 0 6px">Đang đăng nhập bằng <b>' + esc(u.email || '') + '</b>.</p><p style="color:'+MU+';margin:0">Notebook TM chỉ mở cho tài khoản trong danh sách được phép. Gửi email này cho quản trị rồi tải lại trang.</p><button type="button" style="' + BTN + '" onclick="location.reload()">Tải lại</button><button type="button" id="stOut" style="' + BTN2 + '">Đăng nhập tài khoản khác</button>');
     document.getElementById('stOut').onclick = function () { auth.signOut(); };
   }
 
@@ -196,7 +223,7 @@
     if (st.started) { if (!u || !st.user || u.uid !== st.user.uid) location.reload(); return; }
     st.user = u;
     if (!u) { whenBody(function () { showLogin(); }); return; }
-    whenBody(function () { gate('<p style="margin:0;color:#616A70">Đang kiểm tra quyền…</p>'); });
+    whenBody(function () { gate(bootCard('Đang mở Notebook TM…'), true); });
     fs.doc(ROLES).get().then(function (s) {
       var r = s.exists ? s.data() : {}, em = (u.email || '').toLowerCase();
       /* chưa có danh sách mà đọc được tức là chủ sở hữu (theo quy tắc Firestore): cho làm quản trị để khởi tạo */
@@ -236,7 +263,7 @@
       return t;
     }, function (e) {
       var c = e && e.code || '';
-      if (c === 'auth/user-mismatch') throw gErr('consent_required', 'Hãy chọn đúng tài khoản Google đang đăng nhập sổ tay.');
+      if (c === 'auth/user-mismatch') throw gErr('consent_required', 'Hãy chọn đúng tài khoản Google đang đăng nhập Notebook TM.');
       throw gErr('consent_required', 'Chưa cấp quyền Google' + (c ? ' (' + c + ')' : '') + '.');
     });
   }

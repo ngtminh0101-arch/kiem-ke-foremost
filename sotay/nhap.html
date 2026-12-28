@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Sổ tay kế toán - Quản trị dữ liệu</title>
+<title>Notebook TM - Quản trị dữ liệu</title>
 <style>
 :root{--ink:#161C20;--mut:#616A70;--line:#DCE0E3;--bg:#EDEFF1;--acc:#0E7490;--bad:#B42318;--good:#1A7F37}
 *{box-sizing:border-box}
@@ -29,10 +29,8 @@ li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-botto
 a{color:var(--acc)}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=3">
-<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=3">
-<link rel="icon" type="image/png" sizes="96x96" href="favicon-96.png?v=3">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
+<link rel="icon" type="image/png" href="icon-tm-xanh-sang.png">
+<link rel="apple-touch-icon" href="icon-tm-xanh-sang-180.png">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -41,12 +39,12 @@ a{color:var(--acc)}
 </head>
 <body>
 <main>
-  <h1>Sổ tay kế toán - Quản trị dữ liệu</h1>
+  <h1>Notebook TM - Quản trị dữ liệu</h1>
   <p class="mut"><a href="./">← Về app</a></p>
 
   <section id="s-role" hidden>
     <h2>Tài khoản được phép</h2>
-    <p class="mut">Chỉ email trong danh sách này mới mở được sổ tay. Sổ có thông tin đăng nhập các công ty, nên chỉ thêm người thật sự cần.</p>
+    <p class="mut">Chỉ email trong danh sách này mới mở được Notebook TM. Sổ có thông tin đăng nhập các công ty, nên chỉ thêm người thật sự cần.</p>
     <ul id="roles"></ul>
     <div class="row">
       <input type="email" id="newmail" placeholder="email@gmail.com" aria-label="Email cần thêm" style="flex:1 1 220px">
@@ -57,7 +55,7 @@ a{color:var(--acc)}
 
   <section id="s-imp" hidden>
     <h2>Nhập dữ liệu từ file sao lưu</h2>
-    <p class="mut">Chọn file .json tải bằng nút <b>Sao lưu</b> trên dải đầu của sổ tay (bản artifact cũ hoặc bản web). Mục trùng sẽ bị thay bằng bản trong file. Mật khẩu vẫn ở dạng mã hoá, mở bằng đúng mã PIN cũ.</p>
+    <p class="mut">Chọn file .json tải bằng nút <b>Sao lưu</b> trên đầu trang của Notebook TM (bản artifact cũ hoặc bản web). Mục trùng sẽ bị thay bằng bản trong file. Mật khẩu vẫn ở dạng mã hoá, mở bằng đúng mã PIN cũ.</p>
     <div class="row"><input type="file" id="file" accept=".json,application/json" aria-label="File sao lưu"><button type="button" id="go" disabled>Nhập vào Firebase</button></div>
     <div class="bar"><i id="bar"></i></div>
     <div id="log" role="status"></div>
@@ -65,7 +63,7 @@ a{color:var(--acc)}
 
   <section id="s-exp" hidden>
     <h2>Tải toàn bộ dữ liệu về máy</h2>
-    <p class="mut">Tải một file .json chứa toàn bộ sổ tay để lưu vào OneDrive làm bản sao lưu.</p>
+    <p class="mut">Tải một file .json chứa toàn bộ Notebook TM để lưu vào OneDrive làm bản sao lưu.</p>
     <div class="row"><button type="button" id="exp" class="sec">Tải file sao lưu</button></div>
     <div id="explog" class="mut" role="status"></div>
   </section>
