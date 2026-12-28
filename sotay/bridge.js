@@ -1,5 +1,5 @@
 /*
- * Cầu nối Firebase cho app Sổ tay kế toán (chuyển từ artifact Claude lên web, trang riêng tm01-account.web.app).
+ * Cầu nối Firebase cho app Notebook TM (chuyển từ artifact Claude lên web, trang riêng tm01-account.web.app).
  * - Đăng nhập Google, chỉ tài khoản trong danh sách st_roles/main (hoặc chủ sở hữu dự án) mới vào được.
  * - Dữ liệu nằm trong Cloud Firestore dưới st_root/main/<đường dẫn cũ>, tách hẳn khỏi app kiểm kê và giá vốn.
  * - Cung cấp window.claude.use('db' | 'user' | 'downloads' | 'permissions' | 'mcp') giống môi trường artifact cũ,
@@ -49,9 +49,9 @@
     g.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:' + t.bg + ';display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px;font:14px/1.5 "Lexend",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:' + t.tx;
     g.innerHTML = '<div style="background:' + t.card + ';-webkit-backdrop-filter:blur(26px) saturate(1.2);backdrop-filter:blur(26px) saturate(1.2);border:1px solid ' + t.edge + ';box-shadow:0 30px 70px -30px rgba(0,0,0,.6);border-radius:28px;max-width:400px;width:100%;box-sizing:border-box;padding:28px 26px 26px;text-align:center">' +
       '<div style="width:72px;height:72px;margin:0 auto 14px;border-radius:20px;background:url(' + t.logo + ') center/100% 100% no-repeat;box-shadow:0 12px 26px -12px rgba(0,0,0,.55)" role="img" aria-label="TM"></div>' +
-      '<div style="font-size:11px;font-weight:600;letter-spacing:.14em;color:' + t.mu + ';margin:0 0 4px">SỔ TAY KẾ TOÁN</div>' +
+      '<div style="font-size:11px;font-weight:600;letter-spacing:.14em;color:' + t.mu + ';margin:0 0 4px">NOTEBOOK TM</div>' +
       html + '</div>' +
-      '<div style="font-size:12px;color:' + t.foot + '">Sổ tay kế toán · TM</div>';
+      '<div style="font-size:12px;color:' + t.foot + '">Notebook TM</div>';
     if (boot) {
       var bar = g.querySelector('[data-bar]'), pc = g.querySelector('[data-pc]'), v = 8;
       clearInterval(gate._t);
@@ -212,7 +212,7 @@
     };
   }
   function showDenied(u) {
-    gate('<h2 style="margin:0 0 6px;font-size:17px">Tài khoản chưa được cấp quyền</h2><p style="margin:0 0 6px">Đang đăng nhập bằng <b>' + esc(u.email || '') + '</b>.</p><p style="color:'+MU+';margin:0">Sổ tay chỉ mở cho tài khoản trong danh sách được phép. Gửi email này cho quản trị rồi tải lại trang.</p><button type="button" style="' + BTN + '" onclick="location.reload()">Tải lại</button><button type="button" id="stOut" style="' + BTN2 + '">Đăng nhập tài khoản khác</button>');
+    gate('<h2 style="margin:0 0 6px;font-size:17px">Tài khoản chưa được cấp quyền</h2><p style="margin:0 0 6px">Đang đăng nhập bằng <b>' + esc(u.email || '') + '</b>.</p><p style="color:'+MU+';margin:0">Notebook TM chỉ mở cho tài khoản trong danh sách được phép. Gửi email này cho quản trị rồi tải lại trang.</p><button type="button" style="' + BTN + '" onclick="location.reload()">Tải lại</button><button type="button" id="stOut" style="' + BTN2 + '">Đăng nhập tài khoản khác</button>');
     document.getElementById('stOut').onclick = function () { auth.signOut(); };
   }
 
@@ -223,7 +223,7 @@
     if (st.started) { if (!u || !st.user || u.uid !== st.user.uid) location.reload(); return; }
     st.user = u;
     if (!u) { whenBody(function () { showLogin(); }); return; }
-    whenBody(function () { gate(bootCard('Đang mở sổ tay…'), true); });
+    whenBody(function () { gate(bootCard('Đang mở Notebook TM…'), true); });
     fs.doc(ROLES).get().then(function (s) {
       var r = s.exists ? s.data() : {}, em = (u.email || '').toLowerCase();
       /* chưa có danh sách mà đọc được tức là chủ sở hữu (theo quy tắc Firestore): cho làm quản trị để khởi tạo */
@@ -263,7 +263,7 @@
       return t;
     }, function (e) {
       var c = e && e.code || '';
-      if (c === 'auth/user-mismatch') throw gErr('consent_required', 'Hãy chọn đúng tài khoản Google đang đăng nhập sổ tay.');
+      if (c === 'auth/user-mismatch') throw gErr('consent_required', 'Hãy chọn đúng tài khoản Google đang đăng nhập Notebook TM.');
       throw gErr('consent_required', 'Chưa cấp quyền Google' + (c ? ' (' + c + ')' : '') + '.');
     });
   }
