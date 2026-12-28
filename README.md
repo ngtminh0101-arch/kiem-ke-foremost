@@ -34,7 +34,8 @@ App giá vốn / định mức / nhập mua NVL / inventory của Foremost VN, c
 Sổ tay kế toán theo từng công ty (thông tin đăng nhập có mật khẩu mã hoá bằng mã PIN, sổ số liệu VAT, việc cần làm có nhắc việc), chuyển từ artifact Claude lên web.
 
 - Link riêng: https://tm01-account.web.app/ (trang Hosting `tm01-account`, thư mục `sotay/` làm gốc, có `sotay/config.js` riêng). Cần thêm `tm01-account.web.app` vào Authentication → Settings → Authorized domains.
-- Dữ liệu tách riêng trong Firestore: `st_root/main/<companies|returns|accounts|links|todos|meta>/…`, danh sách tài khoản `st_roles/main`, khoá chống gửi trùng `st_locks/…`. Quy tắc bảo mật ở `sotay/firestore.rules.txt`.
+- Dữ liệu tách riêng trong Firestore: `st_root/main/<companies|returns|accounts|links|todos|issues|meta>/…`, danh sách tài khoản `st_roles/main`, khoá chống gửi trùng `st_locks/…`. Quy tắc bảo mật ở `sotay/firestore.rules.txt`.
 - `sotay/index.html`: app (giữ nguyên giao diện của bản artifact), nạp `bridge.js` thay cho môi trường artifact.
 - `sotay/bridge.js`: đăng nhập Google, lớp `window.claude.use('db' | 'user' | 'downloads' | 'permissions' | 'mcp')`. Gửi email nhắc và đồng bộ Google Calendar gọi thẳng Gmail API / Calendar API bằng quyền Google của người đăng nhập (bấm "Cho phép Gmail", quyền giữ khoảng 1 giờ). Cần bật Gmail API và Google Calendar API trong Google Cloud của dự án.
 - `sotay/nhap.html` (nút **Quản trị** trên dải đầu): thêm tài khoản, nhập dữ liệu từ file sao lưu (nút **Sao lưu** trên dải đầu của sổ tay, cả bản artifact cũ), tải toàn bộ dữ liệu về máy.
+- Phần **Vấn đề** nằm trong trang từng công ty (`issues`, gắn công ty theo MST). Trên app chỉ sửa hướng xử lý. Các trường khác được đồng bộ từ một Google Sheet riêng tư bằng `sotay-apps-script/DongBoVanDe.gs` (điền mã bảng vào `BANG_VAN_DE` ngay trên Apps Script, không đưa mã đó vào kho mã này, rồi chạy `caiDongBo`).
