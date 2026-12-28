@@ -1107,7 +1107,12 @@ gvPaint();
       run=run.filter(function(r){if(k>=1||!r.e.isConnected||r.e.textContent!==r.s){r.e.removeAttribute('data-dem');return false}r.e.setAttribute('data-dem',r.o.a+Math.round(r.o.v*q).toLocaleString('vi-VN')+r.o.z);return true});
       if(run.length)raf=requestAnimationFrame(step)})()}
   function enter(){var v=$('view');if(v.animate)v.animate([{opacity:0,filter:'blur(6px)',transform:'translateY(10px)'},{opacity:1,filter:'blur(0)',transform:'none'}],{duration:280,easing:'cubic-bezier(.22,.8,.3,1)'});count()}
-  var _render=render;render=function(){_render.apply(this,arguments);var k=S.view+'|'+(S.view==='co'?S.co+'|'+S.tab:'')+'|'+READY;
+  var KEEP='#view .vt-wrap,#view .istw,#view .chips,#view .strip';
+  var _render=render;render=function(){var k0=S.view+'|'+(S.view==='co'?S.co+'|'+S.tab:'')+'|'+READY,same=k0===key,y=scrollY,
+      sc=same?[].map.call(document.querySelectorAll(KEEP),function(e){return [e.scrollTop,e.scrollLeft]}):null;
+    _render.apply(this,arguments);var k=S.view+'|'+(S.view==='co'?S.co+'|'+S.tab:'')+'|'+READY;
+    if(same&&k===k0){if(typeof gvFit==='function')gvFit();var es=document.querySelectorAll(KEEP);if(es.length===sc.length)[].forEach.call(es,function(e,i){e.scrollTop=sc[i][0];e.scrollLeft=sc[i][1]});
+      if(Math.abs(scrollY-y)>1)scrollTo(0,y)}
     if(k===key)return;var first=!key;key=k;if(first||calm.matches||Date.now()-t0<1200||!READY)return;enter()};
   document.addEventListener('keydown',stop,true);addEventListener('beforeprint',stop);
 })();
@@ -1821,15 +1826,16 @@ function coSheet(c){
 
 /* ---------- Bảng trượt dùng chung ---------- */
 var _last=null,_onClose=null;
+var _sy=null;
 function openSheet(html,narrow,onClose){
-  var m=$('modal');_last=_last||document.activeElement;_onClose=onClose||null;
+  var m=$('modal');if(m.hidden)_sy=scrollY;_last=_last||document.activeElement;_onClose=onClose||null;
   m.innerHTML='<div class="scrim" id="scrim"><div class="sheet'+(narrow?' narrow':'')+'" role="dialog" aria-modal="true">'+html+'</div></div>';m.hidden=false;m.dataset.keep='1';
   m.querySelectorAll('[data-close]').forEach(function(b){b.onclick=function(){closeSheet()}});
   $('scrim').onclick=function(e){if(e.target===this)closeSheet()};
   m.onkeydown=function(e){if(e.key==='Escape')closeSheet()};
   var sh=m.querySelector('.sheet');sh.setAttribute('tabindex','-1');sh.style.outline='none';if(!sh.contains(document.activeElement))sh.focus({preventScroll:true});
 }
-function closeSheet(ok){var m=$('modal');if(m.hidden)return;var cb=_onClose;_onClose=null;m.hidden=true;m.innerHTML='';delete m.dataset.keep;if(_last&&_last.focus)_last.focus();_last=null;if(cb&&!ok)cb();render()}
+function closeSheet(ok){var m=$('modal');if(m.hidden)return;var cb=_onClose;_onClose=null;m.hidden=true;m.innerHTML='';delete m.dataset.keep;if(_last&&_last.focus)_last.focus({preventScroll:true});_last=null;if(cb&&!ok)cb();render();if(_sy!=null){var y=_sy;_sy=null;if(Math.abs(scrollY-y)>1)scrollTo(0,y);requestAnimationFrame(function(){if(Math.abs(scrollY-y)>1)scrollTo(0,y)})}}
 function confirmDel(id,q,fn){var b=$(id);if(!b)return;b.onclick=function(){b.outerHTML='<span style="font-size:12.5px">'+esc(q)+'</span> <button class="btn danger" type="button" id="'+id+'2">Xóa</button>';$(id+'2').onclick=fn}}
 
 /* ======================= Sổ số liệu VAT ======================= */
