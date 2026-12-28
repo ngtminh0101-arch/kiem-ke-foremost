@@ -1,8 +1,9 @@
 /**
  * Sổ tay kế toán · Đồng bộ trang Vấn đề (thêm vào cùng dự án Apps Script với Code.gs)
  * - Trang tính đầu tiên của bảng đồng bộ: Claude ghi vấn đề, kết quả. Hàm này chép sang Firestore st_root/main/issues.
- * - Tab QuyetDinh: chép hướng xử lý Sếp ghi trong app ra đây để Claude đọc. Không sửa tab này bằng tay.
+ * - Tab QuyetDinh: chép hướng xử lý và trạng thái Sếp đổi trong app ra đây để Claude đọc. Không sửa tab này bằng tay.
  * - Không bao giờ ghi đè hướng xử lý trong app, không xóa mục nào.
+ * - Trạng thái đổi trên app được giữ; bảng chỉ ghi đè trạng thái khi chính ô trạng thái trong bảng đổi sang giá trị khác.
  * Cài: điền mã bảng vào BANG_VAN_DE, chọn hàm caiDongBo rồi bấm Chạy. Gỡ: chạy goDongBo.
  * Dùng lại list(), patch(), toV(), hdr(), BASE có sẵn trong Code.gs.
  */
@@ -65,8 +66,10 @@ function vdChay_() {
       var old = cur[r.id] || {}, diff = {};
       VD_COT.concat(['company']).forEach(function (k) {
         var a = r.data[k], b = old[k] === undefined ? (k === 'amount' ? null : '') : old[k];
+        if (k === 'status' && old.statusAt && (old.sheetStatus === undefined || a === old.sheetStatus)) return; /* app đã đổi, bảng chưa đổi: giữ của app */
         if (!cur[r.id] || a !== b) diff[k] = a;
       });
+      if (old.sheetStatus !== r.data.status) diff.sheetStatus = r.data.status;
       if (r.oldDecision && !old.decision && !old.decisionAt) diff.decision = r.oldDecision;
       if (Object.keys(diff).length) { diff.syncedAt = new Date().toISOString(); patch('issues/' + r.id, diff); }
     });
@@ -75,25 +78,30 @@ function vdChay_() {
 
   /* 2. app sang bảng: 2 ngày gần đây mỗi lần chạy, đủ tất cả mỗi giờ một lần */
   var full = changed || props.getProperty('vdHour') !== hour;
-  var docs = full ? list('issues') : vdMoi_(new Date(Date.now() - 2 * 864e5).toISOString());
+  var since = new Date(Date.now() - 2 * 864e5).toISOString();
+  var docs = full ? list('issues') : vdMoi_('decisionAt', since).concat(vdMoi_('statusAt', since));
   vdGhiQuyetDinh_(ss, docs);
   if (full) props.setProperty('vdHour', hour);
 }
-function vdMoi_(since) {
+function vdMoi_(field, since) {
   var url = BASE.replace(/\/$/, '') + ':runQuery';
-  var q = { structuredQuery: { from: [{ collectionId: 'issues' }], where: { fieldFilter: { field: { fieldPath: 'decisionAt' }, op: 'GREATER_THAN', value: { stringValue: since } } } } };
+  var q = { structuredQuery: { from: [{ collectionId: 'issues' }], where: { fieldFilter: { field: { fieldPath: field }, op: 'GREATER_THAN', value: { stringValue: since } } } } };
   var r = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', payload: JSON.stringify(q), headers: hdr(), muteHttpExceptions: true });
-  if (r.getResponseCode() !== 200) throw new Error('Đọc hướng xử lý lỗi ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300));
+  if (r.getResponseCode() !== 200) throw new Error('Đọc ' + field + ' lỗi ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300));
   return JSON.parse(r.getContentText()).filter(function (x) { return x.document; }).map(function (x) { return docOf(x.document); });
 }
 function vdGhiQuyetDinh_(ss, docs) {
   var sh = ss.getSheetByName('QuyetDinh') || ss.insertSheet('QuyetDinh', 1);
-  var head = ['Số', 'Hướng xử lý', 'Ghi lúc', 'Người ghi'], old = sh.getDataRange().getValues(), map = {};
-  old.slice(1).forEach(function (r) { if (r[0]) map[Number(r[0])] = [Number(r[0]), String(r[1]), String(r[2]), String(r[3])]; });
+  var head = ['Số', 'Hướng xử lý', 'Ghi lúc', 'Người ghi', 'Trạng thái trên app', 'Đổi lúc', 'Người đổi'], old = sh.getDataRange().getValues(), map = {};
+  old.slice(1).forEach(function (r) { if (r[0]) map[Number(r[0])] = head.map(function (h, i) { return i ? String(r[i] == null ? '' : r[i]) : Number(r[0]); }); });
   var before = JSON.stringify(map);
-  docs.forEach(function (x) { if (x.decision || x.decisionAt) map[x.no || Number(x.id)] = [x.no || Number(x.id), String(x.decision || ''), String(x.decisionAt || ''), String(x.decisionBy || '')]; });
-  if (JSON.stringify(map) === before && old[0][0] === 'Số') return;
+  docs.forEach(function (x) {
+    if (!(x.decision || x.decisionAt || x.statusAt)) return;
+    var no = x.no || Number(x.id);
+    map[no] = [no, String(x.decision || ''), String(x.decisionAt || ''), String(x.decisionBy || ''), x.statusAt ? String(x.status || '') : '', String(x.statusAt || ''), String(x.statusBy || '')];
+  });
+  if (JSON.stringify(map) === before && old[0][0] === 'Số' && old[0].length >= head.length) return;
   var rows = [head].concat(Object.keys(map).map(Number).sort(function (a, b) { return a - b; }).map(function (k) { return map[k]; }));
   /* định dạng chữ để nội dung bắt đầu bằng dấu = không thành công thức */
-  sh.getRange(1, 1, rows.length, 4).setNumberFormat('@').setValues(rows);
+  sh.getRange(1, 1, rows.length, head.length).setNumberFormat('@').setValues(rows);
 }
