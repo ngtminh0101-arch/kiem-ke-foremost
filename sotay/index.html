@@ -785,23 +785,23 @@ tr.lt .dot{background:var(--ok)}
 }
 /* bảng là ưu tiên: ở Sổ VAT và Vấn đề trên máy tính, ẩn cột công ty, dồn tên công ty + tab vào một dòng */
 @media (min-width:1000px){
-  body[data-view="co"]:is([data-tab="vat"],[data-tab="issues"]) .shell{grid-template-columns:minmax(0,1fr);padding:8px 16px 14px}
-  body[data-view="co"]:is([data-tab="vat"],[data-tab="issues"]) .side{display:none}
-  body[data-view="co"]:is([data-tab="vat"],[data-tab="issues"]) .main{padding-bottom:0}
-  body[data-view="co"]:is([data-tab="vat"],[data-tab="issues"]) #view{max-width:none;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0 10px}
-  body[data-view="co"]:is([data-tab="vat"],[data-tab="issues"]) .bk{display:contents}
-  body[data-view="co"]:is([data-tab="vat"],[data-tab="issues"]) .bk .back{order:0;min-height:30px}
-  body[data-view="co"]:is([data-tab="vat"],[data-tab="issues"]) .bk #editCo{order:4}
-  body[data-view="co"]:is([data-tab="vat"],[data-tab="issues"]) div.lt.co{order:1;font-size:16px;min-width:0;max-width:44%}
-  body[data-view="co"]:is([data-tab="vat"],[data-tab="issues"]) div.lt.co span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  body[data-view="co"]:is([data-tab="vat"],[data-tab="issues"]) #view>div.sub{order:2;margin:0;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 0;min-width:60px}
-  body[data-view="co"]:is([data-tab="vat"],[data-tab="issues"]) .seg{order:3;margin:0;width:auto;max-width:none;flex:none}
-  body[data-view="co"]:is([data-tab="vat"],[data-tab="issues"]) .seg button{min-height:28px;padding:3px 14px}
-  body[data-view="co"]:is([data-tab="vat"],[data-tab="issues"]) #sub{order:5;flex:0 0 100%;min-width:0;margin-top:8px}
-  body[data-view="co"]:is([data-tab="vat"],[data-tab="issues"]) .vbar,body[data-view="co"]:is([data-tab="vat"],[data-tab="issues"]) .tbar{margin-bottom:4px;min-height:26px}
-  body[data-view="co"]:is([data-tab="vat"],[data-tab="issues"]) .addrow{margin-top:6px}
-  body[data-view="co"]:is([data-tab="vat"],[data-tab="issues"]) .addrow select,body[data-view="co"]:is([data-tab="vat"],[data-tab="issues"]) .addrow .btn{min-height:28px}
-  body[data-view="co"]:is([data-tab="vat"],[data-tab="issues"]) .legend{margin-top:4px}
+  body[data-view="co"] .shell{grid-template-columns:minmax(0,1fr);padding:8px 16px 14px}
+  body[data-view="co"] .side{display:none}
+  body[data-view="co"] .main{padding-bottom:0}
+  body[data-view="co"] #view{max-width:none;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0 10px}
+  body[data-view="co"] .bk{display:contents}
+  body[data-view="co"] .bk .back{order:0;min-height:30px}
+  body[data-view="co"] .bk #editCo{order:4}
+  body[data-view="co"] div.lt.co{order:1;font-size:16px;min-width:0;max-width:44%}
+  body[data-view="co"] div.lt.co span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body[data-view="co"] #view>div.sub{order:2;margin:0;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 0;min-width:60px}
+  body[data-view="co"] #view>.seg{order:3;margin:0;width:auto;max-width:none;flex:none}
+  body[data-view="co"] #view>.seg button{min-height:28px;padding:3px 14px}
+  body[data-view="co"] #sub{order:5;flex:0 0 100%;min-width:0;margin-top:8px}
+  body[data-view="co"] .vbar,body[data-view="co"] .tbar{margin-bottom:4px;min-height:26px}
+  body[data-view="co"] .addrow{margin-top:6px}
+  body[data-view="co"] .addrow select,body[data-view="co"] .addrow .btn{min-height:28px}
+  body[data-view="co"] .legend{margin-top:4px}
 }
 /* tab Vấn đề trên máy tính: nút lọc, ô tìm, mức lọc dồn vào một hàng nhỏ */
 @media (min-width:1000px){
@@ -815,6 +815,9 @@ tr.lt .dot{background:var(--ok)}
   body[data-tab="issues"] #sub>.tbar{order:3;flex:0 0 100%;margin:0!important;min-height:0;font-size:11.5px}
   body[data-tab="issues"] #isBox{order:4;flex:0 0 100%;min-width:0;margin-top:4px}
   body[data-tab="issues"] .istw td{padding:7px 9px}
+  body[data-tab="issues"] .istw th:nth-child(3),body[data-tab="issues"] .istw td:nth-child(3){text-align:center;padding-left:4px;padding-right:4px}
+  body[data-tab="issues"] .istw td .isst{font-size:11px;padding:1px 7px}
+  body[data-tab="issues"] .istw td:nth-child(3) .isst{font-size:10.5px;padding:1px 6px;letter-spacing:-.01em}
 }
 /* ---- bảng chọn chủ đề, ô tìm nhanh ---- */
 .gvpop{position:fixed;z-index:90;min-width:250px;padding:8px;border-radius:18px;background:var(--sheet-solid);border:1px solid var(--pill-edge);
@@ -1078,9 +1081,12 @@ function gvRail(tabs){$('rail').innerHTML=tabs.map(function(x){return '<button t
   var on=tabs.filter(function(x){return x[2]})[0]||tabs[0];$('sideh').innerHTML=IC_NAV[on[0]]+'<span>'+(on[0]==='todos'?'Việc cần làm':on[3])+'</span>'}
 /* bảng VAT / Vấn đề trên máy tính: kéo cao vừa khung để cả trang không cuộn, chỉ bảng cuộn */
 function gvFit(){var w=document.querySelector('#view .vt-wrap,#view .istw');if(!w)return;
-  if(!isPC()){w.style.maxHeight='';return}
-  var st=w.scrollTop,sl=w.scrollLeft;w.style.maxHeight='none';var over=document.documentElement.scrollHeight-innerHeight,h=w.getBoundingClientRect().height;
-  if(over>0)w.style.maxHeight=Math.max(240,Math.floor(h-over))+'px';else w.style.maxHeight='';w.scrollTop=st;w.scrollLeft=sl}
+  if(!isPC()){w.style.maxHeight='';w.style.height='';return}
+  var st=w.scrollTop,sl=w.scrollLeft,pb=function(q){var e=document.querySelector(q);return e?parseFloat(getComputedStyle(e).paddingBottom)||0:0};
+  w.style.maxHeight='none';w.style.height='';
+  var r=w.getBoundingClientRect(),v=$('view').getBoundingClientRect(),
+      avail=innerHeight-pb('body')-pb('.shell')-pb('.main')-(v.bottom-r.bottom)-r.top;
+  w.style.height=Math.max(240,Math.floor(avail))+'px';w.scrollTop=st;w.scrollLeft=sl}
 (function(){var q=0;function k(){if(q)return;q=requestAnimationFrame(function(){q=0;gvFit()})}
   new MutationObserver(k).observe($('view'),{childList:true,subtree:true});addEventListener('resize',k)})();
 gvPaint();
@@ -1181,7 +1187,7 @@ function issList(c){
   var a=issAll(c.id).filter(issMatch),box=$('isBox'),h='';
   if(!a.length){box.innerHTML='<div class="list"><div class="empty"><b>Không có mục nào khớp</b><button type="button" class="btn" id="isClr">Bỏ lọc</button></div></div>';$('isClr').onclick=function(){S.isf='all';S.isl='';S.isq='';vIssues(c)};return}
   if(isPC()){
-    h='<div class="istw"><table><thead><tr>'+[['Số',44],['Trạng thái',134],['Mức',60],['Vấn đề',0],['Cần Sếp quyết hoặc làm',166],['Số tiền (đ)',110],['Kết quả xử lý',166],['Hướng xử lý',150]].map(function(c){return '<th'+(c[1]?' style="width:'+c[1]+'px"':'')+(c[0]==='Số tiền (đ)'?' class="num"':'')+'>'+c[0]+'</th>'}).join('')+'</tr></thead><tbody>'+
+    h='<div class="istw"><table><thead><tr>'+[['Số',44],['Trạng thái',134],['Mức',58],['Vấn đề',0],['Cần Sếp quyết hoặc làm',166],['Số tiền (đ)',110],['Kết quả xử lý',166],['Hướng xử lý',150]].map(function(c){return '<th'+(c[1]?' style="width:'+c[1]+'px"':'')+(c[0]==='Số tiền (đ)'?' class="num"':'')+'>'+c[0]+'</th>'}).join('')+'</tr></thead><tbody>'+
      a.map(function(x){return '<tr tabindex="0" data-iss="'+esc(x.id)+'"><td><b>'+esc(x.no)+'</b></td><td>'+issTag(x)+'</td><td>'+issLv(x)+'</td><td><div class="clamp">'+esc(x.problem)+'</div></td><td><div class="clamp">'+esc(x.ask)+'</div></td><td class="num">'+issAmt(x)+'</td><td><div class="clamp">'+esc(x.result)+'</div></td><td>'+(x.decision?'<div class="clamp isdec">'+esc(x.decision)+'</div>':x.status==='Đã xong'?'':'<span class="lnkb">Ghi hướng xử lý</span>')+'</td></tr>'}).join('')+'</tbody></table></div>'}
   else h=a.map(function(x){return '<button type="button" class="iscard" data-iss="'+esc(x.id)+'"><span class="top1"><b>Số '+esc(x.no)+'</b>'+issTag(x)+issLv(x)+'<span class="num">'+issAmt(x)+'</span></span><p class="clamp">'+esc(x.problem)+'</p>'+(x.ask&&x.status!=='Đã xong'?'<p class="a clamp">'+esc(x.ask)+'</p>':'')+(x.decision?'<p class="isdec clamp">'+esc(x.decision)+'</p>':'')+'</button>'}).join('');
   box.innerHTML=h;
