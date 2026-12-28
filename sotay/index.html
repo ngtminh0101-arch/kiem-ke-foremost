@@ -491,7 +491,9 @@ tr:hover .xdel,.xdel:focus-visible,.xdel.arm{opacity:1}
 .addrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;font-size:12.5px}
 .addrow select{min-height:32px;border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:0 10px;color:var(--ink)}
 .addrow .hint{font-size:12px}
-.legend{font-size:11.5px;color:var(--mute);margin:10px 2px 0;line-height:1.55}
+.legend{font-size:11.5px;color:var(--mute);margin:8px 2px 0;line-height:1.55}
+.legend summary{cursor:pointer;font-weight:600;color:var(--acc);font-size:12px;width:max-content}
+.legend p{margin:6px 0 0}
 .lpop{position:fixed;z-index:70;min-width:260px;max-width:360px;background:var(--panel);border-radius:10px;padding:10px 12px;box-shadow:0 0 0 1px var(--edge),0 12px 30px -10px rgba(0,0,0,.35);font-size:12.5px;display:flex;flex-direction:column;gap:6px}
 .lpop[hidden]{display:none}
 .lp-r{display:flex;align-items:center;gap:8px} .lp-r span:first-child{flex:1}
@@ -648,7 +650,8 @@ body{background:transparent;color:var(--ink)}
   .rail .dot{position:absolute;top:3px;right:3px;min-width:15px;height:15px;border-radius:8px;background:#EF4444;color:#fff;font-size:9.5px;font-weight:700;line-height:15px;padding:0 3px;text-align:center}
   .rail .sp{flex:1}
   .rail:focus-within{outline:0}
-  .top{top:10px;margin:10px 14px 0 94px;border-radius:30px 30px 0 0;border:1.5px solid;border-color:var(--frame-edge);border-bottom:0;box-shadow:inset 0 -1px 0 var(--line2)}
+  body{padding:10px 0}
+  .top{top:10px;margin:0 14px 0 94px;border-radius:30px 30px 0 0;border:1.5px solid;border-color:var(--frame-edge);border-bottom:0;box-shadow:inset 0 -1px 0 var(--line2)}
   :root[data-gv^="dong"] .top{-webkit-backdrop-filter:none;backdrop-filter:none}
   .bandin{padding:12px 16px 12px 20px}
   .find{display:inline-flex;align-items:center;gap:9px;width:min(320px,30vw);min-height:38px;padding:0 6px 0 14px;margin:0 auto;border-radius:999px;background:var(--pill);border:1px solid var(--pill-edge);box-shadow:var(--pill-sh);color:var(--mute);font-size:13px;font-weight:500}
@@ -656,14 +659,14 @@ body{background:transparent;color:var(--ink)}
   .find span{flex:1;text-align:left}
   .find kbd{font:600 11px var(--f);color:var(--ink2);border-radius:999px;padding:4px 8px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line)}
   .bandin>.spacer{display:none}
-  .shell{grid-template-columns:232px minmax(0,1fr);gap:0 24px;margin:0 14px 10px 94px;padding:14px 20px 24px;min-height:calc(100vh - 20px - var(--toph,66px))}
-  .side{top:calc(var(--toph,66px) + 24px);height:calc(100vh - var(--toph,66px) - 48px);border-radius:24px;padding:14px 10px 18px;background:var(--sidep);border:1.5px solid;border-color:var(--side-edge);
+  .shell{grid-template-columns:232px minmax(0,1fr);gap:0 24px;margin:0 14px 0 94px;padding:14px 20px 24px;min-height:calc(100vh - 20px - var(--toph,66px))}
+  .side{top:calc(var(--toph,66px) + 24px);height:calc(100vh - var(--toph,66px) - 58px);border-radius:24px;padding:14px 10px 18px;background:var(--sidep);border:1.5px solid;border-color:var(--side-edge);
     box-shadow:0 14px 32px -18px rgba(10,20,40,.35);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2)}
   #navTop{display:none}
   .side .sideh{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;padding:6px 10px 10px;color:var(--ink)}
   .side .sideh svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
   .main{padding:0 0 40px}
-  .tdet{top:calc(var(--toph,66px) + 24px);max-height:calc(100vh - var(--toph,66px) - 48px)}
+  .tdet{top:calc(var(--toph,66px) + 24px);max-height:calc(100vh - var(--toph,66px) - 58px)}
 }
 @media (min-width:1000px) and (max-width:1180px){.sync{font-size:0;gap:0;padding:0 12px}.find{width:200px}.find span{display:none}}
 .sideh{display:none}
@@ -764,6 +767,22 @@ div.lt.co{font-size:24px}
 .vt td.kt{background:var(--sunk)}
 tr.lt .dot{background:var(--ok)}
 
+/* trang công ty trên máy tính: phần đầu gọn, bảng VAT và bảng Vấn đề tự cuộn trong khung, tiêu đề cột đứng yên */
+@media (min-width:1000px){
+  body[data-view="co"] .bk{margin-top:2px;min-height:0}
+  body[data-view="co"] .bk .back{min-height:26px;font-size:13px}
+  body[data-view="co"] div.lt.co{font-size:19px;margin:0;line-height:1.2}
+  body[data-view="co"] div.lt.co .sw{width:11px;height:11px}
+  body[data-view="co"] #view>div.sub{font-size:12px;margin:2px 0 8px}
+  body[data-view="co"] .seg{margin:0 0 8px;padding:2px;max-width:480px}
+  body[data-view="co"] .seg button{min-height:30px;padding:4px 10px;font-size:12.5px}
+  body[data-view="co"] .vbar,body[data-view="co"] .tbar{margin-bottom:6px;min-height:30px}
+  body[data-view="co"] .vbar .btn{min-height:28px}
+  .vt-wrap,.istw{overflow:auto;overscroll-behavior:contain}
+  body[data-view="co"] .addrow{margin-top:8px}
+  .vt tr.tot td{z-index:2}.vt tr.tot td.c-q{z-index:3}
+  .istw thead th{position:sticky;top:0;z-index:2;background:var(--th);color:var(--th-ink);border-bottom:1px solid var(--th-line)}
+}
 /* ---- bảng chọn chủ đề, ô tìm nhanh ---- */
 .gvpop{position:fixed;z-index:90;min-width:250px;padding:8px;border-radius:18px;background:var(--sheet-solid);border:1px solid var(--pill-edge);
   box-shadow:0 24px 50px -18px rgba(0,0,0,.55);-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);color:var(--ink)}
@@ -1024,6 +1043,13 @@ document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&!e.al
 function gvRail(tabs){$('rail').innerHTML=tabs.map(function(x){return '<button type="button" '+x[1]+' class="'+(x[2]?'on':'')+'"'+(x[2]?' aria-current="page"':'')+' title="'+x[3]+'" aria-label="'+x[3]+'">'+IC_NAV[x[0]]+(x[4]?'<span class="dot">'+x[4]+'</span>':'')+'</button>'}).join('')+
   '<span class="sp"></span><a href="nhap.html" title="Quản trị: tài khoản được phép, nhập và tải dữ liệu" aria-label="Quản trị">'+GV_IC.admin+'</a>';
   var on=tabs.filter(function(x){return x[2]})[0]||tabs[0];$('sideh').innerHTML=IC_NAV[on[0]]+'<span>'+(on[0]==='todos'?'Việc cần làm':on[3])+'</span>'}
+/* bảng VAT / Vấn đề trên máy tính: kéo cao vừa khung để cả trang không cuộn, chỉ bảng cuộn */
+function gvFit(){var w=document.querySelector('#view .vt-wrap,#view .istw');if(!w)return;
+  if(!isPC()){w.style.maxHeight='';return}
+  var st=w.scrollTop,sl=w.scrollLeft;w.style.maxHeight='none';var over=document.documentElement.scrollHeight-innerHeight,h=w.getBoundingClientRect().height;
+  if(over>0)w.style.maxHeight=Math.max(240,Math.floor(h-over))+'px';else w.style.maxHeight='';w.scrollTop=st;w.scrollLeft=sl}
+(function(){var q=0;function k(){if(q)return;q=requestAnimationFrame(function(){q=0;gvFit()})}
+  new MutationObserver(k).observe($('view'),{childList:true,subtree:true});addEventListener('resize',k)})();
 gvPaint();
 /* hiệu ứng: vòng sáng 0,46s ở chỗ bấm; trang mờ sang rõ, nhích lên 10px trong 0,28s; số đếm lên 0,78s. Số đếm chỉ là lớp vẽ phủ (data-dem), chữ thật không đổi. */
 (function(){
@@ -1856,9 +1882,10 @@ function vVat(c){
   h+='<div class="addrow"><span>Thêm dòng cho:</span><select id="aY" aria-label="Năm">'+yo.map(function(y){return '<option'+(y===nx.y?' selected':'')+'>'+y+'</option>'}).join('')+'</select>'+
    '<select id="aQ" aria-label="Quý">'+[1,2,3,4].map(function(q){return '<option value="'+q+'"'+(q===nx.q?' selected':'')+'>Quý '+q+'</option>'}).join('')+'</select>'+
    '<select id="aA" aria-label="Lần khai">'+[0,1,2,3,4,5].map(function(a){return '<option value="'+a+'">'+lanFull(a)+'</option>'}).join('')+'</select>'+
-   '<button class="btn pri" type="button" id="aAdd">+ Thêm dòng</button><span class="mute hint">Bấm vào ô số liệu để sửa trực tiếp. Enter hoặc mũi tên xuống để sang dòng dưới, Esc để hủy ô đang sửa.</span></div>';
-  h+='<p class="legend">KT: thuế GTGT còn được khấu trừ chuyển kỳ sau. PN: thuế GTGT phải nộp. Chênh lệch TK CT: so với tờ khai liền trước của cùng kỳ (BS1 so với CT, BS2 so với BS1…). Liên kết: bấm vào ô chênh lệch (chọn được nhiều ô) rồi bấm ô Điều chỉnh của kỳ khác; rê chuột vào ô Điều chỉnh đã liên kết để xem hoặc gỡ. Các cột Đầu kỳ, Mua vào, Bán ra, Điều chỉnh và Ghi chú sửa được trực tiếp và tự lưu khi bấm ra ngoài; KT, PN và Chênh lệch tự tính lại. Đổi kỳ hoặc lần khai: bấm vào nhãn Q. Bấm ▸ cạnh nhãn Q để xem chi tiết theo thuế suất. Xóa dòng: bấm dấu × cạnh nhãn Q rồi bấm lại "Xóa?" để xác nhận.</p>';
+   '<button class="btn pri" type="button" id="aAdd">+ Thêm dòng</button></div>';
+  h+='<details class="legend" id="vLeg"'+(VS.lg?' open':'')+'><summary>Ghi chú ký hiệu và cách dùng bảng</summary><p>Bấm vào ô số liệu để sửa trực tiếp. Enter hoặc mũi tên xuống để sang dòng dưới, Esc để hủy ô đang sửa.</p><p>KT: thuế GTGT còn được khấu trừ chuyển kỳ sau. PN: thuế GTGT phải nộp. Chênh lệch TK CT: so với tờ khai liền trước của cùng kỳ (BS1 so với CT, BS2 so với BS1…). Liên kết: bấm vào ô chênh lệch (chọn được nhiều ô) rồi bấm ô Điều chỉnh của kỳ khác; rê chuột vào ô Điều chỉnh đã liên kết để xem hoặc gỡ. Các cột Đầu kỳ, Mua vào, Bán ra, Điều chỉnh và Ghi chú sửa được trực tiếp và tự lưu khi bấm ra ngoài; KT, PN và Chênh lệch tự tính lại. Đổi kỳ hoặc lần khai: bấm vào nhãn Q. Bấm ▸ cạnh nhãn Q để xem chi tiết theo thuế suất. Xóa dòng: bấm dấu × cạnh nhãn Q rồi bấm lại "Xóa?" để xác nhận.</p></details>';
   var wy=window.scrollY;
+  setTimeout(function(){var lg=$('vLeg');if(lg)lg.ontoggle=function(){VS.lg=lg.open;gvFit()}},0);
   $('sub').innerHTML=h;
   var nw=document.querySelector('.vt-wrap');if(nw){if(VS.scCo===c.id){nw.scrollLeft=VS.sl||0;nw.scrollTop=VS.st||0}nw.addEventListener('scroll',function(){VS.scCo=c.id;VS.sl=nw.scrollLeft;VS.st=nw.scrollTop},{passive:true})}window.scrollTo(window.scrollX,wy);
   wireVat(c,map);
