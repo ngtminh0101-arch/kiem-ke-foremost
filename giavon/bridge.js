@@ -88,7 +88,7 @@
 
   function whenBody(fn) { if (document.body) fn(); else document.addEventListener('DOMContentLoaded', fn); }
 
-  if (!window.firebase || !firebase.initializeApp || !cfg) {
+  if (!window.firebase || !firebase.initializeApp || !cfg || !window.GVHop) {
     window.claude = { use: function () { return pending; } };
     whenBody(function () { gate('<div class="gg-ico bad">' + ICO_WARN + '</div><h1 id="gg-h">Chưa tải được trang</h1><p>Kiểm tra kết nối mạng rồi tải lại trang.</p><button type="button" class="gg-btn" onclick="location.reload()">Tải lại</button>', false); });
     return;
@@ -174,10 +174,22 @@
       add: function (d) { return q.add(clean(d)).then(wDoc); }
     };
   }
-  var dbApi = {
+  /* 28/12/2026: giao dịch cho hộp gửi (hop-gui.js): đọc số đang có trên máy chủ rồi mới ghi; máy khác ghi chen giữa thì Firestore tự đọc lại */
+  function giaoDich(p, xet) {
+    var r = fs.doc(ROOT + p);
+    return fs.runTransaction(function (tx) {
+      return tx.get(r).then(function (s) {
+        var x = xet(s.exists ? dec(s.data()) : undefined);
+        if (!x) return null;
+        if (x.xoa) tx.delete(r); else if (x.set) tx.set(r, clean(x.set)); else if (x.gop) tx.set(r, clean(x.gop), { merge: true });
+        return x;
+      });
+    });
+  }
+  var dbApi = window.GVHop({
     doc: function (p) { return wDoc(fs.doc(ROOT + p)); },
     collection: function (p) { return wQuery(fs.collection(ROOT + p)); }
-  };
+  }, giaoDich);
 
   /* ---------- tài khoản ---------- */
   var st = { user: null, admin: false, started: false };
@@ -291,6 +303,7 @@
       whenBody(function () { gateOff(); bootText('Đang tải số liệu…'); });
       watchRoles(em);
       resolveReady();
+      dbApi.start();
     }).catch(function (e) {
       if (e && e.code === 'permission-denied') { whenBody(function () { showDenied(u, 'server'); }); return; }
       whenBody(function () { showErr(e); });
