@@ -1204,7 +1204,7 @@ function issSheet(id){
   var x=ISS[id];if(!x)return;
   function f(t,v){return v?'<div class="isf"><b>'+t+'</b><div>'+esc(v)+'</div></div>':''}
   var ph=safeUrl(x.photo),dv=ISDR[id]!=null?ISDR[id]:(x.decision||'');
-  openSheet('<h3><span class="ttl">Vấn đề số '+esc(x.no)+'</span><button type="button" data-close>Đóng</button></h3><div class="bar">'+issTag(x)+issLv(x)+(issAmt(x)?'<b>'+issAmt(x)+' đ</b>':'')+(ph?'<a class="mini" style="display:inline-flex;align-items:center;text-decoration:none" target="_blank" rel="noopener" href="'+esc(ph)+'">Xem ảnh chụp</a>':'')+'</div>'+
+  openSheet('<h3><span class="ttl">Vấn đề số '+esc(x.no)+'</span><button type="button" data-close>Đóng</button></h3><div class="bar">'+issTag(x)+issLv(x)+(issAmt(x)?'<b>'+issAmt(x)+' đ</b>':'')+(ph?'<a class="mini" style="display:inline-flex;align-items:center;text-decoration:none" target="_blank" rel="noopener" href="'+esc(ph)+'">Xem chi tiết thông tin</a>':'')+'</div>'+
    '<div class="isf"><b>Trạng thái</b><div class="chips isstc" id="isStC" role="group" aria-label="Đổi trạng thái">'+ISST.map(function(k){return '<button type="button" data-st="'+esc(k)+'" aria-pressed="'+(x.status===k)+'" class="'+(x.status===k?'on':'')+'">'+esc(k)+'</button>'}).join('')+'</div></div>'+
    f('Vấn đề',x.problem)+f('Cần Sếp quyết hoặc làm',x.ask)+f('Đề xuất của em',x.proposal)+f('Kết quả xử lý',x.result)+
    '<div class="isf"><b><label for="isD">Hướng xử lý của Sếp</label></b><textarea id="isD">'+esc(dv)+'</textarea><div class="sm" id="isW" style="margin:4px 0 0">'+(x.decisionAt?'Ghi lúc '+esc(new Date(x.decisionAt).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'}))+(x.decisionBy?', '+esc(x.decisionBy):''):'')+'</div></div>'+
