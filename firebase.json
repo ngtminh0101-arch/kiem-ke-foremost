@@ -101,7 +101,7 @@
       ]
     },
     {
-      "site": "tm01-account",
+      "site": "tm01-accounting",
       "public": "sotay",
       "ignore": [
         "**/.*",
@@ -125,6 +125,21 @@
               "value": "no-cache"
             }
           ]
+        }
+      ]
+    },
+    {
+      "site": "tm01-account",
+      "public": "sotay",
+      "ignore": [
+        "**/.*",
+        "firestore.rules.txt"
+      ],
+      "redirects": [
+        {
+          "source": "/:path*",
+          "destination": "https://tm01-accounting.web.app/:path",
+          "type": 302
         }
       ]
     }

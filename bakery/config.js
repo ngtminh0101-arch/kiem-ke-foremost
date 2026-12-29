@@ -1,7 +1,7 @@
 /* Cấu hình Firebase cho app Kiểm kê Bakery (trang riêng kiemke-bakery.web.app, cùng dự án kiemke-foremost). */
 window.KK_FIREBASE_CONFIG = {
   apiKey: "AIzaSyCRf0eG_NmvWAdszBB11lEStSNypZQ3Q6M",
-  authDomain: "kiemke-foremost.firebaseapp.com",
+  authDomain: "kiemke-bakery.web.app",
   projectId: "kiemke-foremost",
   storageBucket: "kiemke-foremost.firebasestorage.app",
   messagingSenderId: "876987695554",
