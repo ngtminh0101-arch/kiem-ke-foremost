@@ -1,7 +1,7 @@
-/* Cấu hình Firebase cho app Sổ tay kế toán (trang riêng tm01-account.web.app, cùng dự án kiemke-foremost). */
+/* Cấu hình Firebase cho app Sổ tay kế toán (trang riêng tm01-accounting.web.app, cùng dự án kiemke-foremost). */
 window.KK_FIREBASE_CONFIG = {
   apiKey: "AIzaSyCRf0eG_NmvWAdszBB11lEStSNypZQ3Q6M",
-  authDomain: "kiemke-foremost.firebaseapp.com",
+  authDomain: "tm01-accounting.web.app",
   projectId: "kiemke-foremost",
   storageBucket: "kiemke-foremost.firebasestorage.app",
   messagingSenderId: "876987695554",

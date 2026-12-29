@@ -1,5 +1,5 @@
 /*
- * Cầu nối Firebase cho app Notebook TM (chuyển từ artifact Claude lên web, trang riêng tm01-account.web.app).
+ * Cầu nối Firebase cho app Notebook TM (chuyển từ artifact Claude lên web, trang riêng tm01-accounting.web.app).
  * - Đăng nhập Google, chỉ tài khoản trong danh sách st_roles/main (hoặc chủ sở hữu dự án) mới vào được.
  * - Dữ liệu nằm trong Cloud Firestore dưới st_root/main/<đường dẫn cũ>, tách hẳn khỏi app kiểm kê và giá vốn.
  * - Cung cấp window.claude.use('db' | 'user' | 'downloads' | 'permissions' | 'mcp') giống môi trường artifact cũ,
@@ -75,7 +75,7 @@
     return;
   }
 
-  var HOST = location.host || 'tm01-account.web.app';
+  var HOST = location.host || 'tm01-accounting.web.app';
   var HOME = 'https://' + HOST + '/';
   var ESCAPE = IOS ? 'x-safari-' + HOME
     : 'intent://' + HOST + '/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(HOME) + ';end';
