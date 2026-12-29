@@ -137,6 +137,11 @@
       ],
       "redirects": [
         {
+          "source": "/",
+          "destination": "https://tm01-accounting.web.app/",
+          "type": 302
+        },
+        {
           "source": "/:path*",
           "destination": "https://tm01-accounting.web.app/:path",
           "type": 302
