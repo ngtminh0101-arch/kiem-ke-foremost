@@ -1947,7 +1947,7 @@ function nextPeriod(cid){var ps=periods(cid),l=ps[ps.length-1];if(!l){var n=new 
 function detailRow(r,k){var full=VS.full[r.id];
   function row(lbl,b,v,cls,always){if(!full&&!always&&!b&&!v)return '';return '<tr class="dt-r '+(cls||'')+'"><td colspan="4">'+lbl+'</td><td class="num">'+(b?money0(b):'')+'</td><td class="num">'+(v&&cls!=='s'?money0(v):'')+'</td><td class="num"></td><td class="num"></td><td colspan="7"></td></tr>'}
   function rowS(lbl,b,v,cls,always){if(!full&&!always&&!b&&!v)return '';return '<tr class="dt-r '+(cls||'')+'"><td colspan="4">'+lbl+'</td><td class="num"></td><td class="num"></td><td class="num">'+(b?money0(b):'')+'</td><td class="num">'+(v?money0(v):'')+'</td><td colspan="7"></td></tr>'}
-  var p8v=r.pl8SellBase?(r.pl8SellBase===r.base10?r.tax10:Math.round(r.pl8SellBase*0.08)):0;
+  var p8v=r.pl8SellBase?(r.base10>=r.pl8SellBase?r.tax10-Math.round((r.base10-r.pl8SellBase)*0.1):Math.round(r.pl8SellBase*0.08)):0;
   return '<tr class="dt-h"><td colspan="15"><b>Chi tiết theo tờ khai · Quý '+r.period+'/'+r.year+' · '+lanLbl(r.amend)+'</b> <button class="btn sm" type="button" data-full="'+esc(r.id)+'">'+(full?'Ẩn các mức trống':'Hiện đủ các mức')+'</button> <button class="btn sm" type="button" data-open="'+esc(r.id)+'">Mở tờ khai 01/GTGT đầy đủ</button></td></tr>'+
    row('<b>Giá trị và thuế GTGT của hàng hóa, dịch vụ mua vào</b>',r.buyBase,r.buyTax,'',true)+
    row('Trong đó: hàng hóa, dịch vụ nhập khẩu',r.impBase,r.impTax,'in',true)+
