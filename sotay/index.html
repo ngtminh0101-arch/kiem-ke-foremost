@@ -1913,7 +1913,7 @@ function vVat(c){
   if(!show.length)h+='<tr><td colspan="15" class="mute" style="text-align:center;padding:18px">Chưa có tờ khai nào. Dùng "Thêm dòng" bên dưới để nhập kỳ đầu tiên.</td></tr>';
   var T={b:0,bv:0,s:0,sv:0,u:0,dn:0,pn:0};
   show.forEach(function(x){var r=x.r,k=x.k,id=esc(r.id),L=linksOf(r);
-    if(x.latest){T.b+=r.buyBase+r.impBase;T.bv+=k[25];T.s+=k[34];T.sv+=k[35];T.u+=r.adjUp;T.dn+=r.adjDown;T.pn+=k[40]}
+    if(x.latest){T.b+=r.buyBase;T.bv+=k[25];T.s+=k[34];T.sv+=k[35];T.u+=r.adjUp;T.dn+=r.adjDown;T.pn+=k[40]}
     function ed(f,v){return '<td class="num ed" data-ed="'+f+'" data-id="'+id+'">'+(v?money0(v):'')+'</td>'}
     function adj(f){var g=grp[r.id+'|'+f],has=L[f]&&L[f].length;
       return '<td class="num ed adj'+(g&&x.latest?' lk':'')+'" data-ed="'+f+'" data-id="'+id+'"'+(g&&x.latest?' style="--lc:'+g[1]+';--lb:'+g[2]+'"':'')+(has?' data-links="1"':'')+'>'+(r[f]?money0(r[f]):'')+'</td>'}
@@ -1923,7 +1923,7 @@ function vVat(c){
     var arm=VS.delArm===r.id;
     h+='<tr class="'+(x.latest?'lt':'old')+'" data-row="'+id+'"><td class="c-q"><span class="qcell"><button type="button" class="tg" data-exp="'+id+'" aria-label="Xem chi tiết theo thuế suất" aria-expanded="'+(!!VS.exp[r.id])+'">'+(VS.exp[r.id]?'▾':'▸')+'</button><span class="dot"></span><button type="button" class="qlbl" data-per="'+id+'" title="Đổi kỳ hoặc lần khai">Q'+r.period+'/'+r.year+'</button><button type="button" class="xdel'+(arm?' arm':'')+'" data-del="'+id+'" aria-label="Xóa dòng">'+(arm?'Xóa?':'×')+'</button></span></td>'+
       '<td><input class="dt" inputmode="numeric" placeholder="dd/mm/yyyy" data-fd="'+id+'" value="'+esc(d(r.filedDate))+'" aria-label="Ngày nộp Q'+r.period+'/'+r.year+' '+lanLbl(r.amend)+'"></td><td class="pl">'+lanLbl(r.amend)+'</td>'+
-      ed('carry',r.carry)+ed('buyBase',r.buyBase+r.impBase)+ed('input',k[25])+ed('base',k[34])+ed('tax',k[35])+adj('adjUp')+adj('adjDown')+
+      ed('carry',r.carry)+ed('buyBase',r.buyBase)+ed('input',k[25])+ed('base',k[34])+ed('tax',k[35])+adj('adjUp')+adj('adjDown')+
       '<td class="num kt">'+money0(k[43])+'</td><td class="num">'+money0(k[40])+'</td>'+dif('dUp')+dif('dDown')+
       '<td class="c-note"><input class="nt" data-nt="'+id+'" value="'+esc(r.note)+'" placeholder="Thêm ghi chú..." aria-label="Ghi chú"></td></tr>';
     if(VS.exp[r.id])h+=detailRow(r,k);
@@ -1949,7 +1949,7 @@ function detailRow(r,k){var full=VS.full[r.id];
   function rowS(lbl,b,v,cls,always){if(!full&&!always&&!b&&!v)return '';return '<tr class="dt-r '+(cls||'')+'"><td colspan="4">'+lbl+'</td><td class="num"></td><td class="num"></td><td class="num">'+(b?money0(b):'')+'</td><td class="num">'+(v?money0(v):'')+'</td><td colspan="7"></td></tr>'}
   var p8v=r.pl8SellBase?(r.pl8SellBase===r.base10?r.tax10:Math.round(r.pl8SellBase*0.08)):0;
   return '<tr class="dt-h"><td colspan="15"><b>Chi tiết theo tờ khai · Quý '+r.period+'/'+r.year+' · '+lanLbl(r.amend)+'</b> <button class="btn sm" type="button" data-full="'+esc(r.id)+'">'+(full?'Ẩn các mức trống':'Hiện đủ các mức')+'</button> <button class="btn sm" type="button" data-open="'+esc(r.id)+'">Mở tờ khai 01/GTGT đầy đủ</button></td></tr>'+
-   row('<b>Giá trị và thuế GTGT của hàng hóa, dịch vụ mua vào</b>',r.buyBase+r.impBase,r.buyTax,'',true)+
+   row('<b>Giá trị và thuế GTGT của hàng hóa, dịch vụ mua vào</b>',r.buyBase,r.buyTax,'',true)+
    row('Trong đó: hàng hóa, dịch vụ nhập khẩu',r.impBase,r.impTax,'in',true)+
    row('<b>Tổng thuế GTGT mua vào được khấu trừ kỳ này</b>',0,k[25],'',true)+
    rowS('Hàng hóa, dịch vụ bán ra không chịu thuế GTGT',r.nonTaxRev,0,'in')+
@@ -1993,9 +1993,8 @@ function wireVat(c,map){
   $('aAdd').onclick=function(){addRow(c)};
 }
 function endEdit(){setTimeout(function(){if(!document.activeElement||!document.activeElement.closest||!document.activeElement.closest('td.ed.editing,.nt,.dt,.keep')){EDIT=null;if(PEND){PEND=false;schedule()}}},180)}
-var EDF={carry:function(r){return r.carry},buyBase:function(r){return r.buyBase+r.impBase},input:function(r){return r.input},base:function(r){return r.base},tax:function(r){return r.tax},adjUp:function(r){return r.adjUp},adjDown:function(r){return r.adjDown}};
+var EDF={carry:function(r){return r.carry},buyBase:function(r){return r.buyBase},input:function(r){return r.input},base:function(r){return r.base},tax:function(r){return r.tax},adjUp:function(r){return r.adjUp},adjDown:function(r){return r.adjDown}};
 function patchFor(r,f,v){
-  if(f==='buyBase')return {buyBase:v-r.impBase};
   if(f==='input'){var p={input:v};if(r.buyTax===r.input)p.buyTax=v;return p}
   var o={};o[f]=v;return o}
 function startEdit(c,td){
@@ -2087,7 +2086,7 @@ function addRow(c){
 function exportVat(c,map){
   var rows=vatRows(c.id).filter(function(x){return !VS.yf||VS.yf.years.indexOf(x.r.year)>=0});
   var H=['Kỳ','Ngày nộp','PL','Đầu kỳ','Mua vào doanh số','Mua vào VAT','Bán ra doanh số','Bán ra VAT','Điều chỉnh tăng','Điều chỉnh giảm','KT','PN','Chênh lệch tăng','Chênh lệch giảm','Ghi chú'];
-  var L=[H].concat(rows.map(function(x){var r=x.r,k=x.k;return ['Q'+r.period+'/'+r.year,d(r.filedDate),lanLbl(r.amend),r.carry,r.buyBase+r.impBase,k[25],k[34],k[35],r.adjUp,r.adjDown,k[43],k[40],x.dUp,x.dDown,r.note||'']}));
+  var L=[H].concat(rows.map(function(x){var r=x.r,k=x.k;return ['Q'+r.period+'/'+r.year,d(r.filedDate),lanLbl(r.amend),r.carry,r.buyBase,k[25],k[34],k[35],r.adjUp,r.adjDown,k[43],k[40],x.dUp,x.dDown,r.note||'']}));
   var csv='﻿'+L.map(function(a){return a.map(function(v){v=String(v==null?'':v);return /[",\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')}).join('\r\n');
   var fn='So-lieu-VAT-'+(CO[c.id].mst||c.id)+'.csv';
   claude.use('downloads').then(function(dl){if(!dl){toast('Trang này chưa cho tải file về');return}
