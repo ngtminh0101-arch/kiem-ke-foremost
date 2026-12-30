@@ -4,26 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
+<script>(function(){var t='';try{t=localStorage.getItem('st_gv')||''}catch(e){}document.documentElement.setAttribute('data-gv',/toi$/.test(t)?'toi':'sang')})()</script>
 <title>Notebook TM - Quản trị dữ liệu</title>
 <style>
-:root{--ink:#161C20;--mut:#616A70;--line:#DCE0E3;--bg:#EDEFF1;--acc:#0E7490;--bad:#B42318;--good:#1A7F37}
+:root{--ink:#1D2126;--mut:#555C65;--line:rgba(29,33,38,.1);--bg:#DFE2E6;--card:rgba(255,255,255,.46);--row:#F8F9FA;--acc:#2F5F8C;--acci:#fff;--edge:rgba(255,255,255,.95);--rim:rgba(29,33,38,.07);color-scheme:light}
+html[data-gv=toi]{--ink:#ECEEF0;--mut:#A9AFB7;--line:rgba(255,255,255,.1);--bg:#17191C;--card:rgba(255,255,255,.07);--row:rgba(255,255,255,.1);--acc:#9CC3E6;--acci:#14181C;--edge:rgba(255,255,255,.26);--rim:rgba(0,0,0,.35);color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Lexend",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Lexend,system-ui,sans-serif}
 main{max-width:720px;margin:0 auto;padding:16px}
-h1{font-size:18px;margin:0 0 12px}
-h2{font-size:15px;margin:0 0 8px}
-section{background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 12px}
+h1{font-size:22px;margin:0 0 8px}
+h2{font-size:16px;margin:0 0 8px}
+section{background:var(--card);-webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15);box-shadow:0 0 0 .5px var(--rim),inset 1.5px 1.5px 1px -1px var(--edge),inset -1.5px -1.5px 1px -1px var(--edge);border-radius:13px;padding:16px;margin:0 0 12px}
 p{margin:0 0 8px}
 .mut{color:var(--mut)}
-button{border:0;border-radius:999px;background:var(--acc);color:#fff;font:600 14px inherit;padding:8px 14px;cursor:pointer}
-button.sec{background:#fff;color:var(--ink);border:1px solid #CBCFD1}
+button,.fbtn{border:0;border-radius:10px;background:var(--acc);color:var(--acci);font:600 13px/1.4 Lexend,system-ui,sans-serif;min-height:42px;padding:11px 14px;cursor:pointer}
+button.sec,.fbtn{background:var(--row);color:var(--ink)}
 button:disabled{opacity:.5;cursor:default}
-input[type=text],input[type=email],select{font:inherit;padding:7px 9px;border:1px solid #CBCFD1;border-radius:6px;min-width:0}
-input:focus,select:focus{outline:1px solid var(--acc);border-color:var(--acc)}
+input[type=email]{font:inherit;font-size:16px;color:inherit;min-height:42px;padding:0 13px;border:0;border-radius:10px;min-width:0;background:var(--row)}
+.fbtn input{position:absolute;opacity:0;width:1px;height:1px}
+:is(button,input,a):focus-visible,.fbtn:focus-within{outline:2px solid var(--acc);outline-offset:1px}
+.seg{display:flex;gap:3px;padding:4px;border-radius:11px;background:var(--line)}
+.seg button{min-height:34px;padding:7px 13px;border-radius:8px;background:none;color:var(--mut)}
+.seg button.on{background:var(--row);color:var(--acc)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
 ul{margin:8px 0;padding:0;list-style:none}
-li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
-#log{white-space:pre-wrap;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;color:var(--mut);max-height:260px;overflow:auto}
+li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#log{white-space:pre-wrap;font-size:12.5px;color:var(--mut);max-height:260px;overflow:auto}
 .bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:8px 0}
 .bar i{display:block;height:100%;width:0;background:var(--acc)}
 a{color:var(--acc)}
@@ -35,7 +41,7 @@ a{color:var(--acc)}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
-<script src="bridge.js?v=2"></script>
+<script src="bridge.js?v=5"></script>
 </head>
 <body>
 <main>
@@ -48,15 +54,15 @@ a{color:var(--acc)}
     <ul id="roles"></ul>
     <div class="row">
       <input type="email" id="newmail" placeholder="email@gmail.com" aria-label="Email cần thêm" style="flex:1 1 220px">
-      <select id="newrole" aria-label="Vai trò"><option value="staff">Nhân viên</option><option value="admins">Quản trị</option></select>
+      <div class="seg" id="newrole" role="group" aria-label="Vai trò"><button type="button" data-r="staff" class="on" aria-pressed="true">Nhân viên</button><button type="button" data-r="admins" aria-pressed="false">Quản trị</button></div>
       <button type="button" id="addrole">Thêm tài khoản</button>
     </div>
   </section>
 
   <section id="s-imp" hidden>
     <h2>Nhập dữ liệu từ file sao lưu</h2>
-    <p class="mut">Chọn file .json tải bằng nút <b>Sao lưu</b> trên đầu trang của Notebook TM (bản artifact cũ hoặc bản web). Mục trùng sẽ bị thay bằng bản trong file. Mật khẩu vẫn ở dạng mã hoá, mở bằng đúng mã PIN cũ.</p>
-    <div class="row"><input type="file" id="file" accept=".json,application/json" aria-label="File sao lưu"><button type="button" id="go" disabled>Nhập vào Firebase</button></div>
+    <p class="mut">Chọn file .json tải bằng nút <b>Sao lưu</b> ở cuối cột trái của Notebook TM. Mục trùng sẽ bị thay bằng bản trong file. Mật khẩu vẫn ở dạng mã hoá, mở bằng đúng mã PIN cũ.</p>
+    <div class="row"><label class="fbtn"><span id="fname">Chọn file sao lưu</span><input type="file" id="file" accept=".json,application/json" aria-label="File sao lưu"></label><button type="button" id="go" disabled>Nhập vào Firebase</button></div>
     <div class="bar"><i id="bar"></i></div>
     <div id="log" role="status"></div>
   </section>
@@ -94,8 +100,9 @@ a{color:var(--acc)}
       drawRoles();
     });
   });
+  $('newrole').onclick=function(e){var b=e.target.closest('button');if(!b)return;[].forEach.call(this.children,function(x){x.className=x===b?'on':'';x.setAttribute('aria-pressed',x===b)})};
   $('addrole').onclick=function(){
-    var m=$('newmail').value.trim().toLowerCase(),k=$('newrole').value;
+    var m=$('newmail').value.trim().toLowerCase(),k=$('newrole').querySelector('.on').dataset.r;
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)){$('newmail').focus();return}
     ['admins','staff'].forEach(function(x){roles[x]=(roles[x]||[]).filter(function(y){return String(y).toLowerCase()!==m})});
     roles[k].push(m);
@@ -110,7 +117,7 @@ a{color:var(--acc)}
 
   var payload=null;
   $('file').onchange=function(){
-    var f=this.files[0];payload=null;$('go').disabled=true;if(!f)return;
+    var f=this.files[0];payload=null;$('go').disabled=true;$('fname').textContent=f?f.name:'Chọn file sao lưu';if(!f)return;
     var r=new FileReader();
     r.onload=function(){
       try{var o=JSON.parse(r.result);if(!o||!Array.isArray(o.docs))throw new Error('thiếu mảng "docs"');
