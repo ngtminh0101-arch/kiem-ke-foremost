@@ -22,20 +22,18 @@
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
-  /* ---------- màn hình đăng nhập và màn chờ: thẻ kính trên nền chủ đề, theo app Giá vốn ---------- */
+  /* ---------- màn hình đăng nhập và màn chờ: thẻ kính trên nền chủ đề, cùng kiểu với app ---------- */
   var GVT = {
-    sang: { bg: '#86A3C8 url(kinh-sang-bg.jpg) center/cover no-repeat', card: 'rgba(241,245,250,.80)', edge: 'rgba(255,255,255,.75)', tx: '#16202B', mu: '#5B6876', btn: 'linear-gradient(180deg,#3E83DB,#1F5FBE)', ink: '#fff', bar: '#2B6FD4', tr: 'rgba(20,40,70,.1)', logo: 'logo-tm-xanh-sang-lon.webp', err: '#B42318' , foot: 'rgba(255,255,255,.9)' },
-    toi: { bg: '#050B14 url(kinh-toi-bg.jpg) center/cover no-repeat', card: 'rgba(8,15,27,.70)', edge: 'rgba(150,200,255,.18)', tx: '#E4ECF6', mu: '#8FA3BA', btn: 'linear-gradient(180deg,#5ED0FF,#1F9BEA)', ink: '#04121E', bar: '#38BDF8', tr: 'rgba(150,200,255,.14)', logo: 'logo-tm-xanh-toi-lon.webp', err: '#FF8A7E' , foot: 'rgba(220,235,255,.75)' },
-    dongsang: { bg: '#e9ded3 url(kd-sang.webp) center/cover no-repeat', card: 'rgba(255,253,251,.84)', edge: '#fff', tx: '#17110E', mu: '#5F534B', btn: 'linear-gradient(170deg,#cf5c22,#a03c0d)', ink: '#fff', bar: '#D2561B', tr: 'rgba(60,35,20,.1)', logo: 'logo-tm-dong-sang-lon.webp', err: '#B42318' , foot: '#5F534B' },
-    dongtoi: { bg: '#120d0b url(kd-toi.webp) center/cover no-repeat', card: 'rgba(22,16,13,.78)', edge: 'rgba(255,238,226,.22)', tx: '#FCF8F3', mu: '#C9BEB5', btn: 'linear-gradient(170deg,#d8672b,#a9400f)', ink: '#fff', bar: '#FF9A5F', tr: 'rgba(255,238,226,.12)', logo: 'logo-tm-dong-toi-lon.webp', err: '#FF8A7E', foot: 'rgba(252,248,243,.7)' }
+    sang: { bg: '#DFE2E6', card: 'rgba(255,255,255,.55)', edge: 'rgba(255,255,255,.95)', rim: 'rgba(29,33,38,.07)', tx: '#1D2126', mu: '#555C65', btn: '#2F5F8C', ink: '#fff', bar: '#2F5F8C', tr: 'rgba(29,33,38,.1)', logo: 'logo-tm-xanh-sang-lon.webp', err: '#A93226' },
+    toi: { bg: '#17191C', card: 'rgba(255,255,255,.07)', edge: 'rgba(255,255,255,.26)', rim: 'rgba(0,0,0,.35)', tx: '#ECEEF0', mu: '#A9AFB7', btn: '#9CC3E6', ink: '#14181C', bar: '#9CC3E6', tr: 'rgba(255,255,255,.13)', logo: 'logo-tm-xanh-toi-lon.webp', err: '#F0978C' }
   };
   function TH() { var t = document.documentElement.getAttribute('data-gv'); return GVT[t] || GVT.sang; }
   var BTN, BTN2, MU, ERR;
   function styles() {
     var t = TH();
     MU = t.mu; ERR = t.err;
-    BTN = 'display:block;width:100%;box-sizing:border-box;text-align:center;text-decoration:none;border:0;border-radius:999px;background:' + t.btn + ';color:' + t.ink + ';font:600 14px inherit;padding:12px 14px;cursor:pointer;margin-top:16px;box-shadow:0 10px 22px -10px rgba(10,15,25,.6)';
-    BTN2 = 'display:block;width:100%;box-sizing:border-box;text-align:center;border:1px solid ' + t.edge + ';border-radius:999px;background:transparent;color:' + t.tx + ';font:600 14px inherit;padding:11px 14px;cursor:pointer;margin-top:10px';
+    BTN = 'display:block;width:100%;box-sizing:border-box;text-align:center;text-decoration:none;border:0;border-radius:10px;background:' + t.btn + ';color:' + t.ink + ';font:600 14px inherit;padding:12px 14px;cursor:pointer;margin-top:16px';
+    BTN2 = 'display:block;width:100%;box-sizing:border-box;text-align:center;border:0;border-radius:10px;background:' + t.tr + ';color:' + t.tx + ';font:600 14px inherit;padding:11px 14px;cursor:pointer;margin-top:10px';
   }
   styles();
   function gate(html, boot) {
@@ -47,11 +45,10 @@
       (document.body || document.documentElement).appendChild(g);
     }
     g.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:' + t.bg + ';display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px;font:14px/1.5 "Lexend",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:' + t.tx;
-    g.innerHTML = '<div style="background:' + t.card + ';-webkit-backdrop-filter:blur(26px) saturate(1.2);backdrop-filter:blur(26px) saturate(1.2);border:1px solid ' + t.edge + ';box-shadow:0 30px 70px -30px rgba(0,0,0,.6);border-radius:28px;max-width:400px;width:100%;box-sizing:border-box;padding:28px 26px 26px;text-align:center">' +
-      '<div style="width:72px;height:72px;margin:0 auto 14px;border-radius:20px;background:url(' + t.logo + ') center/100% 100% no-repeat;box-shadow:0 12px 26px -12px rgba(0,0,0,.55)" role="img" aria-label="TM"></div>' +
+    g.innerHTML = '<div style="background:' + t.card + ';-webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15);box-shadow:0 0 0 .5px ' + t.rim + ',inset 1.5px 1.5px 1px -1px ' + t.edge + ',inset -1.5px -1.5px 1px -1px ' + t.edge + ',0 14px 34px -18px rgba(0,0,0,.35);border-radius:13px;max-width:400px;width:100%;box-sizing:border-box;padding:28px 26px 26px;text-align:center">' +
+      '<div style="width:72px;height:72px;margin:0 auto 14px;border-radius:10px;background:url(' + t.logo + ') center/100% 100% no-repeat" role="img" aria-label="TM"></div>' +
       '<div style="font-size:11px;font-weight:600;letter-spacing:.14em;color:' + t.mu + ';margin:0 0 4px">NOTEBOOK TM</div>' +
-      html + '</div>' +
-      '<div style="font-size:12px;color:' + t.foot + '">Notebook TM</div>';
+      html + '</div>';
     if (boot) {
       var bar = g.querySelector('[data-bar]'), pc = g.querySelector('[data-pc]'), v = 8;
       clearInterval(gate._t);
