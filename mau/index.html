@@ -25,7 +25,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 </style></head><body>
 <div class="top"><div class="w"><div class="so" role="group" aria-label="Chọn hướng"></div><div class="sg" role="group" aria-label="Nền" id="nen"><button data-c="sang">Sáng</button><button data-c="toi">Tối</button></div><div class="sg" role="group" id="phu"></div></div></div>
 <main id="m"></main>
-<script src="dl.js"></script><script src="mau.js"></script><script src="mau2.js"></script>
+<script src="dl.js?v=9"></script><script src="mau.js?v=9"></script><script src="mau2.js?v=9"></script>
 <script>(function(){
 var h=0,c='sang',s='viec',dong=false;try{c=matchMedia('(prefers-color-scheme:dark)').matches?'toi':'sang'}catch(e){}
 function doc(){var p=new URLSearchParams(location.hash.slice(1));h=Math.min(7,+p.get('h')||0);if(p.get('c'))c=p.get('c')==='toi'?'toi':'sang';if(p.get('s'))s=p.get('s')==='vd'?'vd':p.get('s')==='ds'?'ds':'viec';dong=p.get('t')==='dong'}
