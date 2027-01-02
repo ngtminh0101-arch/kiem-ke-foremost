@@ -5,7 +5,6 @@
  */
 (function () {
   'use strict';
-  if (/[?&]ios=1/.test(location.search)) { Object.defineProperty(navigator, 'userAgent', { value: 'iPhone' }); navigator.standalone = true; } /* TAM */
   var MAU = false; try { MAU = localStorage.getItem('ntm_mau') === '1'; } catch (e) {}
   var head = document.head, mf = head.querySelector('link[rel=manifest]'), at = head.querySelector('link[rel=apple-touch-icon]'), tn = head.querySelector('meta[name=apple-mobile-web-app-title]');
   if (mf) mf.href = 'ban-thu.webmanifest'; if (at) at.href = 'icon-thu-180.png'; if (tn) tn.content = 'TM thử'; document.title = 'Notebook TM (bản thử)';

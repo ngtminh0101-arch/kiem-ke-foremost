@@ -161,7 +161,7 @@ body{font-family:-apple-system,system-ui,sans-serif}
 .scr,.psb,.sheet{overflow-x:hidden;overflow-y:auto}#main,#nav,#det,#app{max-width:100%}.pill,.sgr>div,.lpb .v,.pk,.row .mt,.brand h1,.gh small,.kv b,.psh b,.sheet h3{overflow-wrap:anywhere}.pill{white-space:normal;max-width:100%;text-align:left}.pill em,.tag,.ci,.pk svg,.row .amt{flex:none}.big{text-align:center}
 #app.anim :is(#nav,#main){transition:transform .32s var(--ease),visibility 0s}
 /* hàng cuối mờ dần ra sau thanh Thêm việc, không thò chữ ra bên dưới */
-#scr:has(>#addb:not([hidden]):not(.w))::after,#scr:has(>#addc:not([hidden]))::after{content:"";position:sticky;bottom:0;z-index:4;flex:none;height:calc(var(--sb) + 30px);margin:calc(-30px - var(--sb)) -8px 0;background:linear-gradient(to bottom,transparent,var(--bg) 24px);pointer-events:none}
+#scr:has(>#addb:not([hidden]):not(.w))::after,#scr:has(>#addc:not([hidden]))::after{content:"";position:sticky;bottom:0;z-index:4;flex:none;height:calc(var(--sb) + 30px);margin:calc(-34px - var(--sb)) -8px 0;background:linear-gradient(to bottom,transparent,var(--bg) 24px);pointer-events:none}
 /* vùng chạm rộng hơn nút nhìn thấy */
 #tools .wrap>.pill,.gh .pill,.stepr button,.stp .ib,.pseg button{position:relative}#tools .wrap>.pill::after,.gh .pill::after,.stepr button::after,.pseg button::after{content:"";position:absolute;inset:-5px -2px}
 /* nền sáng: khung trắng tách hẳn khỏi nền màn chi tiết và màn tìm */
@@ -950,7 +950,7 @@ function vTodo(c){
     var thg=!ph?[far]:src.filter(function(t){return t.due&&days(T,t.due)>7}).map(function(t){return t.due.slice(0,7)}).filter(function(k,i,z){return z.indexOf(k)===i}).sort().map(function(k){return ['m'+k,'Tháng '+Number(k.slice(5))+(k.slice(0,4)===T.slice(0,4)?'':'/'+k.slice(0,4)),function(t){return !!t.due&&t.due.slice(0,7)===k}]});
     [['late','Quá hạn',function(t){return t.due&&t.due<T},'bad'],['now','Hôm nay',function(t){return t.due===T||(t.myDay===T&&!t.due)}],['week','7 ngày tới',function(t){return t.due>T&&days(T,t.due)<=7}]].concat(thg,[['no','Chưa đặt hạn',function(){return true}]]).forEach(function(g){
       var a=src.filter(function(t){return !used[t.id]&&g[2](t)});a.forEach(function(t){used[t.id]=1});h+=grp('d:'+g[0],g[1],R(a),g[3])});
-    if(!h)h='<div class="card empty">'+(ph&&f==='all'&&v!=='plan'?'Chưa có việc nào cần làm. Thêm việc ở ô bên dưới.':'Không có việc nào chưa xong ở mục này.')+'</div>'}
+    if(!h)h='<div class="card empty">'+(ph&&f==='all'&&v!=='plan'?'Chưa có việc nào. Thêm ở ô bên dưới.':'Không có việc nào chưa xong ở mục này.')+'</div>'}
   if(done.length){var ad=RC.autoDeleteDays,op=!!S.hide.done;DONE=done;
     h+='<div class="gh"><button type="button" class="pill" data-hide="done" aria-expanded="'+op+'">Đã hoàn thành <em>'+done.length+'</em></button>'+(op?'<small>'+(ad<0?'Được giữ lại':ad===0?'Tự xoá sau khoảng 1 phút':'Tự xoá sau '+ad+' ngày')+'</small><span class="sp"></span><button type="button" class="pill bad" data-clr>'+(S.clr?'Bấm lại để xoá '+done.length+' việc':'Xoá việc đã xong')+'</button>':'')+'</div>'+(op?done.slice(0,80).map(function(t){return tRow(t,showCo)}).join(''):'')}
   put('lst',h)}
@@ -1280,7 +1280,7 @@ function rHeadP(c){var v=S.view,ti=nameP(),sub='',ic='',ring='',T=TODAY(),mc=c&&
     if(v!=='ask'&&v!=='late'&&(!c||S.tab==='todo'||(!c.me&&!c.gen)))ic+=b('data-popt',g1(P.dots).replace('<svg','<svg style="stroke-width:3"'),'Tuỳ chọn danh sách')}
   var w=c&&!c.me&&!c.gen?issWait(c.id):0;
   put('hd','<div class="tb"><button type="button" class="bk" data-back>'+g1(P.back)+'<span>'+(v==='late'?'Ngày của tôi':'Danh sách')+'</span></button><b class="st'+(mc?' cti"'+mc:'"')+' aria-hidden="true">'+esc(ti)+'</b><span class="sp"></span>'+ic+'<button type="button" class="dok" data-adok>Xong</button></div>'+
-    '<div class="bt"><div class="tt"><h1'+(mc?' class="cti"'+mc:'')+'>'+esc(ti)+'</h1>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div>'+ring+'</div>'+(READY&&!netOn()?'<div class="nt mm">Chưa có mạng. Việc ghi bây giờ sẽ tự gửi khi có mạng lại.</div>':'')+
+    '<div class="bt"><div class="tt"><h1'+(mc?' class="cti"'+mc:'')+'>'+esc(ti)+'</h1>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div>'+ring+'</div>'+(READY&&!netOn()?'<div class="nt mm">Chưa có mạng, việc bạn ghi sẽ tự gửi sau.</div>':'')+
     (c&&!c.gen?'<div class="seg pseg" role="tablist">'+[['todo','Việc'],['login',c.me?'Đăng nhập, link':'Đăng nhập']].concat(c.me?[]:[['issues','Vấn đề']]).map(function(x){var o=S.tab===x[0];return '<button type="button" role="tab" aria-selected="'+o+'" class="k-'+x[0]+(o?' on':'')+'" data-ctab="'+x[0]+'">'+ki(x[0])+'<span>'+x[1]+'</span>'+(x[0]==='issues'&&w?'<span class="n">'+w+'</span>':'')+'</button>'}).join('')+'</div>':''))}
 $('scr').addEventListener('scroll',function(){$('app').classList.toggle('sc',mode()==='phone'&&this.scrollTop>38)},{passive:true});
 
