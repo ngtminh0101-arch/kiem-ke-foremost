@@ -1,0 +1,1 @@
+{"hosting":[{"site":"tm01-accounting","public":"mau","ignore":["**/.*"],"headers":[{"source":"**/*.@(html|js)","headers":[{"key":"Cache-Control","value":"no-cache"}]},{"source":"/","headers":[{"key":"Cache-Control","value":"no-cache"}]},{"source":"**","headers":[{"key":"X-Robots-Tag","value":"noindex"}]}]}]}
