@@ -331,14 +331,16 @@ var S={view:'home',co:null,tab:'todo',tf:'all',sel:null,q:'',cal:false,day:null,
 try{var u0=JSON.parse(localStorage.getItem('stkt_ui')||'{}');if(u0.view)S.view=u0.view;if(u0.co)S.co=u0.co;if(u0.tab)S.tab=u0.tab;if(u0.tf)S.tf=u0.tf;if(['home','plan','ask','todos','late','cos','co'].indexOf(S.view)<0)S.view='home'}catch(e){}
 function remember(){try{localStorage.setItem('stkt_ui',JSON.stringify({view:S.view,co:S.co,tab:S.tab,tf:S.tf}))}catch(e){}}
 /* RAW: đúng như trên máy chủ. TODO, ISS: RAW cộng các thay đổi chưa gửi trong hộp gửi (hop-gui.js) */
-var RAW={todos:{},issues:{}},OB=null,SHT={},PSH={};
+var RAW={todos:{},issues:{},bang:{}},OB=null,SHT={},PSH={},MAYP=0;
 function netOn(){return !(window.ST&&ST.net)||ST.net.on()}
-function lop(col){var store=col==='todos'?TODO:ISS;Object.keys(store).forEach(function(k){delete store[k]});Object.keys(RAW[col]).forEach(function(k){store[k]=RAW[col][k]});if(OB)OB.phu(col,store,col==='todos'?normTodo:null)}
+/* app thật: mục lấy từ Google Sheet nằm ở ngăn riêng bang/, tách với vấn đề cũ trong issues/ */
+function ngan(col,id){return col==='issues'&&/^gs_/.test(id)&&window.ST&&ST.root==='st_root/main/'?'bang':col}
+function lop(col){var store=col==='todos'?TODO:ISS;Object.keys(store).forEach(function(k){delete store[k]});Object.keys(RAW[col]).forEach(function(k){store[k]=RAW[col][k]});if(col==='issues')Object.keys(RAW.bang).forEach(function(k){store[k]=RAW.bang[k]});if(OB)OB.phu(col,store,col==='todos'?normTodo:null)}
 function dongBo(){if(!READY||!OB)return;var n=OB.so();
   if(!netOn())setSync('off',n?'Chưa có mạng, '+n+' thay đổi chờ gửi':'Chưa có mạng');else if(n)setSync('','Đang gửi '+n+' thay đổi');else setSync('on','Đã đồng bộ')}
-function moHop(db){var st=window.localStorage;OB=window.hopGui({key:'ntm_hop_'+(window.ST&&ST.root||'')+(window.ST&&ST.uid?ST.uid():''),store:st,on:netOn,change:function(p,f){return db.change(p,f)},
-    norm:function(col,o){return col==='todos'?normTodo(o):o},ban:function(col,id){return RAW[col][id]},loi:function(m){toast(m)},doi:function(){lop('todos');lop('issues');dongBo();schedule()},
-    xong:function(op,kq,cuoi){if(!RAW[op.col])return;if(cuoi===null)delete RAW[op.col][op.id];else if(cuoi){var o=JSON.parse(JSON.stringify(cuoi));o.id=op.id;RAW[op.col][op.id]=op.col==='todos'?normTodo(o):o}
+function moHop(db){var st=window.localStorage;OB=window.hopGui({key:'ntm_hop_'+(window.ST&&ST.root||'')+(window.ST&&ST.uid?ST.uid():''),store:st,on:netOn,change:function(p,f){var a=p.split('/');return db.change(ngan(a[0],a[1])+'/'+a[1],f)},
+    norm:function(col,o){return col==='todos'?normTodo(o):o},ban:function(col,id){return RAW[ngan(col,id)][id]},loi:function(m){toast(m)},doi:function(){lop('todos');lop('issues');dongBo();schedule()},
+    xong:function(op,kq,cuoi){if(!RAW[op.col])return;var R=RAW[ngan(op.col,op.id)];if(cuoi===null)delete R[op.id];else if(cuoi){var o=JSON.parse(JSON.stringify(cuoi));o.id=op.id;R[op.id]=op.col==='todos'?normTodo(o):o}
       if(op.col==='todos')calSchedule();if(kq&&kq.lech&&kq.lech.length)toast('"'+(op.ten||'Một việc')+'" vừa được sửa ở máy khác',{label:'Xem',run:lechSheet})}});
   addEventListener('storage',function(e){if(e.key&&e.key.indexOf('ntm_hop_')===0)OB.nap()});
   if(window.ST&&ST.net)ST.net.nghe(function(on){dongBo();schedule();if(on)OB.gui()});
@@ -355,12 +357,13 @@ function boot(){
     function sub(col,store){db.collection(col).onSnapshot(function(snap){
       var to=RAW[col]||store;Object.keys(to).forEach(function(k){delete to[k]});
       snap.docs.forEach(function(doc){var o=JSON.parse(JSON.stringify(doc.data()||{}));o.id=doc.id;to[doc.id]=col==='todos'?normTodo(o):o});
-      if(RAW[col])lop(col);done(col);if(col==='todos')calSchedule()},function(e){clearTimeout(timer);setSync('err','Lỗi đồng bộ');toast('Không đọc được dữ liệu: '+(e&&e.message||''))})}
-    sub('companies',CO);sub('returns',RET);sub('accounts',ACC);sub('links',LNK);sub('todos',TODO);sub('issues',ISS);
+      if(RAW[col])lop(col==='bang'?'issues':col);done(col);if(col==='todos')calSchedule()},function(e){if(col==='bang')return;clearTimeout(timer);setSync('err','Lỗi đồng bộ');toast('Không đọc được dữ liệu: '+(e&&e.message||''))})}
+    sub('companies',CO);sub('returns',RET);sub('accounts',ACC);sub('links',LNK);sub('todos',TODO);sub('issues',ISS);sub('bang',{});
     db.doc('meta/vault').onSnapshot(function(s){VAULT=s.exists?JSON.parse(JSON.stringify(s.data()||{})):null;schedule()},function(){});
     db.doc('meta/groups').onSnapshot(function(s){var o=s.exists?JSON.parse(JSON.stringify(s.data()||{})):{};GRX=o.groups&&typeof o.groups==='object'?o.groups:{};schedule()},function(){});
     db.doc('meta/sheet').onSnapshot(function(s){SHT=s.exists?JSON.parse(JSON.stringify(s.data()||{})):{};schedule()},function(){});
     db.doc('meta/push').onSnapshot(function(s){PSH=s.exists?JSON.parse(JSON.stringify(s.data()||{})):{};tbTuBat()},function(){});
+    db.collection('push').onSnapshot(function(s){MAYP=s.docs.filter(function(x){var o=x.data()||{};return o.endpoint&&o.ten!=='Máy tính'}).length;schedule()},function(){});
     db.doc('meta/remind').onSnapshot(function(s){var o=s.exists?JSON.parse(JSON.stringify(s.data()||{})):{};RC=JSON.parse(JSON.stringify(RCFG));Object.keys(o).forEach(function(k){RC[k]=o[k]});schedule();calSchedule()},function(){});
     startRemind();
   }):(clearTimeout(timer),setSync('err','Không có kho dữ liệu'),renderOffline());
@@ -407,7 +410,7 @@ function pinSheet(res,rej){
 }
 function updLock(){$('lockBtn').hidden=!KEY}
 $('bkBtn').onclick=function(){if(!READY){toast('Sổ chưa tải xong dữ liệu');return}
-  var out=[];[['companies',CO],['returns',RET],['accounts',ACC],['links',LNK],['todos',TODO],['issues',ISS]].forEach(function(x){Object.keys(x[1]).forEach(function(k){out.push({p:x[0]+'/'+k,d:clean(x[1][k])})})});
+  var out=[];[['companies',CO],['returns',RET],['accounts',ACC],['links',LNK],['todos',TODO],['issues',RAW.issues],['bang',RAW.bang]].forEach(function(x){Object.keys(x[1]).forEach(function(k){out.push({p:x[0]+'/'+k,d:clean(x[1][k])})})});
   var jobs=['meta/vault','meta/remind','meta/groups'].map(function(p){return DB.doc(p).get().then(function(s){if(s.exists)out.push({p:p,d:JSON.parse(JSON.stringify(s.data()))})},function(){})});
   Promise.all(jobs).then(function(){var fn='so-tay-ke-toan-saoluu-'+TODAY()+'.json',data=new Blob([JSON.stringify({app:'so-tay-ke-toan',at:new Date().toISOString(),docs:out})],{type:'application/json'});
     return claude.use('downloads').then(function(dl){if(!dl){toast('Trang này chưa cho tải file về');return}return dl.save({filename:fn,data:data}).then(function(){toast('Đã tải '+out.length+' mục vào '+fn)})})}).catch(function(){toast('Chưa sao lưu được')})};
@@ -460,7 +463,10 @@ function issI(a,v){var i=a.indexOf(v);return i<0?a.length:i}
 function issMst(v){return String(v||'').replace(/[^0-9]/g,'')}
 /* mỗi mục gắn với công ty theo MST (trường company) */
 function issCo(x){if(x.cty&&CO[x.cty])return CO[x.cty];var m=issMst(x.company),a=m?companies().filter(function(c){return issMst(c.mst)===m}):[];return a[0]||null}
-function issAll(cid){return Object.keys(ISS).map(function(k){return ISS[k]}).filter(function(x){if(x.gone)return false;var c=issCo(x);return cid===undefined||(c?c.id:null)===cid}).sort(function(a,b){if(issGs(a)||issGs(b))return issGs(a)&&issGs(b)?(a.tab===b.tab?(a.ord||0)-(b.ord||0):String(a.tab).localeCompare(String(b.tab),'vi')):issGs(a)?-1:1;return issI(ISST,a.status)-issI(ISST,b.status)||issI(ISLV,a.level)-issI(ISLV,b.level)||(a.no||0)-(b.no||0)})}
+/* công ty đã có bảng riêng thì vấn đề cũ của công ty đó được ẩn (không xoá), bấm "Xem" ở cuối tab để hiện lại */
+function coBang(){var m={};Object.keys(RAW.bang).forEach(function(k){var x=RAW.bang[k],c=x.gone?null:issCo(x);if(c)m[c.id]=1});return m}
+function issCu(cid){return Object.keys(ISS).filter(function(k){var x=ISS[k],c=issGs(x)?null:issCo(x);return c&&c.id===cid}).length}
+function issAll(cid){var bg=S.iscu?{}:coBang();return Object.keys(ISS).map(function(k){return ISS[k]}).filter(function(x){if(x.gone)return false;var c=issCo(x);if(c&&bg[c.id]&&!issGs(x))return false;return cid===undefined||(c?c.id:null)===cid}).sort(function(a,b){if(issGs(a)||issGs(b))return issGs(a)&&issGs(b)?(a.tab===b.tab?(a.ord||0)-(b.ord||0):String(a.tab).localeCompare(String(b.tab),'vi')):issGs(a)?-1:1;return issI(ISST,a.status)-issI(ISST,b.status)||issI(ISLV,a.level)-issI(ISLV,b.level)||(a.no||0)-(b.no||0)})}
 function issOpen(cid){return issAll(cid).filter(function(x){return x.status!=='Đã xong'}).length}
 function issWait(cid){return issAll(cid).filter(issAsk).length}
 function issAmt(x){return typeof x.amount==='number'?money0(x.amount):''}
@@ -591,6 +597,7 @@ document.addEventListener('click',function(e){
   if('it' in x)return pickSel('acc',x.it);
   if('ik' in x){t=ISS[x.ik];if(t)issSet(t.id,t.status==='Đã xong'?(issGs(t)?'Đang làm':'Đang xử lý'):'Đã xong');return}
   if('isf' in x){S.isf=x.isf;render();return}
+  if('iscu' in x){S.iscu=!S.iscu;render();return}
   if('isclr' in x){S.isf='all';S.isl='';S.isq='';render();return}
   if('islv' in x)return pick(b,'sel','Lọc theo mức',S.isl||'',function(v){S.isl=v;render()},[['','Mọi mức']].concat(ISLV.map(function(l){return [l,'Mức '+l.toLowerCase()]})));
   if('ag' in x){S.agrp=x.ag;render();return}
@@ -725,17 +732,18 @@ function askHtml(){if(!ISSR)return '<div class="card empty">Đang tải danh sá
 function vIssues(c){var a=issAll(c.id),f=S.isf||'open',ph=mode()==='phone';
   if(!ISSR){put('tools','');put('lst','<div class="card empty">Đang tải danh sách vấn đề…</div>');return}
   if(!a.length){put('tools','');put('lst','<div class="card empty"><b>Chưa có vấn đề nào</b><span>Vấn đề kế toán cần Sếp quyết của công ty này sẽ hiện ở đây.</span></div>');return}
+  var cu=coBang()[c.id]&&issCu(c.id),cuh=cu?'<div class="cdn cuh"><span>'+(S.iscu?'Đang hiện cả '+cu+' mục cũ':cu+' mục cũ đang ẩn vì đã có bảng')+'</span><button type="button" class="pill" data-iscu>'+(S.iscu?'Ẩn':'Xem')+'</button></div>':'';
   function n(k){return a.filter(function(x){return k==='all'||(k==='open'?x.status!=='Đã xong':x.status===k)}).length}
   var last=a.reduce(function(m,x){return String(x.syncedAt||'')>m?String(x.syncedAt):m},'');
   if(ph){var nt=a.some(issGs)?shtTxt():last?'<div class="nt">Cập nhật '+new Date(last).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})+'</div>':'',loi=a.some(issGs)&&SHT.err,hp=issListP(a);
     put('tools','<div class="wrap ist"><button type="button" class="pill" data-isfp aria-haspopup="dialog">Lọc: '+(ISFN[f]||f)+(S.isl?', mức '+S.isl.toLowerCase():'')+' <em>'+a.filter(function(x){return (!S.isl||x.level===S.isl)&&(f==='all'||(f==='open'?x.status!=='Đã xong':x.status===f))}).length+'</em>'+DN+'</button><span class="sp"></span><button type="button" class="ib" data-isfnd aria-expanded="'+!!S.iso+'" aria-label="'+(S.iso?'Đóng ô tìm vấn đề':'Tìm vấn đề')+'">'+g1(S.iso?P.x:P.find)+'</button></div>'+
       (S.iso?'<label class="fnd">'+g1(P.find)+'<input type="search" id="isQ" aria-label="Tìm vấn đề" placeholder="Tìm theo số hoặc nội dung" value="'+esc(S.isq||'')+'" autocomplete="off"></label>':'')+(loi?nt:''));
-    put('lst',(hp||'<div class="card empty"><b>Không có mục nào khớp</b><button type="button" class="pill on" data-isclr>Bỏ lọc</button></div>')+(loi?'':nt));return}
+    put('lst',(hp||'<div class="card empty"><b>Không có mục nào khớp</b><button type="button" class="pill on" data-isclr>Bỏ lọc</button></div>')+(loi?'':nt)+cuh);return}
   put('tools',('<div class="wrap">'+[['open','Đang mở']].concat(ISSA.map(function(k){return [k,k]}),[['all','Tất cả']]).filter(function(x){return x[0]==='open'||x[0]==='all'||x[0]===f||n(x[0])}).map(function(x){return '<button type="button" class="pill'+(f===x[0]?' on':'')+'" aria-pressed="'+(f===x[0])+'" data-isf="'+esc(x[0])+'">'+x[1]+' <em>'+n(x[0])+'</em></button>'}).join(''))+
     '<button type="button" class="pill" data-islv aria-haspopup="dialog">'+(S.isl?'Mức '+S.isl.toLowerCase():'Mọi mức')+DN+'</button></div>'+
     '<div class="wrap tim2"><label class="fnd">'+g1(P.find)+'<input type="search" id="isQ" aria-label="Tìm vấn đề" placeholder="Tìm theo số hoặc nội dung" value="'+esc(S.isq||'')+'" autocomplete="off"></label><span class="sp"></span>'+
     (a.some(issGs)?shtTxt():last?'<div class="nt">Cập nhật '+new Date(last).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})+'</div>':'')+'</div>');
-  var r=a.filter(issMatch);put('lst',r.length?issBang(r):'<div class="card empty"><b>Không có mục nào khớp</b><button type="button" class="pill on" data-isclr>Bỏ lọc</button></div>')}
+  var r=a.filter(issMatch);put('lst',(r.length?issBang(r):'<div class="card empty"><b>Không có mục nào khớp</b><button type="button" class="pill on" data-isclr>Bỏ lọc</button></div>')+cuh)}
 document.addEventListener('input',function(e){if(e.target.id==='isQ'){S.isq=e.target.value;render()}});
 function who(){return window.claude.use('user').then(function(u){return u?u.name():''}).catch(function(){return ''})}
 function issPut(x,p){return who().then(function(nm){var t=new Date().toISOString(),q={appAt:t};Object.keys(p).forEach(function(k){q[k]=p[k];if(k==='status'){q.statusAt=t;q.statusBy=nm||''}if(k==='decision'){q.decisionAt=t;q.decisionBy=nm||''}});OB.patch('issues',x.id,ISS[x.id]||x,q,x.problem)})}
@@ -1036,11 +1044,11 @@ function rDet(){var s=S.sel,o=null,n='',h='';
   var k=s.k+s.id,nw=k!==_sk;_sk=k;$('dN0').textContent=n;put('dB',h,nw);if(nw)$('dB').scrollTop=0;if(s.k==='iss')issDraft(o);grow()}
 function lnB(id,ic,t,v){return '<button type="button" class="ln" id="'+id+'" aria-haspopup="dialog">'+ic+'<span>'+t+'</span><span class="vl">'+esc(v)+DN+'</span></button>'}
 function detTask(t){if(mode()==='phone')return detTaskP(t);var T=TODAY(),k=tKind(t),r=t.repeat||{type:'none'},ds=(r.daysOfWeek||[]).map(Number),iv=Number(r.interval)||1,rm=t.remindAt||'',late=!t.done&&t.due&&t.due<T,note='';
-  if(rm)note=t.lastError?'<span class="bad">Lỗi gửi: '+esc(t.lastError)+'</span>':t.reminded?'<span class="ok">Đã gửi email nhắc'+(t.sentAt?' lúc '+esc(t.sentAt.slice(11,16))+' '+fmtDay(t.sentAt):'')+'</span>'+(RC.repeatDaily&&!t.done?' · nhắc lại mỗi ngày lúc '+esc(rm.slice(11,16)):''):'Sẽ gửi email lúc '+esc(rm.slice(11,16))+' '+fmtDay(rm);
+  if(rm)note=t.lastError?'<span class="bad">Lỗi gửi: '+esc(t.lastError)+'</span>':t.reminded?'<span class="ok">'+nhacTxt(t)+'</span>'+(RC.repeatDaily&&!t.done?' · nhắc lại mỗi ngày lúc '+esc(rm.slice(11,16)):''):nhacTxt(t)+(t.pushFor&&/^Đã/.test(nhacTxt(t))?'':' lúc '+esc(rm.slice(11,16))+' '+fmtDay(rm));
   return '<div class="card"><div class="dT"><button type="button" class="ck'+(t.done?' on':late?' late':'')+'" id="dDone" aria-pressed="'+t.done+'" aria-label="Hoàn thành"><i>'+TICK+'</i></button><textarea id="dT" rows="1" aria-label="Tên việc">'+esc(t.title)+'</textarea><button type="button" class="star'+(t.important?' on':'')+'" id="dStar" aria-pressed="'+t.important+'" aria-label="Quan trọng">'+STAR+'</button></div></div><div class="card">'+
     t.steps.map(function(s){return '<div class="stp'+(s.done?' done':'')+'" data-step="'+esc(s.id)+'"><button type="button" class="ck'+(s.done?' on':'')+'" data-sa="tick:'+esc(s.id)+'" aria-pressed="'+!!s.done+'" aria-label="Xong bước: '+esc(s.title)+'"><i>'+TICK+'</i></button><input data-se="'+esc(s.id)+'" value="'+esc(s.title)+'" aria-label="Tên bước"><button type="button" class="ib" data-sa="del:'+esc(s.id)+'" aria-label="Xoá bước">'+g1(P.x)+'</button></div>'}).join('')+
     '<div class="ln ok">'+g1(P.plus)+'<input id="dNewStep" placeholder="Thêm bước, nhấn Enter" aria-label="Thêm bước" enterkeyhint="done"></div></div>'+
-   '<div class="card"><button type="button" class="ln'+(t.myDay===T?' ok':'')+'" id="dMyDay" aria-pressed="'+(t.myDay===T)+'">'+sv(D.day)+'<span>'+(t.myDay===T?'Đã thêm vào Ngày của tôi':'Thêm vào Ngày của tôi')+'</span></button>'+lnB('dDue',g1(P.due),k==='recurring'?'Hạn lần này':'Hạn',t.due?WD[pLocal(t.due).getDay()]+', '+d(t.due):'Chưa đặt')+lnB('dRemT',g1(P.bell),'Nhắc qua email lúc',rm?rm.slice(11,16):'Không nhắc')+(rm?lnB('dRemD',g1(P.clock),'Ngày nhắc',WD[pLocal(rm.slice(0,10)).getDay()]+', '+d(rm.slice(0,10))):'')+
+   '<div class="card"><button type="button" class="ln'+(t.myDay===T?' ok':'')+'" id="dMyDay" aria-pressed="'+(t.myDay===T)+'">'+sv(D.day)+'<span>'+(t.myDay===T?'Đã thêm vào Ngày của tôi':'Thêm vào Ngày của tôi')+'</span></button>'+lnB('dDue',g1(P.due),k==='recurring'?'Hạn lần này':'Hạn',t.due?WD[pLocal(t.due).getDay()]+', '+d(t.due):'Chưa đặt')+lnB('dRemT',g1(P.bell),'Nhắc lúc',rm?rm.slice(11,16):'Không nhắc')+(rm?lnB('dRemD',g1(P.clock),'Ngày nhắc',WD[pLocal(rm.slice(0,10)).getDay()]+', '+d(rm.slice(0,10))):'')+
     lnB('dRep',g1(P.rep),'Lặp lại',t.tax?TXK[t.tax.ky]+', theo hạn thuế':RPT[r.type]||RPT.none)+
     (RPT_U[r.type]?'<div class="ln">'+g1('M5 8h14M5 16h14M8 5 5 8l3 3M16 13l3 3-3 3')+'<span>Lặp mỗi</span><div class="stepr"><button type="button" data-iv="-1" aria-label="Bớt"'+(iv<2?' disabled style="opacity:.4"':'')+'>−</button><b>'+iv+' '+RPT_U[r.type]+'</b><button type="button" data-iv="1" aria-label="Thêm">+</button></div></div>':'')+
     (r.type==='weekly'?'<div class="wds" role="group" aria-label="Lặp vào các thứ">'+[1,2,3,4,5,6,0].map(function(x){var o=ds.indexOf(x)>=0;return '<button type="button" data-wd="'+x+'" class="'+(o?'on':'')+'" aria-pressed="'+o+'" aria-label="'+WDL[x]+'">'+WD[x]+'</button>'}).join('')+'</div>':'')+
@@ -1431,8 +1439,12 @@ function detP(o,n){var e=$('det');if(mode()!=='phone'){clearTimeout(_dO);_dO=0;e
   if(NOA){e.classList.remove('ed');return false}
   e.classList.add('out');_dO=setTimeout(function(){_dO=0;e.classList.remove('out','ed');if(!S.sel)rDet0()},250);return true}
 function rDet0(){$('det').hidden=true;_sk='';$('dB').innerHTML='';$('dB')._h=''}
+/* lời nhắc đi đường nào: điện thoại đã bật thông báo thì báo cả hai, chưa bật thì chỉ email */
+function nhacTxt(t){var rm=t.remindAt,pf=String(t.pushFor||''),bao=pf&&pf.slice(11,16)===rm.slice(11,16)&&pf.slice(0,10)>=rm.slice(0,10),dt=!!PSH.pub&&MAYP>0;
+  if(t.reminded)return (bao?'Đã báo trên điện thoại và email':'Đã gửi email nhắc')+(t.sentAt?' lúc '+esc(t.sentAt.slice(11,16))+' '+fmtDay(t.sentAt):'');
+  return bao&&!t.done?'Đã báo trên điện thoại, chờ gửi email':dt?'Báo trên điện thoại và email':'Gửi qua email'}
 function detTaskP(t){var T=TODAY(),k=tKind(t),r=t.repeat||{type:'none'},ds=(r.daysOfWeek||[]).map(Number),iv=Number(r.interval)||1,rm=t.remindAt||'',late=!t.done&&t.due&&t.due<T,md=t.myDay===T,note='';
-  if(rm)note=t.lastError?'<small class="bad">Lỗi gửi: '+esc(t.lastError)+'</small>':t.reminded?'<small>Đã gửi email nhắc'+(t.sentAt?' lúc '+esc(t.sentAt.slice(11,16))+' '+fmtDay(t.sentAt):'')+(RC.repeatDaily&&!t.done?', nhắc lại mỗi ngày':'')+'</small>':'<small>Gửi qua email</small>';
+  if(rm)note=t.lastError?'<small class="bad">Lỗi gửi: '+esc(t.lastError)+'</small>':'<small>'+nhacTxt(t)+(t.reminded&&RC.repeatDaily&&!t.done?', nhắc lại mỗi ngày':'')+'</small>';
   function lp(id,ic,off,on,clr,cl){return '<div class="lp'+(on?' on':'')+(cl||'')+'"><button type="button" class="lpb" id="'+id+'"'+(id==='dMyDay'?' aria-pressed="'+!!on+'"':' aria-haspopup="dialog"')+'>'+ic+'<span>'+(on||off)+'</span></button>'+(on&&clr?'<button type="button" class="ib" data-cl="'+clr[0]+'" aria-label="'+clr[1]+'">'+g1(P.x)+'</button>':'')+'</div>'}
   function lv(id,ic,n,v){return '<div class="lp in"><button type="button" class="lpb" id="'+id+'" aria-haspopup="dialog">'+ic+'<span>'+n+'</span><span class="v">'+esc(v)+NEXT+'</span></button></div>'}
   /* mục ít dùng: gập lại, mục nào đang có giá trị khác thường thì vẫn hiện */
