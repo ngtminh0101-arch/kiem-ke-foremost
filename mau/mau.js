@@ -80,7 +80,7 @@ em{font-style:normal}button:focus-visible{outline:2px solid var(--ac);outline-of
 `;
 var HG=[];
 /* ===== 1. Nền màu theo danh sách ===== */
-HG.push({n:'Nền màu theo công ty',cu:1,d:'Mỗi công ty một màu nền, việc là thẻ trắng nổi trên nền đó.',hop:'Giống Microsoft To Do nhất, nhìn màu là biết đang ở công ty nào.',doi:'Nhiều màu, bảng Vấn đề nằm trên nền đậm nên hơi nặng mắt.',
+HG.push({n:'Nền màu theo công ty',cu:1,d:'Mỗi công ty một màu nền, việc là thẻ nổi trên nền đó.',hop:'Giống Microsoft To Do nhất, nhìn màu là biết đang ở công ty nào.',doi:'Nhiều màu, bảng Vấn đề nằm trên nền đậm nên hơi nặng mắt.',
 dt:{ds:dsach,viec:dviec,vd:dvd},pc:{viec:pviec,vd:pvd},
 css:`.r{--bg:#FFF;--side:#F4F6F6;--ink:#1B2124;--mu:#5B656A;--ln:#E1E6E6;--ac:#2A675F;--aci:#fff;--do:#B3261E;--va:#855600;--sa:#2A675F;--nen:#2F7168;--nen2:#255C54;--on:#fff;--onm:#DCEDEA;--the:#fff}
 .toi{--bg:#17191B;--side:#1D2022;--ink:#F0F3F4;--mu:#A4AFB4;--ln:#2D3235;--ac:#8FCFC4;--aci:#10211E;--do:#FF9C90;--va:#EBC067;--sa:#8FCFC4;--nen:#1F4F49;--nen2:#183F3A;--onm:#CFE3DF;--the:#1E2427}
