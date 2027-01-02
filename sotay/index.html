@@ -149,7 +149,8 @@ html[data-gv=toi] .logo{background-image:url(logo-tm-xanh-toi.webp)}
 @media (max-width:1079px){#nav{width:244px}#det{position:absolute;top:12px;right:12px;bottom:12px;z-index:11;background:var(--shb)}#dScrim.on{display:block;position:absolute;inset:0;z-index:10;background:var(--scrim)}}
 /* ---------- Điện thoại: màn Danh sách, màn việc và màn chi tiết xếp lớp, trượt ngang ---------- */
 @media (max-width:719px){
-:root{--cho:#8A5200;--pg:#F5F6F8;--ease:cubic-bezier(.32,.72,0,1);--sb:max(10px,env(safe-area-inset-bottom))}html[data-gv=toi]{--cho:#E5B567;--pg:#101214}
+/* --bart: thanh Thêm việc, gần đặc để chữ của hàng bên dưới không lẫn vào */
+:root{--cho:#8A5200;--bart:#FBFCFD;--pg:#F5F6F8;--ease:cubic-bezier(.32,.72,0,1);--sb:max(10px,env(safe-area-inset-bottom))}html[data-gv=toi]{--cho:#E5B567;--bart:#31363C;--pg:#101214}
 /* chữ hệ thống: trên iPhone là SF. Máy tính vẫn dùng Lexend */
 body{font-family:-apple-system,system-ui,sans-serif}
 .pho{display:grid!important}.pho[hidden]{display:none!important}.pco,#thmBtn,.nft,#dX{display:none!important}
@@ -212,7 +213,7 @@ html[data-gv=toi] #nav{--row:#272A2F;--rowh:#33373D}.tsw{touch-action:pan-y}.tbg
 .tac button{width:66px;display:grid;place-items:center;color:#fff}.tac svg{width:22px;height:22px}.tac .mv{background:#8A6400}html[data-gv=toi] .tac.l{background:#2F5F8C}.tac.full .mv{visibility:hidden}
 .tsw .row{transition:transform .24s var(--ease)}.sw-l .row,.sw-r .row{background:var(--onb)}html[data-gv=toi] :is(.sw-l,.sw-r) .row{background:#33373D}
 /* thêm việc */
-#addb,#addc{position:sticky;bottom:var(--sb);z-index:5;margin:auto 0 var(--sb);flex:none;min-height:52px;border-radius:8px;background:var(--barb);font-size:17px;color:var(--acc)}
+#addb,#addc{position:sticky;bottom:var(--sb);z-index:5;margin:auto 0 var(--sb);flex:none;min-height:52px;border-radius:8px;background:var(--bart);font-size:17px;color:var(--acc)}
 #addc{display:flex!important;align-items:center;gap:12px;padding:0 15px}#addc[hidden]{display:none!important}
 #addb{padding:0 6px 0 14px;gap:0 10px;flex-wrap:wrap}#addb input{height:50px;flex:1 1 0;color:var(--ink);padding:0}#addb input::placeholder{color:var(--acc)}#addb .cir,#addb .snd,#addb .adp{display:none}
 #addb.w{bottom:0;margin:auto -8px 0;padding:4px 10px var(--sb) 20px;border-radius:12px 12px 0 0;background:var(--shb)}#app.kb #addb.w{padding-bottom:4px}#addb.w input::placeholder{color:var(--mute)}
@@ -519,7 +520,8 @@ function gapCo(){var T=TODAY(),m={};function g(id){return m[id]||(m[id]={h:[0,0]
   function n(a){return [a[0]?a[0]+' việc':'',a[1]?a[1]+' vấn đề':''].filter(Boolean).join(', ')}
   return function(id){var o=m[id];if(!o)return '';var h=n(o.h),q=n(o.q);if(h||q)return [h?'<span>'+h+' hôm nay</span>':'',q?'<span class="bad">'+q+' quá hạn</span>':''].filter(Boolean).join(' · ');
     if(!o.g)return '';var w=WDL[pLocal(o.g).getDay()];return 'Gần nhất: '+(days(T,o.g)===1?'ngày mai':w.charAt(0).toLowerCase()+w.slice(1))+', '+nganHan(o.g)}}
-function nganHan(v){return d(v).slice(0,v.slice(0,4)===TODAY().slice(0,4)?5:10)}
+/* ngày ngắn: chỉ ghi năm khi cách hôm nay quá 300 ngày, vì bên cạnh đã có số ngày */
+function nganHan(v){return d(v).slice(0,Math.abs(days(TODAY(),v.slice(0,10)))<300?5:10)}
 function titleOf(){var n=new Date();return {home:['Ngày của tôi',WDL[n.getDay()]+', '+n.getDate()+'/'+(n.getMonth()+1)],plan:['Đã đặt hạn',''],ask:['Chờ Sếp quyết',''],todos:['Tất cả việc',''],late:['Quá hạn','']}[S.view]||['Notebook TM','']}
 function doneDay(t){return t.doneAt?iso(new Date(t.doneAt)):''}
 function rHead(c,q,ph){
