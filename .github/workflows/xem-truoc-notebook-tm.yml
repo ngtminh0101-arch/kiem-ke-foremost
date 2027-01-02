@@ -1,0 +1,21 @@
+name: Bản thử Notebook TM (không đụng app thật)
+on:
+  push:
+    branches: [notebook-tm-ban-thu]
+permissions:
+  contents: read
+jobs:
+  xem-truoc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: dua
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: kiemke-foremost
+          target: tm01-accounting
+          channelId: ban-thu
+          expires: 30d
+      - run: echo "${{ steps.dua.outputs.details_url }}"

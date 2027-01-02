@@ -10,7 +10,9 @@
  */
 (function () {
   'use strict';
-  var ROOT = 'st_root/main/';
+  if (window.NTM_MAU) return; /* bản thử với dữ liệu mẫu: ban-thu.js đã dựng sẵn mọi thứ */
+  var THU = window.NTM_THU || null;
+  var ROOT = THU ? THU.goc : 'st_root/main/';
   var ROLES = 'st_roles/main';
   var USERS = 'st_users/';
   var LOCKS = 'st_locks/';
@@ -18,7 +20,8 @@
   var pending = new Promise(function () {});
   var UA = navigator.userAgent || '';
   var IOS = /iPhone|iPad|iPod/i.test(UA);
-  var IN_APP = /Zalo|FBAN|FBAV|FB_IAB|FBIOS|Messenger|Instagram|Line\/|MicroMessenger|TikTok|; wv\)/i.test(UA) || (IOS && !/Safari\//.test(UA));
+  var CAI = navigator.standalone === true || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches); /* mở từ biểu tượng trên màn hình chính: không phải trình duyệt trong Zalo */
+  var IN_APP = !CAI && (/Zalo|FBAN|FBAV|FB_IAB|FBIOS|Messenger|Instagram|Line\/|MicroMessenger|TikTok|; wv\)/i.test(UA) || (IOS && !/Safari\//.test(UA)));
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
@@ -66,6 +69,13 @@
 
   function whenBody(fn) { if (document.body) fn(); else document.addEventListener('DOMContentLoaded', fn); }
 
+  /* địa chỉ bản thử mà thiếu ban-thu.js thì dừng hẳn, để không bao giờ chạm vào dữ liệu thật */
+  if (!THU && /--/.test(location.hostname)) {
+    window.claude = { use: function () { return pending; } };
+    whenBody(function () { gate('<h2 style="margin:0 0 6px;font-size:17px">Chưa tải đủ bản thử</h2><p style="margin:0">Kiểm tra mạng rồi tải lại trang.</p>'); });
+    return;
+  }
+
   if (!window.firebase || !firebase.initializeApp || !cfg) {
     window.claude = { use: function () { return pending; } };
     whenBody(function () { gate('<h2 style="margin:0 0 6px;font-size:17px">Chưa tải được Firebase</h2><p style="margin:0">Kiểm tra kết nối mạng rồi tải lại trang.</p>'); });
@@ -83,6 +93,38 @@
   firebase.initializeApp(cfg);
   var auth = firebase.auth(), fs = firebase.firestore();
   try { fs.enablePersistence({ synchronizeTabs: true }).catch(function () {}); } catch (e) {}
+
+  /* ---------- mạng ----------
+     on: có mạng và không bật "giả lập mất mạng". Mất mạng thì tắt hẳn kênh Firestore để đọc ngay bản lưu trên máy. */
+  var NET = { on: navigator.onLine !== false, gia: false, nghe: [] };
+  function datMang() {
+    var on = navigator.onLine !== false && !NET.gia; if (on === NET.on) return; NET.on = on;
+    (on ? fs.enableNetwork() : fs.disableNetwork()).catch(function () {}).then(function () { if (on && st.started) kiemQuyen(); NET.nghe.forEach(function (f) { f(on); }); });
+  }
+  addEventListener('online', datMang); addEventListener('offline', datMang);
+  if (!NET.on) fs.disableNetwork().catch(function () {});
+  function hanGio(p, ms) { return new Promise(function (ok, no) { var t = setTimeout(function () { no({ code: 'timeout' }); }, ms); p.then(function (x) { clearTimeout(t); ok(x); }, function (e) { clearTimeout(t); no(e); }); }); }
+
+  /* ---------- mở khi mất mạng ----------
+     Chỉ mở bản lưu trên máy cho đúng tài khoản đã được máy chủ xác nhận quyền trong 7 ngày gần đây.
+     Đăng xuất hoặc bị gỡ quyền thì xoá sạch bản lưu. */
+  var DUOC = 'st_duoc', DUOC_NGAY = 7;
+  function nhoQuyen(u) { try { localStorage.setItem(DUOC, JSON.stringify({ u: u.uid, at: Date.now(), admin: st.admin, em: st.email })); } catch (e) {} }
+  function quyenCu(u) { try { var x = JSON.parse(localStorage.getItem(DUOC) || 'null'), d = x ? Date.now() - x.at : -1; return x && x.u === u.uid && d > -36e5 && d < DUOC_NGAY * 864e5 ? x : null; } catch (e) { return null; } }
+  function xoaMay() {
+    try { localStorage.removeItem(DUOC); Object.keys(localStorage).forEach(function (k) { if (k.indexOf('ntm_hop_') === 0) localStorage.removeItem(k); }); } catch (e) {}
+    return hanGio(fs.terminate().then(function () { return fs.clearPersistence(); }), 4000).catch(function () {});
+  }
+  function docQuyen(s, u) {
+    var r = s.exists ? s.data() : {}, em = (u.email || '').toLowerCase();
+    /* chưa có danh sách mà đọc được tức là chủ sở hữu (theo quy tắc Firestore): cho làm quản trị để khởi tạo */
+    st.admin = !s.exists || (r.owner || '').toLowerCase() === em || (r.admins || []).map(function (x) { return String(x).toLowerCase(); }).indexOf(em) >= 0;
+    st.email = em; nhoQuyen(u);
+  }
+  function kiemQuyen() {
+    var u = st.user; if (!u || !NET.on) return;
+    hanGio(fs.doc(ROLES).get({ source: 'server' }), 15000).then(function (s) { docQuyen(s, u); }, function (e) { if (e && e.code === 'permission-denied') { showDenied(u); xoaMay(); } });
+  }
 
   /* ---------- mã hoá / giải mã mảng lồng nhau (Firestore không cho mảng trong mảng) ---------- */
   function enc(v) {
@@ -113,7 +155,7 @@
     var docs = q.docs.map(wSnap);
     return { docs: docs, size: q.size, empty: q.empty, metadata: q.metadata, forEach: function (f) { docs.forEach(f); }, docChanges: function () { return q.docChanges().map(function (c) { return { type: c.type, doc: wSnap(c.doc) }; }); } };
   }
-  function lockId(path) { return path.replace(/\//g, '__'); }
+  function lockId(path) { return (THU ? 'thu__' : '') + path.replace(/\//g, '__'); }
   function wDoc(r, rel) {
     return {
       id: r.id, path: rel,
@@ -157,7 +199,17 @@
   }
   var dbApi = {
     doc: function (p) { return wDoc(fs.doc(ROOT + p), p); },
-    collection: function (p) { return wQuery(fs.collection(ROOT + p), p); }
+    collection: function (p) { return wQuery(fs.collection(ROOT + p), p); },
+    /* Đọc bản mới nhất trên máy chủ rồi mới ghi, trong một giao dịch. fn(bản hiện có) trả về {set} | {merge} | {del} | null */
+    change: function (p, fn) {
+      var r = fs.doc(ROOT + p);
+      return fs.runTransaction(function (tx) {
+        return tx.get(r).then(function (s) {
+          var o = fn(s.exists ? dec(s.data()) : null); if (!o) return;
+          if (o.set) tx.set(r, clean(o.set)); else if (o.del) tx.delete(r); else if (o.merge) tx.update(r, clean(o.merge));
+        });
+      });
+    }
   };
 
   /* ---------- tài khoản ---------- */
@@ -188,11 +240,13 @@
 
   function showLogin(err) {
     var h = '';
-    if (IN_APP) {
+    if (!NET.on) h += '<h2 style="margin:0 0 6px;font-size:18px;font-weight:700">Chưa có mạng</h2><p style="color:'+MU+';margin:0">Lần đầu mở trên máy này cần có mạng để đăng nhập. Sau đó bạn mở được cả khi mất mạng.</p><button type="button" style="' + BTN + '" onclick="location.reload()">Tải lại</button>';
+    else if (IN_APP) {
       h += '<p style="color:'+MU+';margin:0">Google không cho đăng nhập ngay trong Zalo, Messenger, Facebook. Bấm nút dưới để mở bằng ' + (IOS ? 'Safari' : 'Chrome') + '.</p><a style="' + BTN + '" href="' + esc(ESCAPE) + '">Mở bằng ' + (IOS ? 'Safari' : 'Chrome') + '</a>';
     } else {
       h += '<h2 style="margin:0 0 6px;font-size:20px;font-weight:700">Đăng nhập</h2><p style="color:'+MU+';margin:0">Đăng nhập bằng tài khoản Google (Gmail) đã được cấp quyền.</p><button id="stLogin" type="button" style="' + BTN + '">Đăng nhập bằng Google</button>';
     }
+    if (THU) h += THU.cong(BTN2, MU);
     if (err) h += '<p role="alert" style="color:' + ERR + ';margin:12px 0 0">' + esc(err) + '</p>';
     gate(h);
     var b = document.getElementById('stLogin');
@@ -210,7 +264,7 @@
   }
   function showDenied(u) {
     gate('<h2 style="margin:0 0 6px;font-size:17px">Tài khoản chưa được cấp quyền</h2><p style="margin:0 0 6px">Đang đăng nhập bằng <b>' + esc(u.email || '') + '</b>.</p><p style="color:'+MU+';margin:0">Notebook TM chỉ mở cho tài khoản trong danh sách được phép. Gửi email này cho quản trị rồi tải lại trang.</p><button type="button" style="' + BTN + '" onclick="location.reload()">Tải lại</button><button type="button" id="stOut" style="' + BTN2 + '">Đăng nhập tài khoản khác</button>');
-    document.getElementById('stOut').onclick = function () { auth.signOut(); };
+    document.getElementById('stOut').onclick = function () { this.disabled = true; xoaMay().then(function () { return auth.signOut(); }).then(function () { location.reload(); }); };
   }
 
   auth.getRedirectResult().catch(function (e) { if (e && e.code) showLogin('Không đăng nhập được (' + e.code + ').'); });
@@ -221,17 +275,19 @@
     st.user = u;
     if (!u) { whenBody(function () { showLogin(); }); return; }
     whenBody(function () { gate(bootCard('Đang mở Notebook TM…'), true); });
-    fs.doc(ROLES).get().then(function (s) {
-      var r = s.exists ? s.data() : {}, em = (u.email || '').toLowerCase();
-      /* chưa có danh sách mà đọc được tức là chủ sở hữu (theo quy tắc Firestore): cho làm quản trị để khởi tạo */
-      st.admin = !s.exists || (r.owner || '').toLowerCase() === em || (r.admins || []).map(function (x) { return String(x).toLowerCase(); }).indexOf(em) >= 0;
-      st.email = em;
+    var cu = quyenCu(u);
+    (NET.on ? hanGio(fs.doc(ROLES).get({ source: 'server' }), cu ? 5000 : 15000) : Promise.reject({ code: 'unavailable' })).then(function (s) { docQuyen(s, u); return true; }, function (e) {
+      if (e && e.code === 'permission-denied') throw e;
+      if (!cu) throw e;
+      st.admin = !!cu.admin; st.email = cu.em || ''; return false; /* mạng yếu hoặc mất: mở bản lưu trên máy */
+    }).then(function (moi) {
       st.started = true;
-      fs.doc(USERS + u.uid).set({ name: u.displayName || u.email || 'Người dùng', email: em, at: new Date().toISOString() }, { merge: true }).catch(function () {});
+      if (moi) fs.doc(USERS + u.uid).set({ name: u.displayName || u.email || 'Người dùng', email: st.email, at: new Date().toISOString() }, { merge: true }).catch(function () {});
       gateOff();
       resolveReady();
     }).catch(function (e) {
-      if (e && e.code === 'permission-denied') { showDenied(u); return; }
+      if (e && e.code === 'permission-denied') { showDenied(u); xoaMay(); return; }
+      if (!NET.on) { gate('<h2 style="margin:0 0 6px;font-size:17px">Chưa có mạng</h2><p style="margin:0">Máy này chưa mở Notebook TM trong 7 ngày qua, nên cần có mạng để kiểm tra lại quyền.</p><button type="button" style="' + BTN + '" onclick="location.reload()">Tải lại</button>'); return; }
       gate('<h2 style="margin:0 0 6px;font-size:17px">Lỗi kết nối</h2><p style="margin:0">Không kết nối được máy chủ' + (e && e.code ? ' (' + esc(e.code) + ')' : '') + '. Kiểm tra mạng rồi tải lại trang.</p><button type="button" style="' + BTN + '" onclick="location.reload()">Tải lại</button>');
     });
   });
@@ -336,7 +392,8 @@
     request: function () { return askToken().then(function () { return 'granted'; }, function () { return 'prompt'; }); }
   };
 
-  window.ST = { auth: auth, fs: fs, root: ROOT, roles: ROLES, enc: enc, dec: dec, ready: ready, isAdmin: function () { return st.admin; }, gExp: function () { return tokOk() ? gtok.exp : 0; }, gWas: function () { try { var u = auth.currentUser; return !!(u && localStorage.getItem(GWAS) === u.uid); } catch (e) { return false; } }, email: function () { return st.email || ''; }, signOut: function () { dropToken(); return auth.signOut(); } };
+  window.ST = { auth: auth, fs: fs, roles: ROLES, enc: enc, dec: dec, ready: ready, isAdmin: function () { return st.admin; }, gExp: function () { return tokOk() ? gtok.exp : 0; }, gWas: function () { try { var u = auth.currentUser; return !!(u && localStorage.getItem(GWAS) === u.uid); } catch (e) { return false; } }, email: function () { return st.email || ''; }, signOut: function () { dropToken(); return xoaMay().then(function () { return auth.signOut(); }); },
+    uid: function () { return st.user ? st.user.uid : ''; }, root: ROOT, net: { on: function () { return NET.on; }, nghe: function (f) { NET.nghe.push(f); }, gia: function (v) { if (v !== undefined) { NET.gia = !!v; datMang(); } return NET.gia; } } };
   window.claude = {
     use: function (name) {
       return ready.then(function () {
