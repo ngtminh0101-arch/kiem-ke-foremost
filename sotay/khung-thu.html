@@ -1,0 +1,22 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Khung thử</title>
+<style>body{margin:8px;font:13px sans-serif;background:#888}#k{display:flex;gap:10px;flex-wrap:wrap}iframe{border:0;background:#fff}pre{background:#fff;padding:8px;white-space:pre-wrap}</style>
+<pre id="o">Đang chạy</pre><div id="k"></div>
+<script>
+if(/--/.test(location.hostname)){(async function(){
+var W=function(m){return new Promise(function(r){setTimeout(r,m)})},q=new URLSearchParams(location.search),o=document.getElementById('o'),k=document.getElementById('k'),out=[];
+localStorage.setItem('ntm_mau','1');
+async function mo(w,h){var f=document.createElement('iframe');f.width=w;f.height=h;f.src='./?k='+Math.random();k.appendChild(f);await new Promise(function(r){f.onload=r});await W(900);return f}
+if(q.get('moi')){['ntm_mau_db','ntm_gap','stkt_ui'].forEach(function(x){localStorage.removeItem(x)});Object.keys(localStorage).forEach(function(x){if(x.indexOf('ntm_hop_')===0)localStorage.removeItem(x)});
+ var f0=await mo(390,300);f0.contentWindow.ST.net;f0.contentWindow.eval("DB.doc('companies/co_d').set({name:'CÔNG TY TNHH MỘT THÀNH VIÊN XUẤT NHẬP KHẨU VÀ PHÂN PHỐI NÔNG SẢN TÂY NGUYÊN HÙNG VƯƠNG',short:'Nông sản xuất khẩu Tây Nguyên Hùng Vương',mst:'0100000004-001',cqt:'Thuế cơ sở 12 thành phố Hà Nội',order:4})");
+ f0.contentWindow.eval("DB.doc('todos/dai').set({company:'co_d',title:'Nghiệm-thu/đối-chiếu_'+'SIEUDAI'.repeat(9)+' và gửi báo cáo chi tiết',due:'2026-11-03',kind:'planned',important:true,repeat:{type:'monthly',interval:3,daysOfWeek:[]},steps:[{id:'a',title:'x',done:false}],note:'n',done:false,createdAt:'2026-12-01T00:00:00Z',remindAt:null,emails:'',lastError:'x'})");
+ f0.contentWindow.eval("DB.doc('issues/gs_90').set(Object.assign({},ISS.gs_2,{id:null,cty:'co_d',company:'0100000004-001',problem:'Khoản lệch rất lớn',parent:'',cha:'',amount:123456789012345,due:'2026-10-01',lech:{status:'Đang làm'}}))");await W(700);f0.remove()}
+var ds=(q.get('v')||'cos,plan,co_d,co_a,i:co_a,i:co_d,ask,todos').split(','),ws=(q.get('w')||'390').split(',').map(Number),gv=(q.get('gv')||'sang').split(','),H=+(q.get('h')||844);
+for(var g of gv)for(var w of ws)for(var v of ds){var f=await mo(w,H),c=f.contentWindow,D=c.document;D.documentElement.dataset.gv=g;
+ c.eval("S.srch=false;"+(v[0]==='i'&&v[1]===':'?"S.tab='issues';go('co','"+v.slice(2)+"')":v.slice(0,3)==='co_'?"S.tab='todo';go('co','"+v+"')":"go('"+v+"')"));await W(450);
+ if(q.get('cuon')){D.getElementById(v==='cos'?'navl':'scr').scrollTop=+q.get('cuon');await W(300)}
+ var r=[];['#scr','#navl','#app'].forEach(function(s){var e=D.querySelector(s);if(getComputedStyle(e).visibility!=='hidden'&&e.scrollWidth>e.clientWidth+1)r.push(s+' '+e.scrollWidth+'>'+e.clientWidth)});
+ var goc=v==='cos'?D.getElementById('nav'):D.getElementById('main');goc.querySelectorAll('.op1,.op1 *,.nav,.nav *,h1,.pill,.seg button,.ib').forEach(function(e){if(!e.offsetParent||e.closest('svg'))return;var b=e.getBoundingClientRect();if(b.width&&(b.right>w+.5||b.left<-.5))r.push((e.className||e.tagName)+' '+Math.round(b.left)+'..'+Math.round(b.right)+' '+e.textContent.slice(0,20))});
+ goc.querySelectorAll('.pr').forEach(function(e){var a=e.getBoundingClientRect(),m=e.previousElementSibling.getBoundingClientRect();if(m.right>a.left+1)r.push('chồng '+e.textContent)});
+ var hs=[].map.call(goc.querySelectorAll('.row,.nav'),function(e){return e.offsetHeight});out.push(g+' '+w+' '+v+': '+(r.length?r.join(' | '):'không tràn')+' | cao hàng '+Math.min.apply(0,hs)+'-'+Math.max.apply(0,hs)+(v[1]===':'?' | danh sách bắt đầu ở '+Math.round(D.getElementById('lst').getBoundingClientRect().top):''));o.textContent=out.join('\n');if(q.get('an'))f.remove()}
+o.textContent+='\nXONG'})()}
+</script></html>
