@@ -1531,7 +1531,7 @@ function dragShut(el,shut){var s=null;
 /* ---------- Vuốt từ mép trái hoặc nút quay lại của điện thoại: lùi đúng một màn ---------- */
 /* iPhone, app mở từ màn hình chính: app tự kéo màn theo ngón tay, không ghi lịch sử nên máy không chèn hiệu ứng lùi của nó vào nữa.
    iPhone, mở trong Safari: máy tự trượt màn khi vuốt, app chỉ đổi màn ngay, không trượt thêm lần thứ hai. */
-var IOS=/iPhone|iPod|iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),LUI=(IOS&&daCai())||location.search.indexOf('ios=1')>0,NOA=false;
+var IOS=/iPhone|iPod|iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),LUI=IOS&&daCai(),NOA=false;
 function khongTruot(f){var a=$('app');a.classList.remove('anim');NOA=true;try{f()}finally{NOA=false}void a.offsetWidth;requestAnimationFrame(function(){requestAnimationFrame(function(){a.classList.add('anim')})})}
 function luiMot(){if(POP)popShut();else if(!$('modal').hidden)closeSheet();else if(S.sel)closeDet();else if(S.srch){S.srch=false;S.q='';$('q').value='';render()}else go(S.view==='late'?'home':'cos')}
 var HD=0,HOFF=LUI;
