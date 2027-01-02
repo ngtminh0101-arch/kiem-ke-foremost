@@ -57,7 +57,7 @@ input[type=search]::-webkit-search-cancel-button{display:none}
 html[data-gv=toi] .logo{background-image:url(logo-tm-xanh-toi.webp)}
 .brand h1{font-size:16px;font-weight:700}.brand div{flex:1}
 .fnd{display:flex;align-items:center;gap:9px;height:38px;padding:0 4px 0 11px;border-radius:9px;background:var(--ctl)}.fnd svg{width:17px;height:17px;color:var(--mute)}
-.fnd input{flex:1;height:38px;border:0;outline:0;background:transparent;padding:0}.fnd input::placeholder{color:var(--mute)}.fnd:focus-within{box-shadow:0 0 0 2px var(--acc)}
+.fnd input{flex:1;height:38px;border:0;outline:0;background:transparent;padding:0;text-overflow:ellipsis}.fnd:focus-within{box-shadow:0 0 0 2px var(--acc)}
 .fnd kbd{font:500 11px Lexend,sans-serif;color:var(--mute);margin-right:8px}
 .fnd .ib{width:34px;height:34px}
 #nav .fnd{margin:0 0 12px}
@@ -110,7 +110,8 @@ html[data-gv=toi] .logo{background-image:url(logo-tm-xanh-toi.webp)}
 .vr .mu,.vr .ca{color:var(--mute)}.vr .tt{font-weight:600}.vr .tt:not(.ok,.cho,.sep){font-weight:500;color:var(--mute)}.vr :is(.mu,.so,.ha){font-variant-numeric:tabular-nums;white-space:nowrap}.vr .tl{font-weight:600}.vr .tl small{display:block;font-weight:400;font-size:12.5px;color:var(--mute)}.vr.con .tl{padding-left:20px;font-weight:400}.vr .ha{font-size:13.5px}
 @container lst (max-width:880px){.vr,.vh{--cot:38px minmax(0,1fr) 108px 122px 108px}.vr .ca,.vh>:nth-child(3){display:none}}
 @container lst (max-width:640px){.vh{display:none}.vr .op1{grid-template-columns:38px auto 1fr auto;gap:2px 14px}.vr .tl{grid-column:2/-1}.vr .tt{grid-column:2}.vr .so{text-align:left}.vr.con :is(.tl,.tt){padding-left:0}}
-#addb{position:sticky;bottom:18px;z-index:3;margin-top:auto;display:flex;align-items:center;flex-wrap:wrap;gap:6px;flex:none;min-height:50px;padding:3px 6px 3px 14px;border-radius:var(--r);background:var(--row);box-shadow:0 14px 0 14px var(--bg)}
+#addb{position:sticky;bottom:0;z-index:3;margin-top:auto;display:flex;align-items:center;flex-wrap:wrap;gap:6px;flex:none;min-height:50px;padding:3px 6px 3px 14px;border-radius:var(--r);background:var(--row);box-shadow:0 14px 0 14px var(--bg)}
+#addb::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:12px;background:linear-gradient(to bottom,transparent,var(--bg) 60%);pointer-events:none}#addb:not(.w) :is(.adp,[type=submit]){display:none}
 #addb>svg{color:var(--acc)}#addb input{flex:1 1 140px;height:44px;border:0;outline:0;background:transparent;padding:0 0 0 4px}#addb input::placeholder{color:var(--acc)}.adp{display:flex;gap:6px}#addb .pill:not(.on){min-height:34px;padding:0 11px;background:var(--accs);color:var(--ink);font-weight:500}#addb .pill.on{min-height:34px}
 .strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:6px}.strip button{border-radius:8px;text-align:center;padding:6px 0;font-size:12px;color:var(--mute)}.strip button:hover{background:var(--accs)}.strip b{display:block;font-size:16px;font-weight:600;color:var(--ink)}.strip i,.cg i{display:block;width:6px;height:6px;margin:2px auto 0;border-radius:50%}.strip button.on{background:var(--acc);color:var(--acci)}.strip button.on b{color:inherit}
 .cal{padding:12px}.calh{display:flex;align-items:center;justify-content:center;gap:14px;padding-bottom:6px}.calh .ib{color:var(--acc)}.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}.cg span{font-size:12px;color:var(--mute);padding:4px 0}.cg button{height:44px;border-radius:8px;text-align:center;font-variant-numeric:tabular-nums}.cg button:hover,.cg .t{background:var(--accs)}.cg .h{font-weight:700}.cg button.on{background:var(--acc);color:var(--acci)}
@@ -232,7 +233,7 @@ body{font-family:-apple-system,system-ui,sans-serif}
 .tsw .row{transition:transform .24s var(--ease)}.bx>:is(.sw-l,.sw-r)::before{opacity:0}html[data-gv=toi] :is(.sw-l,.sw-r) .row{background:#2A2A2D}
 /* thêm việc: thanh liền đáy màn, nền đặc để chữ của hàng bên dưới không lẫn vào, mép trên mờ dần */
 #addb,#addc{position:sticky;bottom:0;z-index:5;margin:auto -16px 0;flex:none;min-height:50px;border-radius:0;background:var(--bg);font-size:17px;color:var(--acc);box-shadow:none}
-#addb:not(.w)::before,#addc::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:18px;background:linear-gradient(to bottom,transparent,var(--bg));pointer-events:none}
+#addb.w::before{content:none}#addb:not(.w)::before,#addc::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:18px;background:linear-gradient(to bottom,transparent,var(--bg));pointer-events:none}
 #addc{display:flex!important;align-items:center;gap:12px;padding:0 20px var(--sb);font-weight:600}#addc[hidden]{display:none!important}
 #addb{padding:0 16px var(--sb) 20px;gap:0 12px;flex-wrap:wrap}#addb input{height:50px;flex:1 1 0;color:var(--ink);padding:0}#addb input::placeholder{color:var(--acc);font-weight:600}#addb .pl svg{width:22px;height:22px;stroke-width:2}#addb .cir,#addb .snd,#addb .adp{display:none}
 #addb.w{padding:4px 10px var(--sb) 20px;gap:0 10px;border-radius:14px 14px 0 0;background:var(--row);box-shadow:0 -6px 24px -8px var(--sh)}#app.kb #addb.w{padding-bottom:4px}#addb.w input::placeholder{color:var(--mute);font-weight:400}
@@ -244,7 +245,7 @@ body{font-family:-apple-system,system-ui,sans-serif}
 #det{z-index:11;animation:pin .32s var(--ease);box-shadow:-8px 0 24px -12px var(--sh)}#det.out{animation:pout .26s var(--ease) forwards}@keyframes pin{from{transform:translateX(100%)}}@keyframes pout{to{transform:translateX(104%)}}
 #dScrim.on{display:none}
 #det>.dh{position:relative;min-height:calc(48px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 8px 0}.dh #dN0{position:absolute;left:50%;transform:translateX(-50%);font-size:17px}.dh .dok{margin-left:auto;visibility:hidden}#det.ed .dok{visibility:visible}
-#dB{padding:4px 16px var(--sb)}#det:not(.tk) .bk{max-width:calc(50vw - 74px)}#det .kv{font-size:16px}#det .pill.big{min-height:50px;font-size:17px}
+#dB{padding:4px 16px var(--sb)}#det.tk #dB{padding-bottom:0}#det:not(.tk) .bk{max-width:calc(50vw - 74px)}#det .kv{font-size:16px}#det .pill.big{min-height:50px;font-size:17px}
 .dT{padding:5px 2px 5px 4px}.dT textarea{font-size:20px;line-height:1.3;padding:9px 0}.dT .star svg{width:23px;height:23px}
 .stp{--vao:48px;padding:0 2px 0 4px}.stp input{height:46px}.stp .ck{width:44px}.stp .ck i{width:19px;height:19px}
 .bx.dk{--vao:50px}.lp{display:flex;align-items:center;min-height:52px;padding-right:4px;color:var(--ink)}.lp.st{color:var(--acc)}.lp.bad.on{color:var(--bad)}.lp>.lpb>svg{color:var(--mute)}.lp.st>.lpb>svg,.lp.on>.lpb>svg{color:var(--acc)}.lp.bad.on>.lpb>svg{color:inherit}
@@ -252,7 +253,7 @@ body{font-family:-apple-system,system-ui,sans-serif}
 #dMore>svg:last-child{width:18px;height:18px;flex:none;margin-right:6px;transition:transform .2s var(--ease)}#dMore[aria-expanded=true]>svg:last-child{transform:rotate(180deg)}#dMore>svg:first-child{stroke-width:3}.lp.st input::placeholder{color:var(--acc)}.lp .ib svg{width:17px;height:17px}
 #det.tk .wds{padding:8px 14px 10px 50px}#det.tk .wds button{height:38px;font-size:13px}
 #det.tk textarea#dN{min-height:92px;font-size:17px;line-height:1.4}
-.dfp{position:sticky;bottom:0;display:flex;align-items:center;flex:none;min-height:50px;margin:auto -16px calc(0px - var(--sb));padding:0 10px var(--sb) 60px;background:var(--bg);color:var(--mute);font-size:13px}.dfp span{flex:1;text-align:center}.dfp button{min-width:50px;min-height:46px;display:grid;place-items:center}.dfp button.arm{padding:0 10px;color:var(--bad);font-weight:600;font-size:14px}.dfp:has(.arm) span{display:none}.dfp:has(.arm){justify-content:flex-end}
+.dfp{position:sticky;bottom:0;display:flex;align-items:center;flex:none;min-height:50px;margin:auto -16px 0;padding:0 10px var(--sb) 60px;background:var(--bg);color:var(--mute);font-size:13px}.dfp span{flex:1;text-align:center}.dfp button{min-width:50px;min-height:46px;display:grid;place-items:center}.dfp button.arm{padding:0 10px;color:var(--bad);font-weight:600;font-size:14px}.dfp:has(.arm) span{display:none}.dfp:has(.arm){justify-content:flex-end}
 .kvb h2{font-size:19px;line-height:1.35}
 /* bảng trượt từ dưới */
 .popw{background:var(--scrim);animation:fd .16s}.ps,.sheet{position:relative}
@@ -1379,7 +1380,7 @@ function oRow(k,ic,t,v,cls){return '<button type="button" class="op'+(cls?' '+cl
 function oBind(map){$('modal').querySelectorAll('[data-k]').forEach(function(b){b.onclick=function(){map[b.dataset.k](b)}})}
 function appSheet(){var dk=document.documentElement.getAttribute('data-gv')==='toi',st=$('sync').textContent;
   openSheet('<h3>Cài đặt<button type="button" data-close>Xong</button></h3><div class="oL"><div class="op">'+g1(P.moon)+'<span>Giao diện</span><div class="seg" role="group" aria-label="Giao diện"><button type="button" data-k="s"'+(dk?'':' class="on"')+' aria-pressed="'+!dk+'" style="min-width:64px">Sáng</button><button type="button" data-k="t"'+(dk?' class="on"':'')+' aria-pressed="'+dk+'" style="min-width:64px">Tối</button></div></div>'+
-    oRow('r',g1(P.bell),'Nhắc việc: email, lịch, việc đã xong',NEXT)+oRow('n',g1('M8 3.500h8a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2zM10.500 17.500h3'),'Thông báo trên điện thoại',NEXT)+(KEY?oRow('l',g1(P.lock),'Khoá lại mật khẩu đang mở'):'')+oRow('b',g1(P.save),'Sao lưu dữ liệu về máy')+
+    oRow('r',g1(P.bell),'Nhắc qua email, lịch',NEXT)+oRow('n',g1('M8 3.500h8a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2zM10.500 17.500h3'),'Thông báo trên điện thoại',NEXT)+(KEY?oRow('l',g1(P.lock),'Khoá lại mật khẩu đang mở'):'')+oRow('b',g1(P.save),'Sao lưu dữ liệu về máy')+
     '<a class="op" href="nhap.html">'+g1(P.adm)+'<span>Quản trị tài khoản và dữ liệu</span>'+NEXT+'</a><div class="op">'+g1(P.sync)+'<span>Đồng bộ</span><em>'+esc(st)+'</em></div>'+(window.NTM_THU?oRow('z',g1(P.stp),'Bản thử: dữ liệu và mất mạng',NEXT):'')+'</div>');
   function th(k){return function(){if((document.documentElement.getAttribute('data-gv')==='toi')!==k)$('thmBtn').click();tcP();$('modal').querySelectorAll('.seg [data-k]').forEach(function(b){var o=(b.dataset.k==='t')===k;b.classList.toggle('on',o);b.setAttribute('aria-pressed',o)})}}
   oBind({s:th(false),t:th(true),r:function(){closeSheet();remindSheet()},n:function(){closeSheet();tbSheet()},z:function(){closeSheet();NTM_THU.bang()},l:function(){closeSheet();$('lockBtn').click()},b:function(){closeSheet();$('bkBtn').click()}})}
