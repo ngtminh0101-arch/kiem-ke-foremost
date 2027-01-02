@@ -940,7 +940,7 @@ function stripHtml(open){var T=TODAY(),b=pLocal(T),h='<div class="card strip" ro
 function calHtml(open){var T=TODAY(),m=S.month||pLocal((S.day||T).slice(0,8)+'01'),y=m.getFullYear(),mo=m.getMonth(),n=dim(y,mo);S.month=m;
   var h='<div class="card cal"><div class="calh"><button type="button" class="ib" data-mon="-1" aria-label="Tháng trước">'+g1(P.back)+'</button><b>Tháng '+(mo+1)+'/'+y+'</b><button type="button" class="ib" data-mon="1" aria-label="Tháng sau">'+g1(P.next)+'</button></div><div class="cg">'+['T2','T3','T4','T5','T6','T7','CN'].map(function(x){return '<span>'+x+'</span>'}).join('')+new Array((new Date(y,mo,1).getDay()+6)%7+1).join('<span></span>');
   for(var i=1;i<=n;i++){var s=y+'-'+pad2(mo+1)+'-'+pad2(i),a=open.filter(function(t){return t.due===s}),on=s===S.day;
-    h+='<button type="button" data-sd="'+s+'" class="'+(s===T?'t ':'')+(a.length?'h ':'')+(on?'on':'')+'" aria-pressed="'+on+'" aria-label="'+d(s)+(a.length?', '+a.length+' việc':'')+'">'+i+dotI(on&&a.length,!a.length?'transparent':s<T||(mode()!=='phone'&&a.some(function(t){return t.important}))?'var(--bad)':'var(--acc)')+'</button>'}
+    h+='<button type="button" data-sd="'+s+'" class="'+(s===T?'t ':'')+(a.length?'h ':'')+(on?'on':'')+'" aria-pressed="'+on+'" aria-label="'+d(s)+(a.length?', '+a.length+' việc':'')+'">'+i+dotI(on&&a.length,!a.length?'transparent':s<T?'var(--bad)':'var(--acc)')+'</button>'}
   return h+'</div></div>'}
 var TF=[['all','Tất cả'],['important','Quan trọng'],['recurring','Định kỳ'],['adhoc','Phát sinh']];
 function vTodo(c){
