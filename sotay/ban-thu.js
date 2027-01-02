@@ -76,10 +76,15 @@
       'todos/t2': T('co_b', 'Nộp BHXH tháng này', 3, { repeat: M, kind: 'recurring' }),
       'todos/t3': T('co_c', 'Kiểm kê kho', 12), 'todos/t4': T('', 'In sổ quỹ', null),
       'todos/t5': T('co_a', 'Gửi bảng lương cho giám đốc duyệt', 0, { done: true, doneAt: N(0) }),
+      'todos/t6': T('co_a', 'Nộp tờ khai thuế GTGT tháng này', 18, { repeat: M, kind: 'recurring', important: true, remindAt: D(15) + 'T08:00' }),
+      'todos/t7': T('co_a', 'Đối chiếu số dư ngân hàng', -2), 'todos/t8': T('co_a', 'Lập báo cáo tài chính năm và thuyết minh gửi kiểm toán độc lập cùng ban giám đốc', 75, { steps: [{ id: 's1', title: 'Khoá sổ', done: false }] }),
+      'todos/t9': T('co_b', 'Kiểm tra hợp đồng thuê cửa hàng', 40), 'todos/t10': T('co_a', 'Gia hạn chữ ký số', 400),
       'issues/gs_1': V(1, '1', 'Đối chiếu công nợ nhà cung cấp', 'Đang làm', { level: 'Cao', due: D(5), ask: 'Lập biên bản với từng bên', parent: true }),
       'issues/gs_2': V(2, '1.1', 'Nhà cung cấp A lệch số dư', 'Chờ phản hồi', { cha: 'Đối chiếu công nợ nhà cung cấp', amount: 15000000, ask: 'Chọn cách xử lý khoản lệch', info: 'Bên bán ghi thiếu một phiếu trả hàng' }),
       'issues/gs_3': V(3, '1.2', 'Nhà cung cấp B chưa gửi biên bản', 'Chờ tài liệu', { cha: 'Đối chiếu công nợ nhà cung cấp', due: D(-2) }),
       'issues/gs_4': V(4, '2', 'Bổ sung hợp đồng thuê kho', 'Chưa làm', { level: 'Vừa' }),
+      'issues/gs_6': V(5, '4', 'Thu hồi công nợ khách hàng quá hạn trên một trăm tám mươi ngày của các hợp đồng phân phối khu vực miền Trung', 'Đang làm', { due: D(30), amount: 128456789000, parent: true }),
+      'issues/gs_7': V(6, '4.1', 'Khách hàng chưa xác nhận số dư cuối năm dù đã gửi công văn ba lần', 'Chờ phản hồi', { cha: 'Thu hồi công nợ khách hàng quá hạn trên một trăm tám mươi ngày của các hợp đồng phân phối khu vực miền Trung', amount: 98456789000, due: D(-12) }),
       'issues/gs_5': V(9, '3', 'Nộp lệ phí chữ ký số', 'Đã xong', { result: 'Đã nộp' }),
       'meta/sheet': { mau: true, at: N(0), ten: 'Bảng mẫu', tabs: [] }
     };
