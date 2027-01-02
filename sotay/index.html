@@ -160,6 +160,8 @@ body{font-family:-apple-system,system-ui,sans-serif}
 /* không màn nào được trượt ngang: chỉ cuộn dọc, chữ dài thì xuống dòng */
 .scr,.psb,.sheet{overflow-x:hidden;overflow-y:auto}#main,#nav,#det,#app{max-width:100%}.pill,.sgr>div,.lpb .v,.pk,.row .mt,.brand h1,.gh small,.kv b,.psh b,.sheet h3{overflow-wrap:anywhere}.pill{white-space:normal;max-width:100%;text-align:left}.pill em,.tag,.ci,.pk svg,.row .amt{flex:none}.big{text-align:center}
 #app.anim :is(#nav,#main){transition:transform .32s var(--ease),visibility 0s}
+/* đang kéo màn theo ngón tay: bỏ hiệu ứng tự chạy và lớp mờ để máy vẽ nhẹ */
+#nav,#main,#det{will-change:transform}#app.keo :is(#nav,#main,#det){transition:none}#app.keo #nav{visibility:visible!important}#app.keo .tb::before,#app.keo #addb,#app.keo #addc{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 /* màn Danh sách */
 #nav{z-index:1;padding:env(safe-area-inset-top) 0 0;background:var(--pg);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;transform:translateX(-24%);visibility:hidden}
 #app.anim #nav{transition:transform .32s var(--ease),visibility 0s .32s}
@@ -1295,7 +1297,7 @@ function togDay(id){var t=TODO[id];if(t)patchTodo(id,{myDay:t.myDay===TODAY()?nu
   function blk(){SW.block=true;setTimeout(function(){SW.block=false},90)}
   box.addEventListener('touchstart',function(e){if(mode()!=='phone')return;var p=e.touches[0],row=e.target.closest('.tsw'),tap=e.target.closest('.tac');
     if(SWO&&SWO!==row){swShut();blk();SW.block=true;setTimeout(function(){SW.block=false},350);s=null;return}
-    if(!row||tap||e.touches.length>1||p.clientX<22){s=null;return}
+    if(!row||tap||e.touches.length>1||p.clientX<(LUI?27:22)){s=null;return}
     s={row:row,x:p.clientX,y:p.clientY,b:SWO===row?(row.classList.contains('sw-l')?132:-66):0,dx:0,lock:null}},{passive:true});
   box.addEventListener('touchmove',function(e){if(!s)return;var p=e.touches[0],dx=p.clientX-s.x,dy=p.clientY-s.y;
     if(s.lock===null&&(Math.abs(dx)>10||Math.abs(dy)>10))s.lock=Math.abs(dx)>Math.abs(dy)?'x':'y';if(s.lock!=='x')return;
@@ -1376,6 +1378,7 @@ function detP(o,n){var e=$('det');if(mode()!=='phone'){clearTimeout(_dO);_dO=0;e
   if(o){clearTimeout(_dO);_dO=0;e.classList.remove('out');e.classList.toggle('tk',S.sel.k==='task');$('dKt').textContent=S.srch?'Kết quả tìm':nameP();$('dN0').hidden=S.sel.k==='task';return false}
   if(e.hidden||CALM.matches||_dO)return !!_dO;
   if(document.activeElement&&e.contains(document.activeElement))document.activeElement.blur();
+  if(NOA){e.classList.remove('ed');return false}
   e.classList.add('out');_dO=setTimeout(function(){_dO=0;e.classList.remove('out','ed');if(!S.sel)rDet0()},250);return true}
 function rDet0(){$('det').hidden=true;_sk='';$('dB').innerHTML='';$('dB')._h=''}
 function detTaskP(t){var T=TODAY(),k=tKind(t),r=t.repeat||{type:'none'},ds=(r.daysOfWeek||[]).map(Number),iv=Number(r.interval)||1,rm=t.remindAt||'',late=!t.done&&t.due&&t.due<T,md=t.myDay===T,note='';
@@ -1483,12 +1486,40 @@ function dragShut(el,shut){var s=null;
   el.addEventListener('touchend',end);el.addEventListener('touchcancel',end)}
 
 /* ---------- Vuốt từ mép trái hoặc nút quay lại của điện thoại: lùi đúng một màn ---------- */
-var HD=0,HOFF=false;
+/* iPhone, app mở từ màn hình chính: app tự kéo màn theo ngón tay, không ghi lịch sử nên máy không chèn hiệu ứng lùi của nó vào nữa.
+   iPhone, mở trong Safari: máy tự trượt màn khi vuốt, app chỉ đổi màn ngay, không trượt thêm lần thứ hai. */
+var IOS=/iPhone|iPod|iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),LUI=IOS&&daCai(),NOA=false;
+function khongTruot(f){var a=$('app');a.classList.remove('anim');NOA=true;try{f()}finally{NOA=false}void a.offsetWidth;requestAnimationFrame(function(){requestAnimationFrame(function(){a.classList.add('anim')})})}
+function luiMot(){if(POP)popShut();else if(!$('modal').hidden)closeSheet();else if(S.sel)closeDet();else if(S.srch){S.srch=false;S.q='';$('q').value='';render()}else go(S.view==='late'?'home':'cos')}
+var HD=0,HOFF=LUI;
 function hDepth(){return mode()!=='phone'?0:(S.view!=='cos'||S.srch?1:0)+(S.view==='late'?1:0)+(S.sel?1:0)+($('modal').hidden?0:1)+(POP?1:0)}
 function histSync(){if(HOFF)return;var w=hDepth();try{while(HD<w){history.pushState({d:HD+1},'');HD++}}catch(e){HOFF=true}}
 addEventListener('popstate',function(e){if(HOFF||mode()!=='phone')return;HD=(e.state&&e.state.d)||0;
   if(!hDepth()){if(HD>0)history.back();return}
-  if(POP)popShut();else if(!$('modal').hidden)closeSheet();else if(S.sel)closeDet();else if(S.srch){S.srch=false;S.q='';$('q').value='';render()}else go(S.view==='late'?'home':'cos')});
+  if(IOS||e.hasUAVisualTransition)khongTruot(luiMot);else luiMot()});
+/* kéo từ mép trái: màn trên đi theo ngón tay, màn dưới nhích theo; thả quá nửa hoặc hất nhanh thì lùi, không thì trả lại */
+(function(){if(!LUI)return;var A=$('app'),s=null,ban=false,chan=history.length>1;
+  function dat(x){var w=innerWidth;s.el.style.transform='translate3d('+x+'px,0,0)';if(s.duoi)s.duoi.style.transform='translate3d('+(-24*(1-x/w))+'%,0,0)'}
+  document.addEventListener('touchstart',function(e){if(s||ban||mode()!=='phone'||e.touches.length>1||!hDepth())return;var t=e.touches[0];if(t.clientX>26)return;
+    var theo=!POP&&$('modal').hidden&&(S.sel||(!S.srch&&S.view!=='late'));
+    s={x:t.clientX,y:t.clientY,dx:0,k:null,t0:e.timeStamp,v:0,lx:t.clientX,lt:e.timeStamp,el:theo?$(S.sel?'det':'main'):null,duoi:theo&&!S.sel?$('nav'):null,dich:e.target};
+    if(chan)e.preventDefault()},{passive:false,capture:true});
+  document.addEventListener('touchmove',function(e){if(!s)return;var t=e.touches[0],dx=t.clientX-s.x,dy=t.clientY-s.y;
+    if(s.k===null){if(Math.abs(dx)<6&&Math.abs(dy)<6)return;s.k=dx>Math.abs(dy);if(s.k&&s.el){A.classList.add('keo');s.x=t.clientX;dx=0}else if(!s.k&&!chan){s=null;return}}
+    if(!s.k){var c=s.dich.closest&&s.dich.closest('.scr,.sheet,.psb');if(c)c.scrollTop-=t.clientY-(s.ly==null?s.y:s.ly);s.ly=t.clientY;return}
+    e.preventDefault();e.stopPropagation();s.dx=Math.max(0,dx);var d=e.timeStamp-s.lt;if(d>0){s.v=.6*(t.clientX-s.lx)/d+.4*s.v;s.lx=t.clientX;s.lt=e.timeStamp}
+    if(s.el){if(!s.raf)s.raf=requestAnimationFrame(function(){if(s){s.raf=0;dat(s.dx)}})}},{passive:false,capture:true});
+  function tha(e){if(!s)return;var o=s,w=innerWidth,di=o.k&&e.type==='touchend'&&(o.dx>w*.42||(o.v>.35&&o.dx>24));
+    if(o.raf)cancelAnimationFrame(o.raf);
+    if(o.k===null){s=null;if(chan&&e.type==='touchend'){var b=o.dich.closest&&o.dich.closest('button,a,input,textarea,label');if(b){b.focus&&b.focus({preventScroll:true});b.click()}}return}
+    if(!o.k){s=null;return}
+    e.stopPropagation();SW.block=true;setTimeout(function(){SW.block=false},90);
+    if(!o.el){s=null;if(di)luiMot();return}
+    ban=true;dat(o.dx);void o.el.offsetWidth;var ms=Math.round(Math.min(280,Math.max(120,(di?w-o.dx:o.dx)/Math.max(.9,Math.abs(o.v)))));
+    [o.el,o.duoi].forEach(function(x){if(x)x.style.transition='transform '+ms+'ms cubic-bezier(.25,.8,.4,1)'});dat(di?w+12:0);s=null;
+    setTimeout(function(){function don(){[o.el,o.duoi].forEach(function(x){if(x)x.style.transition=x.style.transform=''});A.classList.remove('keo')}
+      khongTruot(function(){if(di)luiMot();don()});ban=false},ms+20)}
+  document.addEventListener('touchend',tha,true);document.addEventListener('touchcancel',tha,true)})();
 
 /* ---------- Bàn phím: thu app vừa phần màn hình còn thấy ---------- */
 (function(){var v=window.visualViewport,r=document.documentElement.style;if(!v)return;
