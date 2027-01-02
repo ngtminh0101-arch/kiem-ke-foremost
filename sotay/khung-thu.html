@@ -4,7 +4,7 @@
 <script>
 if(/--/.test(location.hostname)){(async function(){
 var W=function(m){return new Promise(function(r){setTimeout(r,m)})},q=new URLSearchParams(location.search),o=document.getElementById('o'),k=document.getElementById('k'),out=[];
-localStorage.setItem('ntm_mau','1');
+await W(2500);localStorage.setItem('ntm_mau','1');
 async function mo(w,h){var f=document.createElement('iframe');f.width=w;f.height=h;f.setAttribute('aria-hidden','true');f.src='./?'+(q.get('ios')?'ios=1&':'')+'k='+Math.random();k.appendChild(f);await new Promise(function(r){f.onload=r});await W(900);return f}
 if(q.get('moi')){['ntm_mau_db','ntm_gap','stkt_ui'].forEach(function(x){localStorage.removeItem(x)});Object.keys(localStorage).forEach(function(x){if(x.indexOf('ntm_hop_')===0)localStorage.removeItem(x)});
  var f0=await mo(390,300);f0.contentWindow.ST.net;f0.contentWindow.eval("DB.doc('companies/co_d').set({name:'CÔNG TY TNHH MỘT THÀNH VIÊN XUẤT NHẬP KHẨU VÀ PHÂN PHỐI NÔNG SẢN TÂY NGUYÊN HÙNG VƯƠNG',short:'Nông sản xuất khẩu Tây Nguyên Hùng Vương',mst:'0100000004-001',cqt:'Thuế cơ sở 12 thành phố Hà Nội',order:4})");
@@ -23,5 +23,5 @@ for(var g of gv)for(var w of ws)for(var v of ds){var f=await mo(w,H),c=f.content
  var goc=v==='cos'?D.getElementById('nav'):D.getElementById('main');goc.querySelectorAll('.op1,.op1 *,.nav,.nav *,h1,.pill,.seg button,.ib').forEach(function(e){if(!e.offsetParent||e.closest('svg'))return;var b=e.getBoundingClientRect();if(b.width&&(b.right>w+.5||b.left<-.5))r.push((e.className||e.tagName)+' '+Math.round(b.left)+'..'+Math.round(b.right)+' '+e.textContent.slice(0,20))});
  goc.querySelectorAll('.pr').forEach(function(e){var a=e.getBoundingClientRect(),m=e.previousElementSibling.getBoundingClientRect();if(m.right>a.left+1)r.push('chồng '+e.textContent)});
  var hs=[].map.call(goc.querySelectorAll('.row,.nav'),function(e){return e.offsetHeight});out.push(g+' '+w+' '+v+': '+(r.length?r.join(' | '):'không tràn')+' | cao hàng '+Math.min.apply(0,hs)+'-'+Math.max.apply(0,hs)+(v[1]===':'?' | danh sách bắt đầu ở '+Math.round(D.getElementById('lst').getBoundingClientRect().top):''));var nho=[];D.querySelectorAll('button,a,input:not([type=hidden])').forEach(function(e){if(!e.offsetParent)return;var b=e.getBoundingClientRect(),z=getComputedStyle(e);if(z.visibility==='hidden'||!b.width||b.bottom<0||b.top>H)return;if(b.height<40||b.width<34)nho.push((e.id||Object.keys(e.dataset)[0]||e.className||e.tagName)+' '+Math.round(b.width)+'x'+Math.round(b.height))});if(nho.length)out.push('   nhỏ: '+nho.filter(function(x,i,a){return a.indexOf(x)===i}).slice(0,14).join(', '));o.textContent=out.join('\n');if(q.get('an'))f.remove()}
-document.getElementById('x').textContent='XONG'})()}
+document.getElementById('x').textContent='XO'+'NG'})()}
 </script></html>
