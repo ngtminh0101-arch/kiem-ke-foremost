@@ -13,6 +13,8 @@
  */
 var BANG = '';            /* mã bảng (đoạn giữa /d/ và /edit). Không đưa mã thật vào kho mã. */
 var GOC = 'thu';          /* 'thu' = dữ liệu bản thử, 'main' = app thật */
+/* mục lấy từ bảng nằm ở ngăn riêng trên app thật, để bộ đồng bộ Vấn đề cũ (DongBoVanDe) không đọc nhầm hay ghi chồng */
+var NGAN = GOC === 'main' ? 'bang' : 'issues';
 var BO_TAB = ['Mẫu'];     /* tab không phải công ty */
 
 var DU_AN = 'kiemke-foremost';
@@ -25,9 +27,26 @@ function caiDat() {
   goCaiDat();
   vapid_();
   ScriptApp.newTrigger('chay').timeBased().everyMinutes(5).create();
-  if (BANG) ScriptApp.newTrigger('khiSuaBang').forSpreadsheet(BANG).onEdit().create();
+  if (BANG && bangBat_()) ScriptApp.newTrigger('khiSuaBang').forSpreadsheet(BANG).onEdit().create();
   chay();
-  Logger.log('Đã cài xong. Mở lại app, vào Cài đặt > Thông báo trên điện thoại.');
+  Logger.log('Đã cài xong. Nối bảng: ' + (bangBat_() ? 'bật' : 'chưa bật') + '. Mở lại app, vào Cài đặt > Thông báo trên điện thoại.');
+}
+/* App thật: cài xong thì chỉ thông báo chạy; nối bảng bật riêng bằng batBang sau khi đã xem số dòng ở xemTruoc */
+function bangBat_() { return GOC !== 'main' || PropertiesService.getScriptProperties().getProperty('bangBat') === '1'; }
+function batBang() { PropertiesService.getScriptProperties().setProperty('bangBat', '1'); caiDat(); }
+function tatBang() { PropertiesService.getScriptProperties().setProperty('bangBat', '0'); caiDat(); }
+
+/* Đếm trước, KHÔNG ghi gì vào bảng hay app: chạy hàm này, xem nhật ký, rồi mới chạy caiDat */
+function xemTruoc() {
+  var ss = SpreadsheetApp.openById(BANG), cos = dsach_('companies'), cu = {}; dsach_(NGAN).forEach(function (x) { if (x.src === 'gs') cu[x.id] = x; });
+  var kq = { ngan: NGAN, bang: ss.getName(), dangCoTrongApp: Object.keys(cu).length, mucCuTrongApp: NGAN === 'issues' ? 0 : dsach_('issues').length, tabs: [] };
+  var tabs = ss.getSheets().filter(function (s) { return BO_TAB.indexOf(s.getName()) < 0 && !s.isSheetHidden(); }).map(docTab_).filter(Boolean), ma = maDong_(ss, tabs);
+  tabs.forEach(function (t) {
+    var k = kd_(t.ten), c = cos.filter(function (c) { return [c.short, c.name].some(function (n) { n = kd_(n); return n && (n === k || (' ' + n + ' ').indexOf(' ' + k + ' ') >= 0); }); }), g = ma[t.sh.getSheetId()], co = 0, oDoi = 0;
+    t.dong.forEach(function (r) { var x = cu[g[r.dong]]; if (!x) return; co++; ['status', 'decision'].forEach(function (z) { var b = x.base || {}; if (String(x[z] || '') !== String(b[z] || '') && r[z] === String(b[z] || '')) oDoi++; }); });
+    kq.tabs.push({ ten: t.ten, soViec: t.dong.length, themVaoApp: t.dong.length - co, oSeGhiVaoBang: oDoi, khopCongTy: c.length === 1 });
+  });
+  Logger.log(JSON.stringify(kq)); return kq;
 }
 function goCaiDat() { ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); }); }
 
@@ -35,8 +54,8 @@ function chay() {
   var k = LockService.getScriptLock(); if (!k.tryLock(20000)) return;
   try {
     donHenGio_();
-    phan_('meta/sheet', function () { return BANG ? noiBang_(false) : { err: 'Chưa điền mã bảng.' }; });
     phan_('meta/push', function () { return guiNhac_(true); });
+    if (bangBat_()) phan_('meta/sheet', function () { return BANG ? noiBang_(false) : { err: 'Chưa điền mã bảng.' }; });
   } finally { k.releaseLock(); }
 }
 /* Trình kích hoạt một lần, đặt đúng giờ nhắc */
@@ -45,6 +64,7 @@ function henGio() {
   try { phan_('meta/push', function () { return guiNhac_(false); }); } finally { k.releaseLock(); }
 }
 function khiSuaBang() {
+  if (!bangBat_()) return;
   Utilities.sleep(2500); /* đợi mã sẵn có của bảng dời dòng xong */
   var k = LockService.getScriptLock(); if (!k.tryLock(15000)) return;
   try {
@@ -113,6 +133,14 @@ function sua_(path, o, luc) {
   if (luc && (r.c === 400 || r.c === 404 || r.c === 409 || r.c === 412)) return false;
   throw new Error('Ghi ' + path + ' lỗi ' + r.c + ': ' + r.t.slice(0, 160));
 }
+/* Thêm nhiều tài liệu mới trong một lời gọi (tối đa 400 một lượt) */
+function themLoat_(ds) {
+  for (var i = 0; i < ds.length; i += 400) {
+    var w = ds.slice(i, i + 400).map(function (x) { return { update: { name: NEN.replace(/^https:\/\/firestore.googleapis.com\/v1\//, '') + '/' + x[0], fields: raV(x[1]).mapValue.fields }, currentDocument: { exists: false } }; });
+    var r = goi_(NEN.replace(/\/st_root\/.*$/, '') + ':commit', { method: 'post', contentType: 'application/json', payload: JSON.stringify({ writes: w }) });
+    if (r.c !== 200) throw new Error('Thêm mục mới lỗi ' + r.c + ': ' + r.t.slice(0, 160));
+  }
+}
 function xoa_(path) { goi_(NEN + '/' + path, { method: 'delete' }); }
 
 /* ==================== Phần 1: nối bảng ==================== */
@@ -154,6 +182,7 @@ function link_(r) {
 }
 /* Mã dòng nằm ẩn trong bảng (developer metadata): đi theo dòng khi dời, sắp xếp hay đổi tên việc, không thêm cột nào */
 function maDong_(ss, tabs) {
+  var nhanh = maNhanh_(tabs); if (nhanh) return nhanh;
   var map = {}, co = {}; tabs.forEach(function (t) { map[t.sh.getSheetId()] = {}; });
   ss.createDeveloperMetadataFinder().withKey(KHOA_DONG).find().forEach(function (md) {
     var l = md.getLocation(), r = l && l.getRow(); if (!r) return;
@@ -164,11 +193,38 @@ function maDong_(ss, tabs) {
   });
   return map;
 }
+/* Cách nhanh: dịch vụ Sheets trả mọi mã trong một lời gọi. Có mã trùng hoặc chưa bật dịch vụ thì trả null, để cách chậm dọn. */
+function maNhanh_(tabs) {
+  if (typeof Sheets === 'undefined') return null;
+  try {
+    var map = {}, co = {}, sai = false; tabs.forEach(function (t) { map[t.sh.getSheetId()] = {}; });
+    var r = Sheets.Spreadsheets.DeveloperMetadata.search({ dataFilters: [{ developerMetadataLookup: { metadataKey: KHOA_DONG } }] }, BANG);
+    (r.matchedDeveloperMetadata || []).forEach(function (x) {
+      var d = x.developerMetadata, l = d.location && d.location.dimensionRange; if (!l || l.dimension !== 'ROWS') return;
+      var g = l.sheetId || 0, v = String(d.metadataValue).split(':'), so = (l.startIndex || 0) + 1; if (!map[g]) return;
+      if (v[0] !== String(g) || co[v[1]] || map[g][so]) { sai = true; return; }
+      co[v[1]] = 1; map[g][so] = v[1];
+    });
+    return sai ? null : map;
+  } catch (e) { Logger.log('Đọc mã dòng nhanh không được: ' + (e && e.message || e)); return null; }
+}
+/* Gắn nhiều mã trong một lời gọi; không được thì gắn từng dòng */
+function ganLoat_(ds) {
+  if (!ds.length) return;
+  if (ds.length > 3 && typeof Sheets !== 'undefined') try {
+    SpreadsheetApp.flush();
+    Sheets.Spreadsheets.batchUpdate({ requests: ds.map(function (x) { var g = x.t.sh.getSheetId();
+      return { createDeveloperMetadata: { developerMetadata: { metadataKey: KHOA_DONG, metadataValue: g + ':' + x.id, visibility: 'DOCUMENT', location: { dimensionRange: { sheetId: g, dimension: 'ROWS', startIndex: x.so - 1, endIndex: x.so } } } } }; }) }, BANG);
+    return;
+  } catch (e) { Logger.log('Gắn mã theo loạt không được: ' + (e && e.message || e)); if (Object.keys(maDongCham_(ds)).length) return; }
+  ds.forEach(function (x) { ganMa_(x.t, x.so, x.id); });
+}
+function maDongCham_(ds) { var n = maNhanh_(ds.map(function (x) { return x.t; })), o = {}; if (n) ds.forEach(function (x) { if (n[x.t.sh.getSheetId()][x.so] === x.id) o[x.id] = 1; }); return o; }
 function ganMa_(t, so, id) { t.sh.getRange(so + ':' + so).addDeveloperMetadata(KHOA_DONG, t.sh.getSheetId() + ':' + id, SpreadsheetApp.DeveloperMetadataVisibility.DOCUMENT); }
 
 function noiBang_(ep) {
   var ss = SpreadsheetApp.openById(BANG), P = PropertiesService.getScriptProperties(), kq = { url: ss.getUrl(), ten: ss.getName() };
-  var moc = P.getProperty('appMoc') || '', app = loc_('issues', [['appAt', 'GREATER_THAN', moc]]);
+  var moc = P.getProperty('appMoc') || '', app = loc_(NGAN, [['appAt', 'GREATER_THAN', moc]]);
   /* mỗi giờ so lại toàn bộ một lần, phòng khi đồng hồ điện thoại chạy lệch */
   var gio = Utilities.formatDate(new Date(), MUI, 'yyyyMMddHH'); if (P.getProperty('bangGio') !== gio) ep = true;
   for (var vong = 0; vong < 4; vong++) {
@@ -190,7 +246,7 @@ function bam_(x) { return Utilities.base64Encode(Utilities.computeDigest(Utiliti
 /* Một vòng: so từng ô Trạng thái, Phản hồi với lần đồng bộ trước. Trả về true nếu có ghi vào bảng (cần đọc lại). */
 function motVong_(ss, tabs) {
   var ma = maDong_(ss, tabs), cu = {}, dung = {}, cos = dsach_('companies'), ghi = false, nay = new Date().toISOString();
-  dsach_('issues').forEach(function (x) { if (x.src === 'gs') cu[x.id] = x; });
+  dsach_(NGAN).forEach(function (x) { if (x.src === 'gs') cu[x.id] = x; });
   tabs.forEach(function (t) {
     var k = kd_(t.ten), c = cos.filter(function (c) { return [c.short, c.name].some(function (n) { n = kd_(n); return n && (n === k || (' ' + n + ' ').indexOf(' ' + k + ' ') >= 0); }); });
     t.mst = c.length === 1 ? String(c[0].mst || '').replace(/[^0-9]/g, '') : ''; t.cty = c.length === 1 ? c[0].id : '';
@@ -200,14 +256,16 @@ function motVong_(ss, tabs) {
   tabs.forEach(function (t) {
     var g = t.sh.getSheetId(), mo = Object.keys(cu).map(function (id) { return cu[id]; }).filter(function (x) { return x.gid === g && !dung[x.id]; });
     if (!t.dong.length && mo.length) throw new Error('Tab "' + t.ten + '" đang trống, chưa đồng bộ để tránh mất việc.');
+    var gan = [];
     t.dong.forEach(function (r) {
       if (r.id) return;
       /* dòng mất mã (bị cắt dán sang chỗ khác): nhận lại theo tên việc và việc chính */
       var h = mo.filter(function (x) { return !dung[x.id] && kd_(x.problem) === kd_(r.problem) && kd_(x.cha) === kd_(r.parent); })[0] || mo.filter(function (x) { return !dung[x.id] && kd_(x.problem) === kd_(r.problem); })[0];
-      r.id = h ? h.id : 'gs_' + Utilities.getUuid().replace(/-/g, '').slice(0, 12); dung[r.id] = 1; ganMa_(t, r.dong, r.id);
+      r.id = h ? h.id : 'gs_' + Utilities.getUuid().replace(/-/g, '').slice(0, 12); dung[r.id] = 1; gan.push({ t: t, so: r.dong, id: r.id });
     });
+    ganLoat_(gan);
     var theoTen = {}; t.dong.forEach(function (r) { if (!r.parent) theoTen[kd_(r.problem)] = theoTen[kd_(r.problem)] || r.id; });
-    var doiTT = [];
+    var doiTT = [], themMoi = [];
     t.dong.forEach(function (r, i) {
       var x = cu[r.id], b = x && x.base || {}, moi = { src: 'gs', gid: g, tab: t.ten, company: t.mst, cty: t.cty, tt: r.tt, ord: i, duoi: r.duoi, problem: r.problem, cha: r.parent, parent: r.parent ? theoTen[kd_(r.parent)] || '' : '', level: r.level, due: r.due, ask: r.ask, amount: r.amount, info: r.info, result: r.result, photo: r.photo, updated: r.updated, gone: false };
       var base = { status: b.status == null ? r.status : b.status, decision: b.decision == null ? r.decision : b.decision }, lech = null, ra = {};
@@ -232,15 +290,17 @@ function motVong_(ss, tabs) {
       var khac = {}; Object.keys(moi).forEach(function (k) { if (!x || JSON.stringify(x[k] === undefined ? null : x[k]) !== JSON.stringify(moi[k] === undefined ? null : moi[k])) khac[k] = moi[k]; });
       if (Object.keys(khac).length) {
         khac.syncedAt = nay;
+        if (!x) { themMoi.push([NGAN + '/' + r.id, khac]); return; }
         var dung2 = x && ('status' in khac || 'decision' in khac || 'lech' in khac);
-        if (!sua_('issues/' + r.id, khac, dung2 ? x._luc : '')) { /* app vừa đổi tiếp: không đè, chỉ ghi nhận phần đã vào bảng */
+        if (!sua_(NGAN + '/' + r.id, khac, dung2 ? x._luc : '')) { /* app vừa đổi tiếp: không đè, chỉ ghi nhận phần đã vào bảng */
           delete khac.status; delete khac.decision; delete khac.lech;
           khac.base = {}; ['status', 'decision'].forEach(function (k) { khac.base[k] = ra[k] ? base[k] : b[k] == null ? '' : b[k]; });
-          sua_('issues/' + r.id, khac); ghi = true;
+          sua_(NGAN + '/' + r.id, khac); ghi = true;
         }
       }
     });
-    mo.forEach(function (x) { if (!dung[x.id] && !x.gone) sua_('issues/' + x.id, { gone: true, syncedAt: nay }); });
+    themLoat_(themMoi);
+    mo.forEach(function (x) { if (!dung[x.id] && !x.gone) sua_(NGAN + '/' + x.id, { gone: true, syncedAt: nay }); });
     if (doiTT.length && doiNhom_(t, doiTT)) ghi = true;
   });
   return ghi;
