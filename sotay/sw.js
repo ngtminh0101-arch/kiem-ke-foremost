@@ -5,7 +5,7 @@
  * - Không đụng tới trang quản trị nhap.html, đường đăng nhập /__/ và các lời gọi Google API.
  */
 'use strict';
-var KHO = 'ntm-vo-5', GOC = new URL('./', self.location).href;
+var KHO = 'ntm-vo-6', GOC = new URL('./', self.location).href;
 function luu(req, res) { if (!res || !res.ok) return res; var ban = res.clone(); return caches.open(KHO).then(function (c) { return c.put(req, ban); }).then(function () { return res; }, function () { return res; }); }
 function lay(u) { return fetch(new Request(u, { mode: new URL(u).origin === self.location.origin ? 'same-origin' : 'cors', credentials: 'same-origin', cache: 'no-cache' })).then(function (r) { if (!r.ok) throw r.status; return r; }); }
 function napDau() {

@@ -7,14 +7,14 @@
 <script>(function(){var t='';try{t=localStorage.getItem('st_gv')||''}catch(e){}document.documentElement.setAttribute('data-gv',/toi$/.test(t)?'toi':'sang')})()</script>
 <title>Notebook TM - Quản trị dữ liệu</title>
 <style>
-:root{--ink:#1D2126;--mut:#555C65;--line:rgba(29,33,38,.1);--bg:#DFE2E6;--card:rgba(255,255,255,.46);--row:#F8F9FA;--acc:#2F5F8C;--acci:#fff;--edge:rgba(255,255,255,.95);--rim:rgba(29,33,38,.07);color-scheme:light}
-html[data-gv=toi]{--ink:#ECEEF0;--mut:#A9AFB7;--line:rgba(255,255,255,.1);--bg:#17191C;--card:rgba(255,255,255,.07);--row:rgba(255,255,255,.1);--acc:#9CC3E6;--acci:#14181C;--edge:rgba(255,255,255,.26);--rim:rgba(0,0,0,.35);color-scheme:dark}
+:root{--ink:#111113;--mut:#63636A;--line:#E2E2E8;--bg:#F2F2F7;--card:#fff;--row:rgba(118,118,128,.12);--segb:#fff;--acc:#1767BE;--acci:#fff;color-scheme:light}
+html[data-gv=toi]{--ink:#F5F5F7;--mut:#A1A1A8;--line:#36363A;--bg:#161618;--card:#232326;--row:rgba(118,118,128,.28);--segb:#5B5B60;--acc:#6FB1F5;--acci:#06192E;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Lexend,system-ui,sans-serif}
 main{max-width:720px;margin:0 auto;padding:16px}
 h1{font-size:22px;margin:0 0 8px}
 h2{font-size:16px;margin:0 0 8px}
-section{background:var(--card);-webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15);box-shadow:0 0 0 .5px var(--rim),inset 1.5px 1.5px 1px -1px var(--edge),inset -1.5px -1.5px 1px -1px var(--edge);border-radius:13px;padding:16px;margin:0 0 12px}
+section{background:var(--card);border-radius:11px;padding:16px;margin:0 0 14px}
 p{margin:0 0 8px}
 .mut{color:var(--mut)}
 button,.fbtn{border:0;border-radius:10px;background:var(--acc);color:var(--acci);font:600 13px/1.4 Lexend,system-ui,sans-serif;min-height:42px;padding:11px 14px;cursor:pointer}
@@ -23,9 +23,9 @@ button:disabled{opacity:.5;cursor:default}
 input[type=email]{font:inherit;font-size:16px;color:inherit;min-height:42px;padding:0 13px;border:0;border-radius:10px;min-width:0;background:var(--row)}
 .fbtn input{position:absolute;opacity:0;width:1px;height:1px}
 :is(button,input,a):focus-visible,.fbtn:focus-within{outline:2px solid var(--acc);outline-offset:1px}
-.seg{display:flex;gap:3px;padding:4px;border-radius:11px;background:var(--line)}
-.seg button{min-height:34px;padding:7px 13px;border-radius:8px;background:none;color:var(--mut)}
-.seg button.on{background:var(--row);color:var(--acc)}
+.seg{display:flex;padding:2px;border-radius:10px;background:var(--row)}
+.seg button{min-height:34px;padding:7px 13px;border-radius:8px;background:none;color:var(--ink);font-weight:500}
+.seg button.on{background:var(--segb);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.14)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
 ul{margin:8px 0;padding:0;list-style:none}
 li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
@@ -42,7 +42,7 @@ a{color:var(--acc)}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script>if(/--/.test(location.hostname))location.replace('./')</script>
-<script src="bridge.js?v=6"></script>
+<script src="bridge.js?v=7"></script>
 </head>
 <body>
 <main>

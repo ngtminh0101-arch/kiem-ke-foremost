@@ -25,10 +25,10 @@
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
-  /* ---------- màn hình đăng nhập và màn chờ: thẻ kính trên nền chủ đề, cùng kiểu với app ---------- */
+  /* ---------- màn hình đăng nhập và màn chờ: khối bo góc trên nền xám, cùng kiểu với app ---------- */
   var GVT = {
-    sang: { bg: '#DFE2E6', card: 'rgba(255,255,255,.55)', edge: 'rgba(255,255,255,.95)', rim: 'rgba(29,33,38,.07)', tx: '#1D2126', mu: '#555C65', btn: '#2F5F8C', ink: '#fff', bar: '#2F5F8C', tr: 'rgba(29,33,38,.1)', logo: 'logo-tm-xanh-sang-lon.webp', err: '#A93226' },
-    toi: { bg: '#17191C', card: 'rgba(255,255,255,.07)', edge: 'rgba(255,255,255,.26)', rim: 'rgba(0,0,0,.35)', tx: '#ECEEF0', mu: '#A9AFB7', btn: '#9CC3E6', ink: '#14181C', bar: '#9CC3E6', tr: 'rgba(255,255,255,.13)', logo: 'logo-tm-xanh-toi-lon.webp', err: '#F0978C' }
+    sang: { bg: '#F2F2F7', card: '#FFFFFF', tx: '#111113', mu: '#63636A', btn: '#1767BE', ink: '#fff', bar: '#1767BE', tr: 'rgba(118,118,128,.14)', logo: 'logo-tm-xanh-sang-lon.webp', err: '#C5281C' },
+    toi: { bg: '#000000', card: '#1C1C1E', tx: '#F5F5F7', mu: '#A1A1A8', btn: '#6FB1F5', ink: '#06192E', bar: '#6FB1F5', tr: 'rgba(118,118,128,.3)', logo: 'logo-tm-xanh-toi-lon.webp', err: '#FF8F85' }
   };
   function TH() { var t = document.documentElement.getAttribute('data-gv'); return GVT[t] || GVT.sang; }
   var BTN, BTN2, MU, ERR;
@@ -48,9 +48,9 @@
       (document.body || document.documentElement).appendChild(g);
     }
     g.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:' + t.bg + ';display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px;font:14px/1.5 "Lexend",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:' + t.tx;
-    g.innerHTML = '<div style="background:' + t.card + ';-webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15);box-shadow:0 0 0 .5px ' + t.rim + ',inset 1.5px 1.5px 1px -1px ' + t.edge + ',inset -1.5px -1.5px 1px -1px ' + t.edge + ',0 14px 34px -18px rgba(0,0,0,.35);border-radius:13px;max-width:400px;width:100%;box-sizing:border-box;padding:28px 26px 26px;text-align:center">' +
+    g.innerHTML = '<div style="background:' + t.card + ';border-radius:14px;max-width:400px;width:100%;box-sizing:border-box;padding:28px 26px 26px;text-align:center">' +
       '<div style="width:72px;height:72px;margin:0 auto 14px;border-radius:10px;background:url(' + t.logo + ') center/100% 100% no-repeat" role="img" aria-label="TM"></div>' +
-      '<div style="font-size:11px;font-weight:600;letter-spacing:.14em;color:' + t.mu + ';margin:0 0 4px">NOTEBOOK TM</div>' +
+      '<div style="font-size:13px;font-weight:600;color:' + t.mu + ';margin:0 0 4px">Notebook TM</div>' +
       html + '</div>';
     if (boot) {
       var bar = g.querySelector('[data-bar]'), pc = g.querySelector('[data-pc]'), v = 8;
