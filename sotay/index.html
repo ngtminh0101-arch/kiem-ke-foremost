@@ -20,7 +20,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script>if(/--|^localhost$|^127\.|\.test$/.test(location.hostname))document.write('<script src="ban-thu.js"><\/script>')</script>
-<script src="bridge.js?v=7"></script>
+<script src="bridge.js?v=8"></script>
 <script src="hop-gui.js?v=1"></script>
 <script src="han-thue.js?v=1"></script>
 <script src="doc-cau.js?v=1"></script>
@@ -1521,6 +1521,7 @@ function tbMay(){try{return localStorage.getItem('ntm_tb')||''}catch(e){return '
 var _tbk='';function tbTuBat(){if($('tbB'))tbVe();if(!PSH.pub||PSH.pub===_tbk||!tbCo()||Notification.permission!=='granted'||!tbMay()||!netOn())return;_tbk=PSH.pub;tbDangKy().catch(function(){})}
 function tbTat(){var id=tbMay();return navigator.serviceWorker.ready.then(function(r){return r.pushManager.getSubscription()}).then(function(s){return s?s.unsubscribe():null}).catch(function(){}).then(function(){try{localStorage.removeItem('ntm_tb')}catch(e){}return id&&id!=='cho'?DB.doc('push/'+id).delete():null})}
 function tbVe(loi){var B=$('tbB');if(!B)return;var h='',on=tbCo()&&Notification.permission==='granted'&&tbMay(),a=Date.parse(PSH.at||''),song=a&&Date.now()-a<20*6e4;
+  if(!PSH.pub&&!on){B.innerHTML='<p style="margin:0">Phần này chưa bật. Khi bật xong, điện thoại sẽ báo lúc đến giờ nhắc, kể cả khi đang khoá máy.</p><div class="nt">Nhắc việc qua email và lịch vẫn theo cài đặt của bạn.</div>';return}
   if(IOS&&!daCai())h='<p style="margin:0">iPhone chỉ cho app ở màn hình chính gửi thông báo. Làm một lần:</p><ol class="stepl"><li>Trong Safari, bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên lên).</li><li>Chọn <b>Thêm vào MH chính</b>, giữ <b>Mở dưới dạng ứng dụng web</b> bật, rồi bấm <b>Thêm</b>.</li><li>Mở app từ biểu tượng vừa thêm, đăng nhập, rồi quay lại mục này.</li></ol>';
   else if(!tbCo())h='<p style="margin:0">Trình duyệt này không nhận được thông báo. Trên iPhone cần iOS 16.4 trở lên.</p>';
   else if(Notification.permission==='denied')h='<p style="margin:0">Máy đang chặn thông báo của app. Mở <b>Cài đặt</b> của iPhone, vào <b>Thông báo</b>, chọn app này rồi bật <b>Cho phép thông báo</b>.</p>';
