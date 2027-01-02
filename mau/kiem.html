@@ -1,0 +1,22 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Mẫu cỡ thật</title>
+<meta name="viewport" content="width=device-width"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Lexend:wght@400;500;600;700&family=Noto+Serif:wght@700&display=swap">
+<style>body{margin:0;background:#888;display:flex;gap:14px;padding:8px;height:976px;box-sizing:border-box}.k{flex:none;overflow:hidden;position:relative}.pc{width:1440px;height:900px}.dt{width:390px;height:844px;border-radius:24px}pre{background:#fff;font:13px/1.35 monospace;padding:12px;margin:0;white-space:pre-wrap;flex:1}</style></head><body>
+<script src="dl.js"></script><script src="mau.js"></script><script src="mau2.js"></script><script>(function(){
+var Q=new URLSearchParams(location.search),c=Q.get('c')==='toi',t=Q.get('t');
+function the(h,d,s,toi,dg){var k=document.createElement('div');k.className='k '+d;k.setAttribute('aria-hidden','true');var m=document.createElement('m-g');m.setAttribute('h',h);m.setAttribute('d',d);m.setAttribute('s',s);if(toi)m.setAttribute('toi','');if(dg)m.setAttribute('dong','');k.appendChild(m);document.body.appendChild(k);return k}
+if(!Q.get('do')){(Q.get('v')||'pc-viec,dt-viec').split(',').forEach(function(x){var p=x.split('-');the(p[2]||Q.get('h'),p[0],p[1],c,t==='dong')});return}
+var cv=document.createElement('canvas').getContext('2d',{willReadFrequently:true});cv.canvas.width=cv.canvas.height=1;
+function rgb(s){cv.clearRect(0,0,1,1);cv.fillStyle='#000';cv.fillStyle=s;cv.fillRect(0,0,1,1);var d=cv.getImageData(0,0,1,1).data;return [d[0],d[1],d[2],d[3]/255]}
+function L(c){var a=c.slice(0,3).map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*a[0]+.7152*a[1]+.0722*a[2]}
+function up(e){return e.parentElement||(e.getRootNode().host||null)}
+function nen(e){var st=[],x=e;while(x&&x!==document.body){var b=rgb(getComputedStyle(x).backgroundColor);if(b[3]>0)st.push(b);if(b[3]===1)break;x=up(x)}var r=[255,255,255];st.reverse().forEach(function(b){r=r.map(function(v,i){return v*(1-b[3])+b[i]*b[3]})});return r}
+document.fonts.ready.then(function(){var out={},n=0;function bao(k,w){(out[k]=out[k]||{})[w]=1;n++}
+ HG.forEach(function(H,i){[0,1].forEach(function(toi){(H.tong?[0,1]:[0]).forEach(function(dg){['pc-viec','pc-vd','dt-ds','dt-viec','dt-vd'].forEach(function(v){var p=v.split('-'),k=the(i+1,p[0],p[1],toi,dg),R=k.firstChild._r,ten=(i+1)+(toi?' tối':' sáng')+(dg?' đồng ':' ')+v;
+  R.querySelectorAll('*').forEach(function(e){if(e.tagName==='STYLE'||e.closest('svg'))return;var cs=getComputedStyle(e),w=(e.className||e.tagName)+'';
+   if(e.scrollWidth>e.clientWidth+1&&e.clientWidth&&cs.textOverflow!=='ellipsis'&&cs.display!=='inline')bao('tràn',(i+1)+' '+v+' .'+w+' '+e.scrollWidth+'>'+e.clientWidth+' '+e.textContent.slice(0,24));
+   var tx=[].some.call(e.childNodes,function(c){return c.nodeType===3&&c.data.trim()});
+   if(tx){var o=1,x=e;while(x&&x.nodeType===1){o*=+getComputedStyle(x).opacity;x=x.parentElement}var b=nen(e),f=rgb(cs.color),a=f[3]*o,m=[0,1,2].map(function(j){return f[j]*a+b[j]*(1-a)}),q=(Math.max(L(m),L(b))+.05)/(Math.min(L(m),L(b))+.05);if(q<4.5)bao('tương phản',ten+' .'+w+' '+q.toFixed(2)+' '+e.textContent.slice(0,18))}
+   if(p[0]==='dt'&&e.tagName==='BUTTON'){var r=e.getBoundingClientRect();if(r.height<43.5||r.width<40)bao('nhỏ',(i+1)+' '+v+' .'+w+' '+Math.round(r.width)+'x'+Math.round(r.height))}});
+  k.remove()})})})});
+ var pr=document.createElement('pre');pr.textContent=Object.keys(out).map(function(k){return k+'\n'+Object.keys(out[k]).map(function(x){return '  '+x}).join('\n')}).join('\n')||'Không có lỗi';document.body.appendChild(pr)})
+})()</script></body></html>
